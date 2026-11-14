@@ -20,6 +20,10 @@ _Avoid_: ui layer (`ui` names the shared core module, not a Feature Layer)
 The single place that sees every Feature and assembles them into the running app.
 _Avoid_: main module, root graph
 
+**Desktop shell**:
+The desktop-only frame around the shared app: its window, menu bar and remembered window placement.
+_Avoid_: desktop wrapper, window chrome
+
 ## Presentation
 
 **Contract**:

@@ -1,6 +1,6 @@
 # 0021. Web app on GitHub Pages
 
-Status: accepted (2026-11-03)
+Status: superseded by ADR-0040 (2026-11-14). The web target was dropped, so nothing below applies
 
 ## Context
 Static wasm output. Pages can't set response headers.
