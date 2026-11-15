@@ -1,6 +1,6 @@
 # 0051. Use Metro's AppScope; declare no scope class
 
-Status: proposed (2026-11-15), applied in the walking skeleton and waiting for the owner's sign-off
+Status: accepted (2026-11-15)
 
 ## Context
 The blueprint put an `AppScope` class in `core:di`. Metro ships its own `dev.zacsweers.metro.AppScope`, and it can't be taken off the classpath. With two classes of that name, a contribution annotated with the wrong one belongs to a scope that no graph aggregates. Spike S1 showed how Metro treats a contribution the graph can't see (ADR-0030): a binding goes missing, but a set or map entry is left out with no error.
