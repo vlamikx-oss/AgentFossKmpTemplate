@@ -1,0 +1,25 @@
+package com.example.agentfoss.buildlogic
+
+import org.gradle.api.Project
+
+private const val CI_CHECK = "ciCheck"
+
+/**
+ * Makes this module's `ciCheck` run [taskNames]. `./gradlew ciCheck` runs it in every module, so it's the one command
+ * that tells you whether CI will pass.
+ */
+internal fun Project.ciCheck(vararg taskNames: String) {
+    val ciCheck = if (CI_CHECK in tasks.names) {
+        tasks.named(CI_CHECK)
+    } else {
+        tasks.register(CI_CHECK) {
+            group = "verification"
+            description = "Runs every check CI runs for this module."
+        }
+    }
+    ciCheck.configure { dependsOn(*taskNames) }
+}
+
+/** Whether this build was started to run `ciCheck`, in one module or in all of them. */
+internal val Project.runsCiCheck: Boolean
+    get() = gradle.startParameter.taskNames.any { it.substringAfterLast(':') == CI_CHECK }

@@ -1,2 +1,9 @@
+# Gradle and Kotlin build output
+.gradle/
+.kotlin/
+build/
+
+# Machine-specific files
+local.properties
 .idea/
 .claude/settings.local.json

@@ -1,0 +1,52 @@
+pluginManagement {
+    includeBuild("build-logic")
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
+        mavenCentral()
+        // Only the toolchain resolver comes from the plugin portal. Everything else is on Maven Central or Google.
+        gradlePluginPortal {
+            content {
+                includeGroupByRegex("org\\.gradle\\.toolchains.*")
+            }
+        }
+    }
+}
+
+plugins {
+    // Lets Gradle download the JDK 25 toolchain when the machine doesn't have one (ADR-0005).
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
+        mavenCentral()
+    }
+}
+
+rootProject.name = "AgentFoss"
+
+include(":app:shared")
+include(":app:android")
+include(":app:desktop")
+
+include(":core:common")
+include(":core:navigation")
+
+include(":features:characters:api")
+include(":features:characters:domain")
+include(":features:characters:data")
+include(":features:characters:presentation")

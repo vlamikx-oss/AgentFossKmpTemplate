@@ -1,0 +1,41 @@
+# Newest stable versions, always (ADR-0004). minSdk is the highest minSdk any dependency needs.
+
+[versions]
+android-compileSdk = "37"
+android-minSdk = "26"
+android-targetSdk = "37"
+# The JDK that runs the compilers, and the bytecode they produce (ADR-0005).
+jdk-toolchain = "25"
+jvm-target = "21"
+
+agp = "9.5.1"
+# Kotlin, Metro and the Compose compiler plugin move together.
+kotlin = "2.4.21"
+metro = "1.5.2"
+compose-multiplatform = "1.12.2"
+compose-material3 = "1.9.0"
+androidx-activity = "1.13.0"
+kotlinx-coroutines = "1.11.0"
+kotlinx-serialization = "1.13.0"
+navigation3-runtime = "1.2.1"
+navigation3-ui = "1.2.0"
+
+[libraries]
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
+# The runtime comes from AndroidX, which publishes a desktop variant. The UI comes from JetBrains.
+navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3-runtime" }
+navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3-ui" }
+
+# Gradle plugins on the build-logic classpath.
+gradlePlugin-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+gradlePlugin-compose = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose-multiplatform" }
+gradlePlugin-composeCompiler = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+gradlePlugin-kotlinSerialization = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+gradlePlugin-metro = { module = "dev.zacsweers.metro:gradle-plugin", version.ref = "metro" }

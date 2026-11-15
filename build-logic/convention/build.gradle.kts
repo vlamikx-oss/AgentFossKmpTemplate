@@ -1,0 +1,34 @@
+plugins {
+    `kotlin-dsl`
+}
+
+group = "com.example.agentfoss.buildlogic"
+
+dependencies {
+    implementation(libs.gradlePlugin.android)
+    implementation(libs.gradlePlugin.compose)
+    implementation(libs.gradlePlugin.composeCompiler)
+    implementation(libs.gradlePlugin.kotlin)
+    implementation(libs.gradlePlugin.kotlinSerialization)
+    implementation(libs.gradlePlugin.metro)
+}
+
+gradlePlugin {
+    plugins {
+        fun convention(id: String, implementation: String) = register(id) {
+            this.id = id
+            implementationClass = "com.example.agentfoss.buildlogic.$implementation"
+        }
+
+        convention("agentfoss.kmp.library", "KmpLibraryConventionPlugin")
+        convention("agentfoss.kmp.compose", "KmpComposeConventionPlugin")
+        convention("agentfoss.android.hosttest", "AndroidHostTestConventionPlugin")
+        convention("agentfoss.metro", "MetroConventionPlugin")
+        convention("agentfoss.feature.api", "FeatureApiConventionPlugin")
+        convention("agentfoss.feature.domain", "FeatureDomainConventionPlugin")
+        convention("agentfoss.feature.data", "FeatureDataConventionPlugin")
+        convention("agentfoss.feature.presentation", "FeaturePresentationConventionPlugin")
+        convention("agentfoss.android.application", "AndroidApplicationConventionPlugin")
+        convention("agentfoss.desktop.application", "DesktopApplicationConventionPlugin")
+    }
+}
