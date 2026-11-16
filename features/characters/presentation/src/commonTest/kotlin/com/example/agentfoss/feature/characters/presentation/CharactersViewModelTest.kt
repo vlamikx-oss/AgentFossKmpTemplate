@@ -74,4 +74,29 @@ class CharactersViewModelTest {
             )
         }
     }
+
+    @Test
+    fun ignoresARetryWhileTheListIsStillLoading() = runViewModelTest {
+        val viewModel = CharactersViewModel(
+            FakeCharacterRepository(
+                listOf(
+                    Result.failure(AppError.Network()),
+                    Result.failure(AppError.Network()),
+                    Result.success(listOf(rick, morty)),
+                ),
+            ),
+        )
+
+        viewModel.test {
+            assertEquals(CharactersState(list = CharacterListState.Loading), awaitState())
+            assertEquals(CharactersState(list = CharacterListState.Failed(LoadFailure.Network)), awaitState())
+
+            viewModel.onEvent(CharactersEvent.Retry)
+            viewModel.onEvent(CharactersEvent.Retry)
+
+            // Only the first retry loads. A second load would have ended with the characters.
+            assertEquals(CharactersState(list = CharacterListState.Loading), awaitState())
+            assertEquals(CharactersState(list = CharacterListState.Failed(LoadFailure.Network)), awaitState())
+        }
+    }
 }

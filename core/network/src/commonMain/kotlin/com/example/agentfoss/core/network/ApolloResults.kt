@@ -15,10 +15,13 @@ import com.example.agentfoss.core.common.runSuspendCatching
 suspend fun <D : Operation.Data> ApolloCall<D>.executeForData(): Result<D> =
     runSuspendCatching {
         val response = execute()
-        // Data that comes with errors is partial. What arrived is still worth showing.
-        response.data?.let { return@runSuspendCatching it }
-        response.exception?.let { throw it }
         val errors = response.errors.orEmpty()
+        response.data?.let { data ->
+            // Data that comes with errors is partial. What arrived is still worth showing, and the errors are logged.
+            if (errors.isNotEmpty()) networkLog.w { "Partial data: ${errors.map { it.message }}" }
+            return@runSuspendCatching data
+        }
+        response.exception?.let { throw it }
         throw if (errors.isNotEmpty()) AppError.GraphQl(errors.map { it.message }) else AppError.Unknown()
     }.mapFailure { it.toAppError() }
 

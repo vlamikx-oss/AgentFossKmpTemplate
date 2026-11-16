@@ -52,4 +52,4 @@ internal fun createApolloClient(config: NetworkConfig): ApolloClient {
     return builder.build()
 }
 
-private val networkLog = Logger.withTag("Network")
+internal val networkLog = Logger.withTag("Network")

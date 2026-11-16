@@ -5,10 +5,10 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            // `api`, because every ViewModel in a Presentation layer extends `ContractViewModel` and uses its flows
-            // and its logger.
             // `LoadFailure` turns a repository's `AppError` into what the user is told.
             implementation(project(":core:common"))
+            // `api`, because every ViewModel in a Presentation layer extends `ContractViewModel` and uses its flows
+            // and its logger.
             api(libs.lifecycle.viewmodel)
             api(libs.kotlinx.coroutines.core)
             api(libs.kermit)

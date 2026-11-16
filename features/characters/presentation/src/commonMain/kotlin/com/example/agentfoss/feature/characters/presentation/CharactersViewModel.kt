@@ -26,7 +26,8 @@ internal class CharactersViewModel(
 
     override fun processEvent(event: CharactersEvent) {
         when (event) {
-            CharactersEvent.Retry -> loadCharacters()
+            // Only a failed list loads again. A second tap while it loads would start a load that races the first.
+            CharactersEvent.Retry -> if (currentState.list is CharacterListState.Failed) loadCharacters()
         }
     }
 

@@ -112,6 +112,19 @@ class CharacterRepositoryImplTest {
     }
 
     @Test
+    fun returnsTheCharactersThatArrivedWhenTheServerAlsoReportsErrors() = runTest {
+        apolloClient.enqueueTestResponse(
+            CharactersQuery(),
+            data = charactersData(CharactersQuery.Result(id = "1", name = "Rick Sanchez", image = null)),
+            errors = listOf(Error.Builder("One entry could not be resolved").build()),
+        )
+
+        val characters = repository.characters().getOrThrow()
+
+        assertEquals(listOf(Character(id = "1", name = "Rick Sanchez", imageUrl = null)), characters)
+    }
+
+    @Test
     fun answersFromTheBundledCharactersInTheOfflineSample() = runTest {
         // The queue is empty, so a request over the network would fail.
         val repository: CharacterRepository = CharacterRepositoryImpl(FakeCharacterRemoteDataSource())

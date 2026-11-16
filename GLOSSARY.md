@@ -24,6 +24,10 @@ _Avoid_: main module, root graph
 The desktop-only frame around the shared app: its window, menu bar and remembered window placement.
 _Avoid_: desktop wrapper, window chrome
 
+**Offline sample**:
+The app built with `-Pagentfoss.sample.offline=true`. It shows the bundled sample data and never calls the live API (ADR-0009).
+_Avoid_: demo mode, mock mode, offline mode (offline behaviour of the live app comes from the Room cache)
+
 ## Presentation
 
 **Contract**:
