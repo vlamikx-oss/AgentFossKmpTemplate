@@ -2,9 +2,13 @@ package com.example.agentfoss.feature.characters.data
 
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.annotations.ApolloExperimental
+import com.apollographql.apollo.api.ApolloResponse
+import com.apollographql.apollo.api.Error
+import com.apollographql.apollo.exception.ApolloHttpException
 import com.apollographql.apollo.testing.QueueTestNetworkTransport
 import com.apollographql.apollo.testing.enqueueTestNetworkError
 import com.apollographql.apollo.testing.enqueueTestResponse
+import com.benasher44.uuid.uuid4
 import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.feature.characters.data.graphql.CharactersQuery
 import com.example.agentfoss.feature.characters.domain.Character
@@ -24,7 +28,7 @@ import kotlin.test.assertNull
 class CharacterRepositoryImplTest {
 
     private val apolloClient = ApolloClient.Builder().networkTransport(QueueTestNetworkTransport()).build()
-    private val repository: CharacterRepository = CharacterRepositoryImpl(apolloClient)
+    private val repository: CharacterRepository = CharacterRepositoryImpl(GraphQlCharacterRemoteDataSource(apolloClient))
 
     @Test
     fun returnsTheCharactersTheServerAnswersWith() = runTest {
@@ -73,12 +77,49 @@ class CharacterRepositoryImplTest {
     }
 
     @Test
-    fun returnsAnAppErrorWhenTheRequestFails() = runTest {
+    fun failsWithANetworkErrorWhenTheRequestGetsNoAnswer() = runTest {
         apolloClient.enqueueTestNetworkError()
 
         val failure = repository.characters().exceptionOrNull()
 
-        assertIs<AppError>(failure)
+        assertIs<AppError.Network>(failure)
+    }
+
+    @Test
+    fun failsWithAnHttpErrorWhenTheServerAnswersWithAnErrorStatus() = runTest {
+        apolloClient.enqueueTestResponse(
+            ApolloResponse.Builder(CharactersQuery(), uuid4())
+                .exception(ApolloHttpException(statusCode = 503, headers = emptyList(), body = null, message = "503"))
+                .build(),
+        )
+
+        val failure = repository.characters().exceptionOrNull()
+
+        assertEquals(503, assertIs<AppError.Http>(failure).code)
+    }
+
+    @Test
+    fun failsWithTheGraphQlErrorsWhenTheServerAnswersWithErrorsInsteadOfData() = runTest {
+        apolloClient.enqueueTestResponse(
+            CharactersQuery(),
+            data = null,
+            errors = listOf(Error.Builder("Too many requests").build(), Error.Builder("Try later").build()),
+        )
+
+        val failure = repository.characters().exceptionOrNull()
+
+        assertEquals(listOf("Too many requests", "Try later"), assertIs<AppError.GraphQl>(failure).errors)
+    }
+
+    @Test
+    fun answersFromTheBundledCharactersInTheOfflineSample() = runTest {
+        // The queue is empty, so a request over the network would fail.
+        val repository: CharacterRepository = CharacterRepositoryImpl(FakeCharacterRemoteDataSource())
+
+        val characters = repository.characters().getOrThrow()
+
+        assertEquals(Character(id = "1", name = "Rick Sanchez", imageUrl = null), characters.first())
+        assertEquals(characters.size, characters.distinctBy { it.id }.size, "Every character needs its own id.")
     }
 
     @Test
@@ -88,7 +129,8 @@ class CharacterRepositoryImplTest {
             .networkTransport(QueueTestNetworkTransport())
             .dispatcher(StandardTestDispatcher(testScheduler))
             .build()
-        val repository: CharacterRepository = CharacterRepositoryImpl(slowApolloClient)
+        val repository: CharacterRepository =
+            CharacterRepositoryImpl(GraphQlCharacterRemoteDataSource(slowApolloClient))
         var result: Result<List<Character>>? = null
         val call = launch(start = CoroutineStart.UNDISPATCHED) {
             result = repository.characters()

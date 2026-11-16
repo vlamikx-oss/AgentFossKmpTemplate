@@ -24,6 +24,11 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 targetSdk = libs.version("android-targetSdk").toInt()
                 versionCode = version.getProperty("versionCode").toInt()
                 versionName = version.getProperty("versionName")
+                // Read by the `Application`, which hands it to the graph's `BuildInfo`.
+                buildConfigField("boolean", "OFFLINE_SAMPLE", offlineSample.toString())
+            }
+            buildFeatures {
+                buildConfig = true
             }
             buildTypes {
                 getByName("debug") {

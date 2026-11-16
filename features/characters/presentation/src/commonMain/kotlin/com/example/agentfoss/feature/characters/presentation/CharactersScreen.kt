@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.example.agentfoss.core.ui.LoadFailureMessage
 import com.example.agentfoss.feature.characters.domain.Character
 import com.example.agentfoss.feature.characters.presentation.generated.resources.Res
 import com.example.agentfoss.feature.characters.presentation.generated.resources.characters_load_failed
@@ -30,6 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun CharactersScreen(
     state: CharactersState,
+    onEvent: (CharactersEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier) { contentPadding ->
@@ -38,8 +40,12 @@ internal fun CharactersScreen(
                 CircularProgressIndicator()
             }
 
-            CharacterListState.Failed -> Centered(contentPadding) {
-                Text(stringResource(Res.string.characters_load_failed))
+            is CharacterListState.Failed -> Centered(contentPadding) {
+                LoadFailureMessage(
+                    title = stringResource(Res.string.characters_load_failed),
+                    failure = list.failure,
+                    onRetry = { onEvent(CharactersEvent.Retry) },
+                )
             }
 
             is CharacterListState.Content -> CharacterList(list.characters, contentPadding)

@@ -18,10 +18,16 @@ interface AppGraph : AppGraphBase {
     }
 }
 
-/** Sets up logging and creates the graph. Call it once, from the `Application`. */
-fun createAppGraph(context: Context): AppGraph {
+/**
+ * Sets up logging and creates the graph. Call it once, from the `Application`. [offlineSample] is the app's
+ * `BuildConfig.OFFLINE_SAMPLE`: whether to run on the bundled sample data instead of the live API.
+ */
+fun createAppGraph(context: Context, offlineSample: Boolean): AppGraph {
     // The debug build type is the debuggable one, so the entry point doesn't have to pass its `BuildConfig` in.
-    val buildInfo = BuildInfo(debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
+    val buildInfo = BuildInfo(
+        debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
+        offlineSample = offlineSample,
+    )
     configureLogging(buildInfo)
     return createGraphFactory<AppGraph.Factory>().create(context.applicationContext, buildInfo)
 }

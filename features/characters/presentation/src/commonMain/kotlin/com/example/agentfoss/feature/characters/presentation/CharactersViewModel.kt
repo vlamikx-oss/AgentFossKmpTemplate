@@ -2,6 +2,7 @@ package com.example.agentfoss.feature.characters.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.agentfoss.core.ui.LoadFailure
 import com.example.agentfoss.core.ui.mvi.ContractViewModel
 import com.example.agentfoss.feature.characters.domain.CharacterRepository
 import dev.zacsweers.metro.AppScope
@@ -23,9 +24,14 @@ internal class CharactersViewModel(
         loadCharacters()
     }
 
-    override fun processEvent(event: CharactersEvent) = Unit
+    override fun processEvent(event: CharactersEvent) {
+        when (event) {
+            CharactersEvent.Retry -> loadCharacters()
+        }
+    }
 
     private fun loadCharacters() {
+        updateState { copy(list = CharacterListState.Loading) }
         viewModelScope.launch {
             repository.characters()
                 .onSuccess { characters ->
@@ -33,7 +39,7 @@ internal class CharactersViewModel(
                 }
                 .onFailure { error ->
                     logger.w(error) { "Loading the characters failed." }
-                    updateState { copy(list = CharacterListState.Failed) }
+                    updateState { copy(list = CharacterListState.Failed(LoadFailure.of(error))) }
                 }
         }
     }

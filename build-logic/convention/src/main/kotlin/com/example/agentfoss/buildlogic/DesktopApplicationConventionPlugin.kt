@@ -29,6 +29,8 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
         (compose as ExtensionAware).extensions.configure<DesktopExtension> {
             application {
                 mainClass = "$modulePackage.MainKt"
+                // Reaches `run` and every packaged app alike. `main()` hands it to the graph's `BuildInfo`.
+                if (offlineSample) jvmArgs += "-D$OFFLINE_SAMPLE_PROPERTY=true"
             }
         }
         // `run` starts a debug build, which logs what it does. A packaged app never gets this property, so it logs

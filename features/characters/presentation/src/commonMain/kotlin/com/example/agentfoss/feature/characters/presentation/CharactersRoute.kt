@@ -18,5 +18,5 @@ internal fun CharactersRoute(
     // The one collector of this ViewModel's side effects. There is nothing to handle until the Contract has one.
     viewModel.sideEffects.CollectSideEffects {}
 
-    CharactersScreen(state = state, modifier = modifier)
+    CharactersScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)
 }

@@ -17,6 +17,16 @@ internal fun VersionCatalog.version(alias: String): String = findVersion(alias).
 
 internal fun VersionCatalog.library(alias: String): Provider<MinimalExternalModuleDependency> = findLibrary(alias).get()
 
+/**
+ * Whether the app is built to run on the bundled sample data instead of the live API: `-Pagentfoss.sample.offline=true`
+ * (ADR-0009). Each app hands it to `BuildInfo` in its own way.
+ */
+internal val Project.offlineSample: Boolean
+    get() = providers.gradleProperty(OFFLINE_SAMPLE_PROPERTY).map { it.toBoolean() }.getOrElse(false)
+
+/** The Gradle property behind [offlineSample]. The desktop app reads a system property of the same name. */
+internal const val OFFLINE_SAMPLE_PROPERTY = "agentfoss.sample.offline"
+
 /** `:features:characters:data` becomes `com.example.agentfoss.feature.characters.data` (ADR-0027). */
 internal val Project.modulePackage: String
     get() = path.split(':')
