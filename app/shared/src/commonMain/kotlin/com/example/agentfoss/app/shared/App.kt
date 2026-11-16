@@ -19,7 +19,7 @@ import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 /** The whole app, shared by Android and desktop. */
 @Composable
 fun App(graph: AppGraphBase) {
-    setSingletonImageLoaderFactory { context -> imageLoader(context, graph.httpClient) }
+    setSingletonImageLoaderFactory(graph.imageLoaderFactory::newImageLoader)
 
     MaterialTheme {
         CompositionLocalProvider(LocalMetroViewModelFactory provides graph.metroViewModelFactory) {

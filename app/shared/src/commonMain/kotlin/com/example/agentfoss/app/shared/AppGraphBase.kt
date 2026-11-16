@@ -1,8 +1,8 @@
 package com.example.agentfoss.app.shared
 
+import coil3.SingletonImageLoader
 import com.example.agentfoss.core.navigation.EntryInstaller
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
-import io.ktor.client.HttpClient
 import kotlinx.serialization.modules.SerializersModule
 
 /**
@@ -20,6 +20,6 @@ interface AppGraphBase : ViewModelGraph {
     /** One per `api` Layer. */
     val navKeySerializers: Set<SerializersModule>
 
-    /** The app's one Ktor client. Images load through it. */
-    val httpClient: HttpClient
+    /** Creates the image loader behind every `AsyncImage`. */
+    val imageLoaderFactory: SingletonImageLoader.Factory
 }
