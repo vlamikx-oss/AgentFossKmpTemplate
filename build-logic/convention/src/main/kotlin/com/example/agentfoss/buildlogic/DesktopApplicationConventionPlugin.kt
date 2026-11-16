@@ -3,6 +3,7 @@ package com.example.agentfoss.buildlogic
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
@@ -29,6 +30,11 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
             application {
                 mainClass = "$modulePackage.MainKt"
             }
+        }
+        // `run` starts a debug build, which logs what it does. A packaged app never gets this property, so it logs
+        // warnings and errors only (ADR-0018).
+        tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
+            systemProperty("agentfoss.debug", true)
         }
 
         ciCheck("test")

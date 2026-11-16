@@ -6,6 +6,7 @@ group = "com.example.agentfoss.buildlogic"
 
 dependencies {
     implementation(libs.gradlePlugin.android)
+    implementation(libs.gradlePlugin.apollo)
     implementation(libs.gradlePlugin.compose)
     implementation(libs.gradlePlugin.composeCompiler)
     implementation(libs.gradlePlugin.kotlin)
@@ -24,6 +25,7 @@ gradlePlugin {
         convention("agentfoss.kmp.compose", "KmpComposeConventionPlugin")
         convention("agentfoss.android.hosttest", "AndroidHostTestConventionPlugin")
         convention("agentfoss.metro", "MetroConventionPlugin")
+        convention("agentfoss.apollo", "ApolloConventionPlugin")
         convention("agentfoss.feature.api", "FeatureApiConventionPlugin")
         convention("agentfoss.feature.domain", "FeatureDomainConventionPlugin")
         convention("agentfoss.feature.data", "FeatureDataConventionPlugin")

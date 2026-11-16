@@ -31,7 +31,8 @@ class FeatureDomainConventionPlugin : Plugin<Project> {
 
         extensions.configure<KotlinMultiplatformExtension> {
             sourceSets.commonMain.dependencies {
-                implementation(project(":core:common"))
+                // `api`, because a repository's failures are `AppError`s, so whoever calls it needs the type.
+                api(project(":core:common"))
             }
         }
     }
@@ -48,12 +49,19 @@ class FeatureDataConventionPlugin : Plugin<Project> {
                 // `api`, because the generated providers return `domain` types and `:app:shared` must see them.
                 api(project(layerPath("domain")))
                 implementation(project(":core:common"))
+                implementation(project(":core:network"))
+            }
+            sourceSets.commonTest.dependencies {
+                implementation(libs.library("kotlinx-coroutines-test"))
             }
         }
     }
 }
 
-/** The Presentation layer: screens and the entry installer that adds them to the app. */
+/**
+ * The Presentation layer: screens, their ViewModels and Contracts, and the entry installer that adds the screens to
+ * the app.
+ */
 class FeaturePresentationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(KmpComposeConventionPlugin::class.java)
@@ -65,6 +73,14 @@ class FeaturePresentationConventionPlugin : Plugin<Project> {
                 implementation(project(layerPath("api")))
                 implementation(project(layerPath("domain")))
                 implementation(project(":core:navigation"))
+                implementation(project(":core:ui"))
+                implementation(libs.library("coil-compose"))
+                implementation(libs.library("kotlinx-collections-immutable"))
+                implementation(libs.library("lifecycle-runtime-compose"))
+                implementation(libs.library("metrox-viewmodel-compose"))
+            }
+            sourceSets.commonTest.dependencies {
+                implementation(project(":core:testing"))
             }
         }
     }

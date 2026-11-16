@@ -45,6 +45,9 @@ include(":app:desktop")
 
 include(":core:common")
 include(":core:navigation")
+include(":core:network")
+include(":core:testing")
+include(":core:ui")
 
 include(":features:characters:api")
 include(":features:characters:domain")
