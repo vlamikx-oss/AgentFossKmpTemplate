@@ -1,6 +1,6 @@
 # 0052. Metro's ViewModel library, immutable collections and Turbine
 
-Status: proposed (2026-11-16)
+Status: accepted (2026-11-16)
 
 ## Context
 The first ViewModel needs three libraries that the blueprint names and no ADR records. The definition of done asks for an ADR whenever a dependency is added.
