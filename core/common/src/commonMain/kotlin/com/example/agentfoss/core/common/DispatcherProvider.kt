@@ -1,0 +1,26 @@
+package com.example.agentfoss.core.common
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+
+/**
+ * The coroutine dispatchers. Code that has to pick one takes this from the dependency graph instead of naming
+ * `Dispatchers.IO` or `Dispatchers.Default`, so a test can run everything on a dispatcher it controls.
+ */
+interface DispatcherProvider {
+    /** For work that touches the UI. */
+    val main: CoroutineDispatcher
+
+    /** For work that keeps a processor busy, such as sorting or parsing. */
+    val default: CoroutineDispatcher
+
+    /** For work that mostly waits: files, the database, the network. */
+    val io: CoroutineDispatcher
+}
+
+/** The real dispatchers. */
+object DefaultDispatcherProvider : DispatcherProvider {
+    override val main: CoroutineDispatcher get() = Dispatchers.Main
+    override val default: CoroutineDispatcher get() = Dispatchers.Default
+    override val io: CoroutineDispatcher get() = Dispatchers.IO
+}

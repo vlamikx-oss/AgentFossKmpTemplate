@@ -5,7 +5,8 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            // `api`, because a test that uses these helpers also uses the libraries behind them.
+            // `api`, because a test that uses these helpers also uses the types and libraries behind them.
+            api(project(":core:common"))
             api(project(":core:ui"))
             api(libs.kotlinx.coroutines.test)
             api(libs.turbine)
