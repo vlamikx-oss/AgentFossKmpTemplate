@@ -17,8 +17,14 @@ enum class LoadFailure {
     companion object {
         /** What to tell the user about [error], which a repository gave as its failure. */
         fun of(error: Throwable): LoadFailure = when (error) {
-            is AppError.Network -> Network
-            is AppError.Http, is AppError.GraphQl -> Server
+            // Exhaustive, so a new kind of `AppError` has to be placed here.
+            is AppError -> when (error) {
+                is AppError.Network -> Network
+                is AppError.Http, is AppError.GraphQl -> Server
+                // Trying again won't make a missing item appear, but the user is told no more than "went wrong".
+                is AppError.NotFound, is AppError.Unknown -> Unknown
+            }
+            // A repository's failure is always an `AppError`, so this is a bug. Trying again is still harmless.
             else -> Unknown
         }
     }

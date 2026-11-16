@@ -4,6 +4,8 @@ import com.apollographql.apollo.ApolloClient
 import com.example.agentfoss.core.network.executeForData
 import com.example.agentfoss.feature.characters.data.graphql.CharactersQuery
 import com.example.agentfoss.feature.characters.domain.Character
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 
 /**
@@ -14,7 +16,9 @@ internal interface CharacterRemoteDataSource {
     suspend fun characters(): Result<List<Character>>
 }
 
-/** The Rick and Morty GraphQL API. */
+/** The Rick and Morty GraphQL API. The app reaches it through [SelectedCharacterRemoteDataSource]. */
+@ContributesBinding(AppScope::class)
+@LiveSource
 @Inject
 internal class GraphQlCharacterRemoteDataSource(
     private val apolloClient: ApolloClient,

@@ -11,11 +11,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.agentfoss.core.ui.generated.resources.Res
-import com.example.agentfoss.core.ui.generated.resources.load_failure_network
-import com.example.agentfoss.core.ui.generated.resources.load_failure_retry
-import com.example.agentfoss.core.ui.generated.resources.load_failure_server
-import com.example.agentfoss.core.ui.generated.resources.load_failure_unknown
+import com.example.agentfoss.core.resources.generated.resources.Res
+import com.example.agentfoss.core.resources.generated.resources.load_failure_network
+import com.example.agentfoss.core.resources.generated.resources.load_failure_retry
+import com.example.agentfoss.core.resources.generated.resources.load_failure_server
+import com.example.agentfoss.core.resources.generated.resources.load_failure_unknown
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

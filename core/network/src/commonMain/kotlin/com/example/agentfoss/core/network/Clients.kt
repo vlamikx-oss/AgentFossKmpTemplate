@@ -5,6 +5,7 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.network.http.DefaultHttpEngine
 import com.apollographql.apollo.network.http.LoggingInterceptor
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.UserAgent
 import io.ktor.client.plugins.logging.LogLevel
@@ -15,7 +16,13 @@ import io.ktor.client.plugins.logging.Logger as KtorLogger
 // OkHttp too, so there is no platform-specific network code (ADR-0031).
 
 /** The Ktor client, set up from [config]. */
-internal fun createHttpClient(config: NetworkConfig): HttpClient = HttpClient {
+internal fun createHttpClient(config: NetworkConfig): HttpClient = HttpClient { configureFrom(config) }
+
+/** Sets a Ktor client up from [config]. A test applies it to a client on a mock engine. */
+internal fun HttpClientConfig<*>.configureFrom(config: NetworkConfig) {
+    // An error status throws a `ResponseException`, which `toAppError` maps to `AppError.Http`. Without this it would
+    // look like an answer. Coil treats either as a failed image.
+    expectSuccess = true
     install(UserAgent) {
         agent = config.userAgent
     }

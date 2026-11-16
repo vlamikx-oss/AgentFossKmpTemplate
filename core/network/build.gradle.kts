@@ -34,6 +34,10 @@ kotlin {
             implementation(libs.ktor.client.logging)
             implementation(libs.kermit)
         }
+        commonTest.dependencies {
+            implementation(libs.ktor.client.mock)
+            implementation(libs.kotlinx.coroutines.test)
+        }
         // Each target names its Ktor engine, and no code does (ADR-0031). Both use OkHttp.
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)

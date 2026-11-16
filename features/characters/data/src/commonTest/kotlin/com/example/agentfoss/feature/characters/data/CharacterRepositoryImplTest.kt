@@ -2,14 +2,15 @@ package com.example.agentfoss.feature.characters.data
 
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.annotations.ApolloExperimental
-import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Error
-import com.apollographql.apollo.exception.ApolloHttpException
+import com.apollographql.apollo.api.http.HttpRequest
+import com.apollographql.apollo.api.http.HttpResponse
+import com.apollographql.apollo.network.http.HttpEngine
 import com.apollographql.apollo.testing.QueueTestNetworkTransport
 import com.apollographql.apollo.testing.enqueueTestNetworkError
 import com.apollographql.apollo.testing.enqueueTestResponse
-import com.benasher44.uuid.uuid4
 import com.example.agentfoss.core.common.AppError
+import com.example.agentfoss.core.common.BuildInfo
 import com.example.agentfoss.feature.characters.data.graphql.CharactersQuery
 import com.example.agentfoss.feature.characters.domain.Character
 import com.example.agentfoss.feature.characters.domain.CharacterRepository
@@ -18,6 +19,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.Buffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -87,11 +89,17 @@ class CharacterRepositoryImplTest {
 
     @Test
     fun failsWithAnHttpErrorWhenTheServerAnswersWithAnErrorStatus() = runTest {
-        apolloClient.enqueueTestResponse(
-            ApolloResponse.Builder(CharactersQuery(), uuid4())
-                .exception(ApolloHttpException(statusCode = 503, headers = emptyList(), body = null, message = "503"))
-                .build(),
-        )
+        // The queue transport can't answer with an HTTP status, so this request goes through Apollo's real HTTP
+        // transport to an engine that answers like an overloaded server.
+        val unavailableServer = object : HttpEngine {
+            override suspend fun execute(request: HttpRequest): HttpResponse =
+                HttpResponse.Builder(statusCode = 503).body(Buffer().writeUtf8("Service Unavailable")).build()
+        }
+        val apolloClient = ApolloClient.Builder()
+            .serverUrl("https://example.com/graphql")
+            .httpEngine(unavailableServer)
+            .build()
+        val repository: CharacterRepository = CharacterRepositoryImpl(GraphQlCharacterRemoteDataSource(apolloClient))
 
         val failure = repository.characters().exceptionOrNull()
 
@@ -126,8 +134,12 @@ class CharacterRepositoryImplTest {
 
     @Test
     fun answersFromTheBundledCharactersInTheOfflineSample() = runTest {
-        // The queue is empty, so a request over the network would fail.
-        val repository: CharacterRepository = CharacterRepositoryImpl(FakeCharacterRemoteDataSource())
+        val repository: CharacterRepository = CharacterRepositoryImpl(
+            SelectedCharacterRemoteDataSource(
+                buildInfo = BuildInfo(debug = false, offlineSample = true),
+                live = { error("The offline sample created the live source, which calls the network.") },
+            ),
+        )
 
         val characters = repository.characters().getOrThrow()
 

@@ -2,8 +2,6 @@ package com.example.agentfoss.core.network
 
 import com.apollographql.apollo.ApolloCall
 import com.apollographql.apollo.api.Operation
-import com.apollographql.apollo.exception.ApolloHttpException
-import com.apollographql.apollo.exception.ApolloNetworkException
 import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.core.common.mapFailure
 import com.example.agentfoss.core.common.runSuspendCatching
@@ -24,10 +22,3 @@ suspend fun <D : Operation.Data> ApolloCall<D>.executeForData(): Result<D> =
         response.exception?.let { throw it }
         throw if (errors.isNotEmpty()) AppError.GraphQl(errors.map { it.message }) else AppError.Unknown()
     }.mapFailure { it.toAppError() }
-
-private fun Throwable.toAppError(): AppError = when (this) {
-    // Apollo reports every I/O failure this way: no connection, a timeout, a response that was cut off.
-    is ApolloNetworkException -> AppError.Network(this)
-    is ApolloHttpException -> AppError.Http(code = statusCode, cause = this)
-    else -> AppError.Unknown(this)
-}
