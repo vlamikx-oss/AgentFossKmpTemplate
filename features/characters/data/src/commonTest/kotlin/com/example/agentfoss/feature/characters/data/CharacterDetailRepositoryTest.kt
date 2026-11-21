@@ -111,7 +111,76 @@ class CharacterDetailRepositoryTest {
     }
 
     @Test
-    fun loadsTheEpisodesInOneRequestInTheOrderAskedFor()= runTest(dispatcher) {
+    fun showsTheCachedCharacterWhenItsRequestGetsNoAnswerAfterAnEarlierLoad() = runTest(dispatcher) {
+        apolloClient.enqueueTestResponse(CharacterQuery(id = "2"), characterData(morty))
+        repository().character("2").getOrThrow()
+        apolloClient.enqueueTestNetworkError()
+
+        // A new repository on the same database, like the app after a restart.
+        val character = repository().character("2").getOrThrow()
+
+        assertEquals(morty, character)
+    }
+
+    @Test
+    fun showsTheCharacterTheServerSentLastWhenItChanged() = runTest(dispatcher) {
+        val movedMorty = morty.copy(location = "Earth (Replacement Dimension)")
+        apolloClient.enqueueTestResponse(CharacterQuery(id = "2"), characterData(morty))
+        apolloClient.enqueueTestResponse(CharacterQuery(id = "2"), characterData(movedMorty))
+        apolloClient.enqueueTestNetworkError()
+        repository().character("2").getOrThrow()
+        repository().character("2").getOrThrow()
+
+        val character = repository().character("2").getOrThrow()
+
+        assertEquals(movedMorty, character)
+    }
+
+    @Test
+    fun showsACachedCharacterThatIsInNoEpisodeAsInNoEpisode() = runTest(dispatcher) {
+        val inNoEpisode = morty.copy(episodeIds = emptyList())
+        apolloClient.enqueueTestResponse(CharacterQuery(id = "2"), characterData(inNoEpisode))
+        repository().character("2").getOrThrow()
+        apolloClient.enqueueTestNetworkError()
+
+        val character = repository().character("2").getOrThrow()
+
+        assertEquals(emptyList(), character.episodeIds)
+    }
+
+    @Test
+    fun doesNotShowACachedCharacterThatTheServerSaysIsGone()= runTest(dispatcher) {
+        apolloClient.enqueueTestResponse(CharacterQuery(id = "2"), characterData(morty))
+        repository().character("2").getOrThrow()
+        apolloClient.enqueueTestResponse(CharacterQuery(id = "2"), CharacterQuery.Data(character = null))
+
+        val failure = repository().character("2").exceptionOrNull()
+
+        assertIs<AppError.NotFound>(failure)
+    }
+
+    @Test
+    fun showsTheCachedEpisodesWhenTheirRequestGetsNoAnswerAfterAnEarlierLoad() = runTest(dispatcher) {
+        repository { respondJson(EPISODES_1_AND_2) }.episodes(listOf("1", "2")).getOrThrow()
+
+        val episodes = repository { throw IOException("Connection refused") }.episodes(listOf("2", "1")).getOrThrow()
+
+        assertEquals(listOf(lawnmowerDog, pilot), episodes)
+    }
+
+    @Test
+    fun failsTheEpisodesWhenSomeOfThemWereNeverLoaded() = runTest(dispatcher) {
+        repository { respondJson(EPISODES_1_AND_2) }.episodes(listOf("1", "2")).getOrThrow()
+
+        val failure = repository { throw IOException("Connection refused") }.episodes(listOf("1", "2", "3"))
+            .exceptionOrNull()
+
+        // Half a list would look like the whole one, so the user is told it failed instead.
+        assertIs<AppError.Network>(failure)
+    }
+
+    @Test
+    fun loadsTheEpisodesInOneRequestInTheOrderAskedFor() = runTest(dispatcher) {
         val requests = mutableListOf<String>()
         val repository = repository { request ->
             requests += request.url.toString()

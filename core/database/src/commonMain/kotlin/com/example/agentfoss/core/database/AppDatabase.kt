@@ -14,11 +14,17 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
  * Changing an entity changes the schema: raise [version] and add a migration, or users lose what is stored.
  *
  * - Version 2 adds `remote_keys`, for the paged characters list (ADR-0054).
+ * - Version 3 adds `character_details` and `episodes`, so a character's detail shows offline.
  */
 @Database(
-    entities = [CharacterEntity::class, RemoteKeyEntity::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [
+        CharacterEntity::class,
+        RemoteKeyEntity::class,
+        CharacterDetailEntity::class,
+        EpisodeEntity::class,
+    ],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 // A DAO may return a Paging `PagingSource`.
 @DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
@@ -27,6 +33,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun characterDao(): CharacterDao
 
     abstract fun remoteKeyDao(): RemoteKeyDao
+
+    abstract fun characterDetailDao(): CharacterDetailDao
+
+    abstract fun episodeDao(): EpisodeDao
 }
 
 /** Room generates the `actual` for each target. It creates the database without reflection. */

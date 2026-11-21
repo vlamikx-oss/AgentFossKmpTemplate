@@ -65,16 +65,25 @@ class PlatformDatabaseBindingsTest {
     }
 
     @Test
+    fun `the characters and the next page cached by version 2 are still there after the update to version 3`() =
+        runTest {
+            migrations().createDatabase(version = 2).run {
+                execSQL("INSERT INTO characters (id, name, imageUrl, position) VALUES ('1', 'Rick Sanchez', NULL, 0)")
+                execSQL("INSERT INTO remote_keys (label, nextPage) VALUES ('characters', 2)")
+                close()
+            }
+
+            val updated = openDatabase()
+
+            assertEquals(listOf(rick), updated.characterDao().characters())
+            assertEquals(2, updated.remoteKeyDao().remoteKey("characters")?.nextPage)
+            assertNull(updated.characterDetailDao().detail("1"), "Version 2 cached no character's detail.")
+            updated.close()
+        }
+
+    @Test
     fun `the characters cached by version 1 are still there after the update to version 2`() = runTest {
-        val file = home.resolve("share/agentfoss/agentfoss.db").also { it.parent.createDirectories() }
-        val migrations = MigrationTestHelper(
-            schemaDirectoryPath = Path("schemas"),
-            databasePath = file,
-            driver = BundledSQLiteDriver(),
-            databaseClass = AppDatabase::class,
-            databaseFactory = AppDatabaseConstructor::initialize,
-        )
-        migrations.createDatabase(version = 1).run {
+        migrations().createDatabase(version = 1).run {
             execSQL("INSERT INTO characters (id, name, imageUrl, position) VALUES ('1', 'Rick Sanchez', NULL, 0)")
             close()
         }
@@ -85,6 +94,15 @@ class PlatformDatabaseBindingsTest {
         assertNull(updated.remoteKeyDao().remoteKey("characters"), "Version 1 knew nothing about the next page.")
         updated.close()
     }
+
+    /** Builds the database file at an older schema version, from the exported schemas. */
+    private fun migrations() = MigrationTestHelper(
+        schemaDirectoryPath = Path("schemas"),
+        databasePath = home.resolve("share/agentfoss/agentfoss.db").also { it.parent.createDirectories() },
+        driver = BundledSQLiteDriver(),
+        databaseClass = AppDatabase::class,
+        databaseFactory = AppDatabaseConstructor::initialize,
+    )
 
     /** Opens the database the way the desktop app does. */
     private fun TestScope.openDatabase(): AppDatabase =
