@@ -1,6 +1,6 @@
 # 0056. The design system's libraries: MaterialKolor core, Material 3 Adaptive, navigation suite
 
-Status: proposed (2026-11-21), by ticket 08. It names the libraries behind the blueprint's theme and adaptive chrome (§8) and adds them to `core:designsystem`'s dependencies (§3).
+Status: accepted (2026-11-21), by ticket 08. It names the libraries behind the blueprint's theme and adaptive chrome (§8) and adds them to `core:designsystem`'s dependencies (§3). The owner accepted it on 2026-11-21.
 
 ## Context
 Ticket 08 builds `core:designsystem`. The blueprint asks for a MaterialKolor seed scheme where dynamic colour isn't available, `currentWindowAdaptiveInfo()` for size breakpoints and `NavigationSuiteScaffold` for the navigation bar or rail. None of these libraries was in the catalog.
