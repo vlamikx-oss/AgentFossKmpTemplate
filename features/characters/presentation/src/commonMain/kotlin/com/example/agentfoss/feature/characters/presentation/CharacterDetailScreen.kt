@@ -207,7 +207,7 @@ private val PictureSize = 160.dp
 @FormFactorPreviews
 @Composable
 internal fun CharacterDetailScreenPreview() {
-    CharacterDetailScreenPreview(
+    CharacterDetailScreenPreviewOf(
         CharacterDetailState(
             character = CharacterStatus.Loaded(PreviewCharacter),
             episodes = EpisodesStatus.Loaded(PreviewEpisodes),
@@ -219,7 +219,7 @@ internal fun CharacterDetailScreenPreview() {
 @FormFactorPreviews
 @Composable
 internal fun CharacterDetailEpisodesFailedPreview() {
-    CharacterDetailScreenPreview(
+    CharacterDetailScreenPreviewOf(
         CharacterDetailState(
             character = CharacterStatus.Loaded(PreviewCharacter),
             episodes = EpisodesStatus.Failed(LoadFailure.Server),
@@ -228,7 +228,7 @@ internal fun CharacterDetailEpisodesFailedPreview() {
 }
 
 @Composable
-private fun CharacterDetailScreenPreview(state: CharacterDetailState) {
+private fun CharacterDetailScreenPreviewOf(state: CharacterDetailState) {
     AgentFossPreview {
         CharacterDetailScreen(state = state, onEvent = {})
     }

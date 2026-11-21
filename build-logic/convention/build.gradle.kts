@@ -28,7 +28,7 @@ gradlePlugin {
         convention("agentfoss.kmp.compose", "KmpComposeConventionPlugin")
         convention("agentfoss.android.hosttest", "AndroidHostTestConventionPlugin")
         convention("agentfoss.screenshots", "ScreenshotTestConventionPlugin")
-        convention("agentfoss.metro","MetroConventionPlugin")
+        convention("agentfoss.metro", "MetroConventionPlugin")
         convention("agentfoss.apollo", "ApolloConventionPlugin")
         convention("agentfoss.room", "RoomConventionPlugin")
         convention("agentfoss.feature.api", "FeatureApiConventionPlugin")

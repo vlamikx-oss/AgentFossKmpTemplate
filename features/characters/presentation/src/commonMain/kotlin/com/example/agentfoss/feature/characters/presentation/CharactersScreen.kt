@@ -167,7 +167,7 @@ private val DenseAvatarSize = 40.dp
 @FormFactorPreviews
 @Composable
 internal fun CharactersScreenPreview() {
-    CharactersScreenPreview(PagingData.from(PreviewCharacters, AllLoaded))
+    CharactersScreenPreviewOf(PagingData.from(PreviewCharacters, AllLoaded))
 }
 
 /** The first page failed with nothing cached, so the whole screen offers a retry. */
@@ -175,11 +175,11 @@ internal fun CharactersScreenPreview() {
 @Composable
 internal fun CharactersScreenFailedPreview() {
     val failed = AllLoaded.copy(refresh = LoadState.Error(AppError.Network()))
-    CharactersScreenPreview(PagingData.from(emptyList(), failed))
+    CharactersScreenPreviewOf(PagingData.from(emptyList(), failed))
 }
 
 @Composable
-private fun CharactersScreenPreview(characters: PagingData<Character>) {
+private fun CharactersScreenPreviewOf(characters: PagingData<Character>) {
     AgentFossPreview {
         CharactersScreen(
             characters = remember(characters) { flowOf(characters) }.collectAsLazyPagingItems(),

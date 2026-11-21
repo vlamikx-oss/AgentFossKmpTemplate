@@ -1,5 +1,6 @@
 package com.example.agentfoss.buildlogic
 
+import com.android.build.api.dsl.KotlinMultiplatformAndroidHostTestCompilation
 import io.github.takahirom.roborazzi.RoborazziExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -25,7 +26,13 @@ class ScreenshotTestConventionPlugin : Plugin<Project> {
             outputDir.set(layout.projectDirectory.dir(GOLDENS_DIR))
         }
         extensions.configure<KotlinMultiplatformExtension> {
-            sourceSets.matching { it.name == "androidHostTest" }.configureEach {
+            androidLibrary {
+                compilations.withType<KotlinMultiplatformAndroidHostTestCompilation>().configureEach {
+                    // Robolectric, which draws the screenshots, needs the module's resources and theme.
+                    isIncludeAndroidResources = true
+                }
+            }
+            sourceSets.matching { it.name == ANDROID_HOST_TEST }.configureEach {
                 dependencies {
                     // `captureFormFactors`, which brings Roborazzi, ATF and Robolectric with it.
                     implementation(project(":core:testing"))

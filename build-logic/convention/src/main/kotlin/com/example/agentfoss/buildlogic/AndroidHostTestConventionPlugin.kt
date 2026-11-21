@@ -18,9 +18,6 @@ class AndroidHostTestConventionPlugin : Plugin<Project> {
                 withHostTestBuilder {
                     // By default the host tests would also run everything in `commonTest`, a second time.
                     sourceSetTreeName = ANDROID_HOST_TEST
-                }.configure {
-                    // Robolectric, which draws the screenshots, needs the module's resources and theme.
-                    isIncludeAndroidResources = true
                 }
             }
             sourceSets.matching { it.name == ANDROID_HOST_TEST }.configureEach {
@@ -34,4 +31,5 @@ class AndroidHostTestConventionPlugin : Plugin<Project> {
     }
 }
 
-private const val ANDROID_HOST_TEST = "androidHostTest"
+/** The source set, and source set tree, of the tests that run on the Android host. */
+internal const val ANDROID_HOST_TEST = "androidHostTest"

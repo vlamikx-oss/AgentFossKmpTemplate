@@ -1,13 +1,13 @@
 package com.example.agentfoss.core.designsystem.component
 
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScope
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScope
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +50,9 @@ internal fun AdaptiveNavigationScaffoldPreview() {
                         selected = index == 0,
                         onClick = {},
                         // The label under the icon names the destination, so the icon doesn't.
-                        icon = { Icon(ColorPainter(MaterialTheme.colorScheme.onSurfaceVariant), contentDescription = null) },
+                        icon = {
+                            Icon(ColorPainter(MaterialTheme.colorScheme.onSurfaceVariant), contentDescription = null)
+                        },
                         label = { Text(label) },
                     )
                 }

@@ -53,6 +53,7 @@ turbine = "1.2.1"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
+# Replaces the Espresso that Roborazzi brings, for the screenshot tests' accessibility checks.
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidx-test-espresso" }
 apollo-runtime = { module = "com.apollographql.apollo:apollo-runtime", version.ref = "apollo" }
 apollo-testing-support = { module = "com.apollographql.apollo:apollo-testing-support", version.ref = "apollo" }
@@ -105,6 +106,7 @@ room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3"
 room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room3" }
 # Lets a DAO return a Paging `PagingSource`.
 room3-paging = { module = "androidx.room3:room3-paging", version.ref = "room3" }
+# The screenshot harness in `core:testing`: Robolectric draws, Roborazzi captures and compares, ATF checks.
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-accessibility-check = { module = "io.github.takahirom.roborazzi:roborazzi-accessibility-check", version.ref = "roborazzi" }
@@ -122,5 +124,6 @@ gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", ve
 gradlePlugin-kotlinSerialization = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
 gradlePlugin-ksp = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 gradlePlugin-metro = { module = "dev.zacsweers.metro:gradle-plugin", version.ref = "metro" }
+# `recordRoborazzi…` and `verifyRoborazzi…`, applied by `agentfoss.screenshots`.
 gradlePlugin-roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi-gradle-plugin", version.ref = "roborazzi" }
 gradlePlugin-room3 = { module = "androidx.room3:room3-gradle-plugin", version.ref = "room3" }

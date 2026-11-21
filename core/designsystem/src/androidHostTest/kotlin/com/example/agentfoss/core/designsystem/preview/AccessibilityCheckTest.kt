@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalRoborazziApi::class)
+
 package com.example.agentfoss.core.designsystem.preview
 
 import androidx.compose.material3.Icon
@@ -7,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import com.example.agentfoss.core.testing.screenshot.ScreenshotTest
 import com.example.agentfoss.core.testing.screenshot.captureFormFactors
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.roborazziSystemPropertyTaskType
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityViewCheckException
 import org.junit.Assume.assumeTrue
