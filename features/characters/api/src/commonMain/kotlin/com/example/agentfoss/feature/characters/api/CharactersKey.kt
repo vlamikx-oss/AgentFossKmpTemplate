@@ -11,15 +11,15 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
-// A key's serial name is its deep link's first path segment (`DeepLinkCodec`), so it's a public contract: renaming it
-// breaks the links already shared.
-
 /** The list of characters. Deep link: `/characters`. */
 @Serializable
 @SerialName("characters")
 data object CharactersKey : NavKey
 
-/** One character's detail and its episodes. [id] is the character's id, as the API gives it. Deep link: `/character/{id}`. */
+/**
+ * One character's detail and its episodes. [id] is the character's id, as the API gives it. Deep link:
+ * `/character/{id}`. The serial names are the links' paths, so renaming one breaks the links already shared.
+ */
 @Serializable
 @SerialName("character")
 data class CharacterDetailKey(val id: String) : NavKey
