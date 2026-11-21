@@ -1,51 +1,44 @@
 package com.example.agentfoss.feature.characters.data
 
-import co.touchlab.kermit.Logger
-import com.example.agentfoss.core.common.runSuspendCatching
-import com.example.agentfoss.core.database.CharacterDao
+import androidx.paging.ExperimentalPagingApi
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
+import com.example.agentfoss.core.database.AppDatabase
 import com.example.agentfoss.core.database.CharacterEntity
 import com.example.agentfoss.feature.characters.domain.Character
 import com.example.agentfoss.feature.characters.domain.CharacterRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
- * Loads the characters from [remote] and keeps the latest successful load in [cache]. When a load fails, the cached
- * characters stand in for it, so the list still shows offline and after a restart (ADR-0007).
+ * Shows the characters cached in [database], and [CharacterRemoteMediator] loads the pages from [remote] into it.
+ * When a load fails, the pages cached by an earlier one still show, so the list works offline and after a restart
+ * (ADR-0007, ADR-0054).
  */
 @ContributesBinding(AppScope::class)
 @Inject
 internal class CharacterRepositoryImpl(
     private val remote: CharacterRemoteDataSource,
-    private val cache: CharacterDao,
+    private val database: AppDatabase,
 ) : CharacterRepository {
 
-    override suspend fun characters(): Result<List<Character>> {
-        val loaded = remote.characters()
-        loaded.onSuccess { characters ->
-            // The user still gets what was just loaded. Only the next offline start misses it.
-            runSuspendCatching { cache.replaceAll(characters.toEntities()) }
-                .onFailure { log.w(it) { "Couldn't cache the characters." } }
-        }
-        return loaded.orCached()
-    }
-
-    /** This load, or when it failed, the characters of the last load that worked. Without them, the failure. */
-    private suspend fun Result<List<Character>>.orCached(): Result<List<Character>> {
-        if (isSuccess) return this
-        val cached = runSuspendCatching { cache.characters() }
-            .onFailure { log.w(it) { "Couldn't read the cached characters." } }
-            .getOrNull()
-            .orEmpty()
-        return if (cached.isEmpty()) this else Result.success(cached.map { it.toCharacter() })
-    }
+    // `RemoteMediator` is experimental in Paging 3 (ADR-0014).
+    @OptIn(ExperimentalPagingApi::class)
+    override fun characters(): Flow<PagingData<Character>> =
+        Pager(
+            // The API's page size. The list asks for the next page while a page's worth is still ahead of the user.
+            config = PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false),
+            remoteMediator = CharacterRemoteMediator(remote, database),
+            pagingSourceFactory = { database.characterDao().pagingSource() },
+        ).flow.map { page -> page.map { it.toCharacter() } }
 }
 
-private val log = Logger.withTag("CharacterRepository")
-
-private fun List<Character>.toEntities(): List<CharacterEntity> = mapIndexed { position, character ->
-    CharacterEntity(id = character.id, name = character.name, imageUrl = character.imageUrl, position = position)
-}
+/** How many characters a page of the API holds. */
+private const val PAGE_SIZE = 20
 
 private fun CharacterEntity.toCharacter() = Character(id = id, name = name, imageUrl = imageUrl)

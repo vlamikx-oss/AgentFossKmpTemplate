@@ -1,102 +1,145 @@
 package com.example.agentfoss.feature.characters.presentation
 
 import com.example.agentfoss.core.common.AppError
+import com.example.agentfoss.core.testing.PagedList
 import com.example.agentfoss.core.testing.runViewModelTest
-import com.example.agentfoss.core.testing.test
+import com.example.agentfoss.core.testing.showPaged
 import com.example.agentfoss.core.ui.LoadFailure
 import com.example.agentfoss.feature.characters.domain.Character
-import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CharactersViewModelTest {
 
-    private val rick = Character(
-        id = "1",
-        name = "Rick Sanchez",
-        imageUrl = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
-    )
-    private val morty = Character(
-        id = "2",
-        name = "Morty Smith",
-        imageUrl = "https://rickandmortyapi.com/api/character/avatar/2.jpeg",
-    )
+    private val firstPage = characters(1..3)
+    private val secondPage = characters(4..6)
+    private val lastPage = characters(7..7)
 
     @Test
-    fun showsLoadingAndThenTheCharacters() = runViewModelTest {
-        val viewModel = CharactersViewModel(FakeCharacterRepository(Result.success(listOf(rick, morty))))
+    fun showsLoadingAndThenTheFirstPage() = runViewModelTest {
+        val viewModel = CharactersViewModel(FakeCharacterRepository(listOf(firstPage, secondPage)))
 
-        viewModel.test {
-            assertEquals(CharactersState(list = CharacterListState.Loading), awaitState())
-            assertEquals(
-                CharactersState(list = CharacterListState.Content(persistentListOf(rick, morty))),
-                awaitState(),
-            )
+        showPaged(viewModel.characters) {
+            assertEquals(CharacterListStatus.Loading, status())
+            runUntilIdle()
+            assertEquals(firstPage, items)
+            assertEquals(CharacterListStatus.Content(NextPageStatus.NotLoaded), status())
         }
     }
 
     @Test
-    fun showsThatTheConnectionFailed() = runViewModelTest {
-        val viewModel = CharactersViewModel(FakeCharacterRepository(Result.failure(AppError.Network())))
+    fun loadsTheNextPageWhenTheUserScrollsToTheEnd() = runViewModelTest {
+        val viewModel = CharactersViewModel(FakeCharacterRepository(listOf(firstPage, secondPage, lastPage)))
+        showPaged(viewModel.characters) {
+            runUntilIdle()
 
-        viewModel.test {
-            assertEquals(CharactersState(list = CharacterListState.Loading), awaitState())
-            assertEquals(CharactersState(list = CharacterListState.Failed(LoadFailure.Network)), awaitState())
+            scrollToEnd()
+            runUntilIdle()
+
+            assertEquals(firstPage + secondPage, items)
+            assertEquals(CharacterListStatus.Content(NextPageStatus.NotLoaded), status())
         }
     }
 
     @Test
-    fun showsThatTheServerFailed() = runViewModelTest {
-        val viewModel = CharactersViewModel(FakeCharacterRepository(Result.failure(AppError.Http(code = 500))))
+    fun showsTheEndOfTheListOnceTheLastPageLoaded() = runViewModelTest {
+        val viewModel = CharactersViewModel(FakeCharacterRepository(listOf(firstPage, lastPage)))
+        showPaged(viewModel.characters) {
+            runUntilIdle()
 
-        viewModel.test {
-            assertEquals(CharactersState(list = CharacterListState.Loading), awaitState())
-            assertEquals(CharactersState(list = CharacterListState.Failed(LoadFailure.Server)), awaitState())
+            scrollToEnd()
+            runUntilIdle()
+            scrollToEnd()
+            runUntilIdle()
+
+            assertEquals(firstPage + lastPage, items)
+            assertEquals(CharacterListStatus.Content(NextPageStatus.EndOfList), status())
         }
     }
 
     @Test
-    fun retryAfterAFailureLoadsTheCharacters() = runViewModelTest {
+    fun showsThatTheNextPageFailedBelowTheCharactersAlreadyLoaded() = runViewModelTest {
         val viewModel = CharactersViewModel(
-            FakeCharacterRepository(listOf(Result.failure(AppError.Network()), Result.success(listOf(rick, morty)))),
+            FakeCharacterRepository(listOf(firstPage, secondPage), failures = mapOf(1 to listOf(AppError.Network()))),
         )
+        showPaged(viewModel.characters) {
+            runUntilIdle()
 
-        viewModel.test {
-            assertEquals(CharactersState(list = CharacterListState.Loading), awaitState())
-            assertEquals(CharactersState(list = CharacterListState.Failed(LoadFailure.Network)), awaitState())
+            scrollToEnd()
+            runUntilIdle()
 
-            viewModel.onEvent(CharactersEvent.Retry)
-
-            assertEquals(CharactersState(list = CharacterListState.Loading), awaitState())
-            assertEquals(
-                CharactersState(list = CharacterListState.Content(persistentListOf(rick, morty))),
-                awaitState(),
-            )
+            assertEquals(firstPage, items)
+            assertEquals(CharacterListStatus.Content(NextPageStatus.Failed(LoadFailure.Network)), status())
         }
     }
 
     @Test
-    fun ignoresARetryWhileTheListIsStillLoading() = runViewModelTest {
+    fun retryAfterTheNextPageFailedLoadsIt() = runViewModelTest {
         val viewModel = CharactersViewModel(
-            FakeCharacterRepository(
-                listOf(
-                    Result.failure(AppError.Network()),
-                    Result.failure(AppError.Network()),
-                    Result.success(listOf(rick, morty)),
-                ),
-            ),
+            FakeCharacterRepository(listOf(firstPage, secondPage), failures = mapOf(1 to listOf(AppError.Network()))),
         )
+        showPaged(viewModel.characters) {
+            runUntilIdle()
+            scrollToEnd()
+            runUntilIdle()
 
-        viewModel.test {
-            assertEquals(CharactersState(list = CharacterListState.Loading), awaitState())
-            assertEquals(CharactersState(list = CharacterListState.Failed(LoadFailure.Network)), awaitState())
+            retry()
+            runUntilIdle()
 
-            viewModel.onEvent(CharactersEvent.Retry)
-            viewModel.onEvent(CharactersEvent.Retry)
-
-            // Only the first retry loads. A second load would have ended with the characters.
-            assertEquals(CharactersState(list = CharacterListState.Loading), awaitState())
-            assertEquals(CharactersState(list = CharacterListState.Failed(LoadFailure.Network)), awaitState())
+            assertEquals(firstPage + secondPage, items)
+            assertEquals(CharacterListStatus.Content(NextPageStatus.EndOfList), status())
         }
     }
+
+    @Test
+    fun scrollingToTheEndAgainDoesNotRetryAFailedPage() = runViewModelTest {
+        val viewModel = CharactersViewModel(
+            FakeCharacterRepository(listOf(firstPage, secondPage), failures = mapOf(1 to listOf(AppError.Network()))),
+        )
+        showPaged(viewModel.characters) {
+            runUntilIdle()
+            scrollToEnd()
+            runUntilIdle()
+
+            scrollToEnd()
+            runUntilIdle()
+
+            // Only the retry button loads the page again, so a list resting at its end doesn't retry in a loop.
+            assertEquals(firstPage, items)
+            assertEquals(CharacterListStatus.Content(NextPageStatus.Failed(LoadFailure.Network)), status())
+        }
+    }
+
+    @Test
+    fun showsThatTheFirstPageFailedAndRetryLoadsIt() = runViewModelTest {
+        val viewModel = CharactersViewModel(
+            FakeCharacterRepository(listOf(firstPage), failures = mapOf(0 to listOf(AppError.Http(code = 500)))),
+        )
+        showPaged(viewModel.characters) {
+            runUntilIdle()
+            assertEquals(CharacterListStatus.Failed(LoadFailure.Server), status())
+
+            retry()
+            runUntilIdle()
+
+            assertEquals(firstPage, items)
+            assertEquals(CharacterListStatus.Content(NextPageStatus.EndOfList), status())
+        }
+    }
+
+    @Test
+    fun showsThatThereAreNoCharacters() = runViewModelTest {
+        val viewModel = CharactersViewModel(FakeCharacterRepository(listOf(emptyList())))
+        showPaged(viewModel.characters) {
+
+            runUntilIdle()
+
+            assertEquals(CharacterListStatus.Empty, status())
+        }
+    }
+
+    /** What the screen shows for this list. */
+    private fun PagedList<Character>.status() = CharacterListStatus.of(loadStates, items.size)
+
+    private fun characters(ids: IntRange) = ids.map { Character(id = "$it", name = "Character $it", imageUrl = null) }
 }

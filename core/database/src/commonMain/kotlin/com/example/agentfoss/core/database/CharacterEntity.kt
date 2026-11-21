@@ -12,6 +12,9 @@ data class CharacterEntity(
     @PrimaryKey val id: String,
     val name: String,
     val imageUrl: String?,
-    /** Where the character was in the list the server sent, so the cached list keeps the server's order. */
+    /**
+     * Where the character is in the whole list, across the pages loaded so far, so the cached list keeps the server's
+     * order.
+     */
     val position: Int,
 )

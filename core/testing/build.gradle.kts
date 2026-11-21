@@ -9,6 +9,8 @@ kotlin {
             api(project(":core:common"))
             api(project(":core:ui"))
             api(libs.kotlinx.coroutines.test)
+            api(libs.paging.common)
+            api(libs.paging.testing)
             api(libs.turbine)
         }
     }

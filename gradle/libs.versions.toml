@@ -30,6 +30,8 @@ ktor = "3.6.1"
 lifecycle = "2.11.0"
 navigation3-runtime = "1.2.1"
 navigation3-ui = "1.2.0"
+# Room 3's paging support builds on it (ADR-0054).
+paging = "3.5.3"
 room3 = "3.0.3"
 sqlite = "2.7.1"
 turbine = "1.2.1"
@@ -65,8 +67,16 @@ metrox-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-comp
 # The runtime comes from AndroidX, which publishes a desktop variant. The UI comes from JetBrains.
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3-runtime" }
 navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3-ui" }
+paging-common = { module = "androidx.paging:paging-common", version.ref = "paging" }
+paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
+# `asSnapshot`, which loads a `Flow<PagingData>` the way a scrolling list would. For tests only.
+paging-testing = { module = "androidx.paging:paging-testing", version.ref = "paging" }
 room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
 room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
+# Builds a database at an older schema version, to test a migration from it.
+room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room3" }
+# Lets a DAO return a Paging `PagingSource`.
+room3-paging = { module = "androidx.room3:room3-paging", version.ref = "room3" }
 # SQLite built into the app on both targets, so every device runs the same SQLite (ADR-0007).
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }

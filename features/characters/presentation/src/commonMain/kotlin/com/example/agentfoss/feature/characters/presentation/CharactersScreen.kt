@@ -4,10 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
@@ -20,35 +20,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
 import com.example.agentfoss.core.ui.LoadFailureMessage
 import com.example.agentfoss.feature.characters.domain.Character
 import com.example.agentfoss.feature.characters.presentation.generated.resources.Res
+import com.example.agentfoss.feature.characters.presentation.generated.resources.characters_empty
 import com.example.agentfoss.feature.characters.presentation.generated.resources.characters_load_failed
-import kotlinx.collections.immutable.ImmutableList
+import com.example.agentfoss.feature.characters.presentation.generated.resources.characters_load_more_failed
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * The characters list. It loads the next page by itself as the user scrolls near the end, and a retry repeats the
+ * load that failed.
+ */
 @Composable
 internal fun CharactersScreen(
-    state: CharactersState,
-    onEvent: (CharactersEvent) -> Unit,
+    characters: LazyPagingItems<Character>,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier) { contentPadding ->
-        when (val list = state.list) {
-            CharacterListState.Loading -> Centered(contentPadding) {
+        when (val status = CharacterListStatus.of(characters.loadState, characters.itemCount)) {
+            CharacterListStatus.Loading -> Centered(contentPadding) {
                 CircularProgressIndicator()
             }
 
-            is CharacterListState.Failed -> Centered(contentPadding) {
+            is CharacterListStatus.Failed -> Centered(contentPadding) {
                 LoadFailureMessage(
                     title = stringResource(Res.string.characters_load_failed),
-                    failure = list.failure,
-                    onRetry = { onEvent(CharactersEvent.Retry) },
+                    failure = status.failure,
+                    onRetry = characters::retry,
                 )
             }
 
-            is CharacterListState.Content -> CharacterList(list.characters, contentPadding)
+            CharacterListStatus.Empty -> Centered(contentPadding) {
+                Text(stringResource(Res.string.characters_empty), style = MaterialTheme.typography.bodyLarge)
+            }
+
+            is CharacterListStatus.Content -> CharacterList(characters, status.nextPage, contentPadding)
         }
     }
 }
@@ -68,18 +78,41 @@ private fun Centered(
 
 @Composable
 private fun CharacterList(
-    characters: ImmutableList<Character>,
+    characters: LazyPagingItems<Character>,
+    nextPage: NextPageStatus,
     contentPadding: PaddingValues,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {
-        items(characters, key = { it.id }) { character ->
-            CharacterRow(character)
+        items(count = characters.itemCount, key = characters.itemKey { it.id }) { index ->
+            // Reading an item tells Paging how far the user has scrolled. Placeholders are off, so it's never null.
+            characters[index]?.let { CharacterRow(it) }
+        }
+        when (nextPage) {
+            NextPageStatus.Loading -> item(key = NEXT_PAGE_KEY) {
+                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            is NextPageStatus.Failed -> item(key = NEXT_PAGE_KEY) {
+                LoadFailureMessage(
+                    title = stringResource(Res.string.characters_load_more_failed),
+                    failure = nextPage.failure,
+                    onRetry = characters::retry,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            NextPageStatus.NotLoaded, NextPageStatus.EndOfList -> Unit
         }
     }
 }
+
+/** The key of the row after the last character, which shows the next page loading or failing. */
+private const val NEXT_PAGE_KEY = "next-page"
 
 @Composable
 private fun CharacterRow(character: Character) {

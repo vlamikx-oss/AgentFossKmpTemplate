@@ -1,0 +1,20 @@
+# 0054. Paging 3 with a RemoteMediator for paged lists
+
+Status: accepted (2026-11-21), amends the blueprint's Layer dependencies (§3) and the spec's ViewModel seam
+
+## Context
+Ticket 05 pages the characters list. The owner asked for a standard, idiomatic paging library instead of a cursor written by hand in the ViewModel. AndroidX Paging 3 is multiplatform: `paging-common`, `paging-compose` and `paging-testing` ship desktop and Android variants. Room 3 has `room3-paging`, which lets a DAO return a `PagingSource`. Store5 and a network-only `PagingSource` were the alternatives. Store5 brings a second caching model next to Room. A network-only source would page past the Room cache, so the list would no longer work offline (ADR-0007).
+
+## Decision
+- **Paging 3, cache first.** A Feature's `data` Layer builds a `Pager` whose `PagingSource` is a Room query, and whose `RemoteMediator` loads each page from the network into Room. A refresh loads the first page again and replaces the cache. An append loads the page after the last one cached. The UI only ever shows what is in the database.
+- **Where the list continues.** The `remote_keys` table holds the next page of each paged list, under a label of its own. The mediator writes it in the same transaction as the page (`withWriteTransaction`).
+- **Libraries.** `paging-common` in a Feature's `domain` (`api`), `room3-paging` in `core:database` (`api`), `paging-compose` in `presentation`, and `paging-testing` in `core:testing`. Paging takes one version, which Room's paging support builds on.
+- **`domain` may depend on `paging-common`.** A repository returns `Flow<PagingData<T>>`. `paging-common` is plain Kotlin with coroutines and no platform types, so `domain` stays pure Kotlin. This amends the blueprint's list of what `domain` may use (coroutines and `core:common`).
+- **Experimental API.** `RemoteMediator` needs `@OptIn(ExperimentalPagingApi::class)`. ADR-0014 allows that opt-in where the API is used, in `data`.
+- **The Contract and its tests.** `PagingData` can't be compared, so it stays out of a Contract's State. The ViewModel gives it out as its own stream, `cachedIn(viewModelScope)`. The UI collects it with `collectAsLazyPagingItems()`, and a retry goes straight to Paging, which repeats the load that failed. A pure function turns Paging's load states into what the screen shows: loading, failed, empty, or the items followed by a loading or failed next page. The ViewModel seam tests the stream through `showPaged` from `core:testing`, which presents it the way a lazy list does, scrolls and retries, and asserts on items and that derived status.
+
+## Consequences
+- The characters cache is version 2 of the database. Version 1 moves to it by an auto-migration, which a test runs against the version 1 schema.
+- A State/Event round trip no longer covers loading and retry of a paged list. Those are Paging's, and the ViewModel seam tests them through the presented stream instead of Turbine.
+- In paging-testing 3.5.3 `asSnapshot` fails when a `RemoteMediator`'s refresh fails or when a refresh shrinks the list. Those repository tests use `showPaged` instead. Revisit when paging-testing fixes it.
+- A Feature that pages another list adds its entity, a label in `remote_keys`, and a mediator of its own.

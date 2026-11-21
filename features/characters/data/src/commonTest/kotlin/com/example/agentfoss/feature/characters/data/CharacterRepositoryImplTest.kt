@@ -1,5 +1,8 @@
 package com.example.agentfoss.feature.characters.data
 
+import androidx.paging.LoadState
+import androidx.paging.testing.ErrorRecovery
+import androidx.paging.testing.asSnapshot
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.annotations.ApolloExperimental
 import com.apollographql.apollo.api.Error
@@ -14,6 +17,7 @@ import com.example.agentfoss.core.common.BuildInfo
 import com.example.agentfoss.core.database.AppDatabase
 import com.example.agentfoss.core.database.inMemoryAppDatabase
 import com.example.agentfoss.core.testing.TestDispatcherProvider
+import com.example.agentfoss.core.testing.showPaged
 import com.example.agentfoss.feature.characters.data.graphql.CharactersQuery
 import com.example.agentfoss.feature.characters.domain.Character
 import com.example.agentfoss.feature.characters.domain.CharacterRepository
@@ -26,8 +30,10 @@ import okio.Buffer
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 // Apollo marks its test transport experimental. It is the agreed way to fake the network for a repository.
 @OptIn(ApolloExperimental::class)
@@ -39,45 +45,62 @@ class CharacterRepositoryImplTest {
     private val apolloClient = ApolloClient.Builder().networkTransport(QueueTestNetworkTransport()).build()
     private val repository = repository(GraphQlCharacterRemoteDataSource(apolloClient))
 
+    private val rick = Character(
+        id = "1",
+        name = "Rick Sanchez",
+        imageUrl = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
+    )
+    private val morty = Character(id = "2", name = "Morty Smith", imageUrl = null)
+    private val summer = Character(id = "3", name = "Summer Smith", imageUrl = null)
+
     @AfterTest
     fun closeDatabase() {
         database.close()
     }
 
     @Test
-    fun returnsTheCharactersTheServerAnswersWith() = runTest(dispatcher) {
-        apolloClient.enqueueTestResponse(
-            CharactersQuery(),
-            charactersData(
-                CharactersQuery.Result(
-                    id = "1",
-                    name = "Rick Sanchez",
-                    image = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
-                ),
-                CharactersQuery.Result(id = "2", name = "Morty Smith", image = null),
-            ),
-        )
+    fun loadsThePagesOneAfterAnotherUntilTheLastOne() = runTest(dispatcher) {
+        // The queue has no third answer, so asking for a third page would fail the test.
+        enqueuePage(page = 1, next = 2, rick, morty)
+        enqueuePage(page = 2, next = null, summer)
 
-        val characters = repository.characters().getOrThrow()
+        val characters = repository.characters().asSnapshot { appendScrollWhile { true } }
 
-        assertEquals(
-            listOf(
-                Character(
-                    id = "1",
-                    name = "Rick Sanchez",
-                    imageUrl = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
-                ),
-                Character(id = "2", name = "Morty Smith", imageUrl = null),
-            ),
-            characters,
-        )
+        assertEquals(listOf(rick, morty, summer), characters)
+    }
+
+    @Test
+    fun failsTheNextPageWithANetworkErrorWhenItsRequestGetsNoAnswer() = runTest(dispatcher) {
+        enqueuePage(page = 1, next = 2, rick, morty)
+        apolloClient.enqueueTestNetworkError()
+
+        val failure = assertFails { repository.characters().asSnapshot { appendScrollWhile { true } } }
+
+        assertIs<AppError.Network>(failure)
+    }
+
+    @Test
+    fun loadsTheNextPageWhenItIsRetriedAfterAFailure() = runTest(dispatcher) {
+        enqueuePage(page = 1, next = 2, rick, morty)
+        apolloClient.enqueueTestNetworkError()
+        enqueuePage(page = 2, next = null, summer)
+        var failedOnce = false
+
+        // The queue answers page 2 only after the failure, so the third character arrives only through a retry.
+        val characters = repository.characters().asSnapshot(
+            onError = { failedOnce = true; ErrorRecovery.RETRY },
+        ) { appendScrollWhile { true } }
+
+        assertEquals(listOf(rick, morty, summer), characters)
+        assertTrue(failedOnce, "The next page never failed, so it wasn't retried.")
     }
 
     @Test
     fun leavesOutAnEntryWithoutAnIdOrAName() = runTest(dispatcher) {
         apolloClient.enqueueTestResponse(
-            CharactersQuery(),
+            CharactersQuery(page = 1),
             charactersData(
+                next = null,
                 null,
                 CharactersQuery.Result(id = null, name = "Summer Smith", image = null),
                 CharactersQuery.Result(id = "4", name = null, image = null),
@@ -85,71 +108,62 @@ class CharacterRepositoryImplTest {
             ),
         )
 
-        val characters = repository.characters().getOrThrow()
+        val characters = repository.characters().asSnapshot()
 
         assertEquals(listOf(Character(id = "5", name = "Jerry Smith", imageUrl = null)), characters)
     }
 
     @Test
-    fun answersFromTheCacheWhenTheRequestGetsNoAnswerAfterOneSuccessfulLoad() = runTest(dispatcher) {
-        apolloClient.enqueueTestResponse(
-            CharactersQuery(),
-            charactersData(
-                CharactersQuery.Result(id = "2", name = "Morty Smith", image = null),
-                CharactersQuery.Result(
-                    id = "1",
-                    name = "Rick Sanchez",
-                    image = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
-                ),
-            ),
-        )
-        repository.characters().getOrThrow()
+    fun showsACharacterOnceWhenItMovedToTheNextPageBetweenTwoLoads() = runTest(dispatcher) {
+        enqueuePage(page = 1, next = 2, rick, morty)
+        enqueuePage(page = 2, next = null, morty, summer)
+
+        val characters = repository.characters().asSnapshot { appendScrollWhile { true } }
+
+        assertEquals(listOf(rick, morty, summer), characters)
+    }
+
+    @Test
+    fun showsTheCachedPagesWhenTheFirstPageGetsNoAnswerAfterARestart() = runTest(dispatcher) {
+        enqueuePage(page = 1, next = 2, morty, rick)
+        enqueuePage(page = 2, next = null, summer)
+        repository.characters().asSnapshot { appendScrollWhile { true } }
         apolloClient.enqueueTestNetworkError()
         // A new repository on the same database, like the app after a restart.
         val afterRestart = repository(GraphQlCharacterRemoteDataSource(apolloClient))
 
-        val characters = afterRestart.characters().getOrThrow()
+        showPaged(afterRestart.characters()) {
+            // Apollo answers on its own thread, and the database on the test's dispatcher. Let both arrive.
+            val loadStates = awaitLoadStates { it.refresh is LoadState.Error }
+            runUntilIdle()
 
-        assertEquals(
-            listOf(
-                Character(id = "2", name = "Morty Smith", imageUrl = null),
-                Character(
-                    id = "1",
-                    name = "Rick Sanchez",
-                    imageUrl = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
-                ),
-            ),
-            characters,
-        )
+            assertEquals(listOf(morty, rick, summer), items)
+            assertIs<AppError.Network>(assertIs<LoadState.Error>(loadStates.refresh).error)
+        }
     }
 
     @Test
-    fun keepsOnlyTheLatestLoadInTheCache() = runTest(dispatcher) {
-        apolloClient.enqueueTestResponse(
-            CharactersQuery(),
-            charactersData(
-                CharactersQuery.Result(id = "1", name = "Rick Sanchez", image = null),
-                CharactersQuery.Result(id = "2", name = "Morty Smith", image = null),
-            ),
-        )
-        repository.characters().getOrThrow()
-        apolloClient.enqueueTestResponse(
-            CharactersQuery(),
-            charactersData(CharactersQuery.Result(id = "3", name = "Summer Smith", image = null)),
-        )
-        repository.characters().getOrThrow()
-        apolloClient.enqueueTestNetworkError()
+    fun replacesTheCachedPagesWhenTheFirstPageLoadsAgain() = runTest(dispatcher) {
+        enqueuePage(page = 1, next = 2, rick, morty)
+        enqueuePage(page = 2, next = null, summer)
+        repository.characters().asSnapshot { appendScrollWhile { true } }
+        enqueuePage(page = 1, next = null, summer)
+        val afterRestart = repository(GraphQlCharacterRemoteDataSource(apolloClient))
 
-        val characters = repository.characters().getOrThrow()
+        // `asSnapshot` fails when a refresh shrinks the list (paging-testing 3.5.3), so a list shows it instead.
+        showPaged(afterRestart.characters()) {
+            awaitLoadStates { it.mediator?.append?.endOfPaginationReached == true }
+            runUntilIdle()
 
-        assertEquals(listOf(Character(id = "3", name = "Summer Smith", imageUrl = null)), characters)
+            assertEquals(listOf(summer), items)
+        }
     }
 
     @Test
-    fun failsWithANetworkErrorWhenTheRequestGetsNoAnswerAndNothingIsCached() = runTest(dispatcher) {
+    fun failsWithANetworkErrorWhenTheFirstPageGetsNoAnswerAndNothingIsCached() = runTest(dispatcher) {
         apolloClient.enqueueTestNetworkError()
 
-        val failure = repository.characters().exceptionOrNull()
+        val failure = assertFails { repository.characters().asSnapshot() }
 
         assertIs<AppError.Network>(failure)
     }
@@ -168,7 +182,7 @@ class CharacterRepositoryImplTest {
             .build()
         val repository = repository(GraphQlCharacterRemoteDataSource(apolloClient))
 
-        val failure = repository.characters().exceptionOrNull()
+        val failure = assertFails { repository.characters().asSnapshot() }
 
         assertEquals(503, assertIs<AppError.Http>(failure).code)
     }
@@ -176,12 +190,12 @@ class CharacterRepositoryImplTest {
     @Test
     fun failsWithTheGraphQlErrorsWhenTheServerAnswersWithErrorsInsteadOfData() = runTest(dispatcher) {
         apolloClient.enqueueTestResponse(
-            CharactersQuery(),
+            CharactersQuery(page = 1),
             data = null,
             errors = listOf(Error.Builder("Too many requests").build(), Error.Builder("Try later").build()),
         )
 
-        val failure = repository.characters().exceptionOrNull()
+        val failure = assertFails { repository.characters().asSnapshot() }
 
         assertEquals(listOf("Too many requests", "Try later"), assertIs<AppError.GraphQl>(failure).errors)
     }
@@ -189,18 +203,18 @@ class CharacterRepositoryImplTest {
     @Test
     fun returnsTheCharactersThatArrivedWhenTheServerAlsoReportsErrors() = runTest(dispatcher) {
         apolloClient.enqueueTestResponse(
-            CharactersQuery(),
-            data = charactersData(CharactersQuery.Result(id = "1", name = "Rick Sanchez", image = null)),
+            CharactersQuery(page = 1),
+            data = pageData(next = null, rick),
             errors = listOf(Error.Builder("One entry could not be resolved").build()),
         )
 
-        val characters = repository.characters().getOrThrow()
+        val characters = repository.characters().asSnapshot()
 
-        assertEquals(listOf(Character(id = "1", name = "Rick Sanchez", imageUrl = null)), characters)
+        assertEquals(listOf(rick), characters)
     }
 
     @Test
-    fun answersFromTheBundledCharactersInTheOfflineSample() = runTest(dispatcher) {
+    fun pagesThroughTheBundledCharactersInTheOfflineSample() = runTest(dispatcher) {
         val repository = repository(
             SelectedCharacterRemoteDataSource(
                 buildInfo = BuildInfo(debug = false, offlineSample = true),
@@ -208,9 +222,10 @@ class CharacterRepositoryImplTest {
             ),
         )
 
-        val characters = repository.characters().getOrThrow()
+        val characters = repository.characters().asSnapshot { appendScrollWhile { true } }
 
         assertEquals(Character(id = "1", name = "Rick Sanchez", imageUrl = null), characters.first())
+        assertEquals(12, characters.size, "The list stopped before the last bundled page.")
         assertEquals(characters.size, characters.distinctBy { it.id }.size, "Every character needs its own id.")
     }
 
@@ -221,10 +236,10 @@ class CharacterRepositoryImplTest {
             .networkTransport(QueueTestNetworkTransport())
             .dispatcher(StandardTestDispatcher(testScheduler))
             .build()
-        val repository = repository(GraphQlCharacterRemoteDataSource(slowApolloClient))
-        var result: Result<List<Character>>? = null
+        val remote = GraphQlCharacterRemoteDataSource(slowApolloClient)
+        var result: Result<CharacterPage>? = null
         val call = launch(start = CoroutineStart.UNDISPATCHED) {
-            result = repository.characters()
+            result = remote.characters(page = 1)
         }
 
         call.cancelAndJoin()
@@ -233,8 +248,18 @@ class CharacterRepositoryImplTest {
     }
 
     private fun repository(remote: CharacterRemoteDataSource): CharacterRepository =
-        CharacterRepositoryImpl(remote, database.characterDao())
+        CharacterRepositoryImpl(remote, database)
 
-    private fun charactersData(vararg results: CharactersQuery.Result?) =
-        CharactersQuery.Data(characters = CharactersQuery.Characters(results = results.toList()))
+    private fun enqueuePage(page: Int, next: Int?, vararg characters: Character) {
+        apolloClient.enqueueTestResponse(CharactersQuery(page = page), pageData(next, *characters))
+    }
+
+    private fun pageData(next: Int?, vararg characters: Character) = charactersData(
+        next,
+        *characters.map { CharactersQuery.Result(id = it.id, name = it.name, image = it.imageUrl) }.toTypedArray(),
+    )
+
+    private fun charactersData(next: Int?, vararg results: CharactersQuery.Result?) = CharactersQuery.Data(
+        characters = CharactersQuery.Characters(info = CharactersQuery.Info(next = next), results = results.toList()),
+    )
 }

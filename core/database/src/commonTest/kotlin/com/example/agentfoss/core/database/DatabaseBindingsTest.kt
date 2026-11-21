@@ -18,7 +18,7 @@ class DatabaseBindingsTest {
         )
         val cached = listOf(CharacterEntity("1", "Rick Sanchez", imageUrl = null, position = 0))
 
-        database.characterDao().replaceAll(cached)
+        database.characterDao().upsertAll(cached)
 
         assertEquals(cached, database.characterDao().characters())
         database.close()

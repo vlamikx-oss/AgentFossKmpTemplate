@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="characters_load_failed">The characters could not be loaded.</string>
+    <string name="characters_load_more_failed">More characters could not be loaded.</string>
+    <string name="characters_empty">There are no characters to show.</string>
 </resources>

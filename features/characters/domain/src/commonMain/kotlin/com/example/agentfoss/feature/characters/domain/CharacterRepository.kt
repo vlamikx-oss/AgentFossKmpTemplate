@@ -1,8 +1,14 @@
 package com.example.agentfoss.feature.characters.domain
 
-/** Where the Feature gets its characters from. A failure is always an `AppError`. */
+import androidx.paging.PagingData
+import kotlinx.coroutines.flow.Flow
+
+/** Where the Feature gets its characters from. */
 interface CharacterRepository {
 
-    /** The characters the list starts with. */
-    suspend fun characters(): Result<List<Character>>
+    /**
+     * Every character, a page at a time: Paging asks for the next page as the list nears its end (ADR-0054). A load
+     * that fails shows up in the load states, and its error is always an `AppError`.
+     */
+    fun characters(): Flow<PagingData<Character>>
 }

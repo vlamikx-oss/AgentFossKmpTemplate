@@ -13,8 +13,20 @@ import dev.zacsweers.metro.Inject
  * sample asks [FakeCharacterRemoteDataSource], which never touches the network. A failure is always an `AppError`.
  */
 internal interface CharacterRemoteDataSource {
-    suspend fun characters(): Result<List<Character>>
+
+    /** The characters of [page]. The first page is [FIRST_PAGE]. */
+    suspend fun characters(page: Int): Result<CharacterPage>
 }
+
+/** One page of the characters list. */
+internal data class CharacterPage(
+    val characters: List<Character>,
+    /** The page after this one, or `null` when this is the last page. */
+    val nextPage: Int?,
+)
+
+/** The number of the first page. The API counts pages from 1. */
+internal const val FIRST_PAGE = 1
 
 /** The Rick and Morty GraphQL API. The app reaches it through [SelectedCharacterRemoteDataSource]. */
 @ContributesBinding(AppScope::class)
@@ -24,12 +36,14 @@ internal class GraphQlCharacterRemoteDataSource(
     private val apolloClient: ApolloClient,
 ) : CharacterRemoteDataSource {
 
-    override suspend fun characters(): Result<List<Character>> =
-        apolloClient.query(CharactersQuery()).executeForData().map { it.toCharacters() }
+    override suspend fun characters(page: Int): Result<CharacterPage> =
+        apolloClient.query(CharactersQuery(page = page)).executeForData().map { it.toCharacterPage() }
 }
 
-private fun CharactersQuery.Data.toCharacters(): List<Character> =
-    characters?.results.orEmpty().mapNotNull { it?.toCharacter() }
+private fun CharactersQuery.Data.toCharacterPage() = CharacterPage(
+    characters = characters?.results.orEmpty().mapNotNull { it?.toCharacter() },
+    nextPage = characters?.info?.next,
+)
 
 /** The schema makes every field optional. An entry without an id or a name can't be shown, so it's left out. */
 private fun CharactersQuery.Result.toCharacter(): Character? {

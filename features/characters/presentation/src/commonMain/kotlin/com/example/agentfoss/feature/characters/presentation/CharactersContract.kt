@@ -1,30 +1,20 @@
 package com.example.agentfoss.feature.characters.presentation
 
 import androidx.compose.runtime.Immutable
-import com.example.agentfoss.core.ui.LoadFailure
-import com.example.agentfoss.feature.characters.domain.Character
-import kotlinx.collections.immutable.ImmutableList
 
-/** What the characters screen shows. Each property is an independent part of the screen. */
+/**
+ * What the characters screen shows besides the characters. Nothing yet: the characters come as their own paged
+ * stream, [CharactersViewModel.characters], and [CharacterListStatus] tells from its load states what the list
+ * shows (ADR-0054).
+ */
 @Immutable
-internal data class CharactersState(
-    val list: CharacterListState = CharacterListState.Loading,
-)
+internal data object CharactersState
 
-@Immutable
-internal sealed interface CharacterListState {
-    data object Loading : CharacterListState
-
-    data class Content(val characters: ImmutableList<Character>) : CharacterListState
-
-    data class Failed(val failure: LoadFailure) : CharacterListState
-}
-
-/** What the user can do on the characters screen. */
-internal sealed interface CharactersEvent {
-    /** Load the list again after it failed. */
-    data object Retry : CharactersEvent
-}
+/**
+ * What the user can do on the characters screen. Nothing reaches the ViewModel yet: retrying a failed page goes to
+ * Paging, which repeats the load that failed.
+ */
+internal sealed interface CharactersEvent
 
 /** What the characters screen is told to do once. Nothing yet. */
 internal sealed interface CharactersSideEffect

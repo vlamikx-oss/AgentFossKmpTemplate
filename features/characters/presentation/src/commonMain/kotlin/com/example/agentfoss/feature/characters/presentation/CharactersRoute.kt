@@ -1,9 +1,8 @@
 package com.example.agentfoss.feature.characters.presentation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.agentfoss.core.ui.mvi.CollectSideEffects
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
@@ -13,10 +12,11 @@ internal fun CharactersRoute(
     modifier: Modifier = Modifier,
     viewModel: CharactersViewModel = metroViewModel(),
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val characters = viewModel.characters.collectAsLazyPagingItems()
 
-    // The one collector of this ViewModel's side effects. There is nothing to handle until the Contract has one.
+    // The one collector of this ViewModel's side effects. There is nothing to handle until the Contract has one. Its
+    // state holds nothing yet either, so it isn't collected.
     viewModel.sideEffects.CollectSideEffects {}
 
-    CharactersScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)
+    CharactersScreen(characters = characters, modifier = modifier)
 }

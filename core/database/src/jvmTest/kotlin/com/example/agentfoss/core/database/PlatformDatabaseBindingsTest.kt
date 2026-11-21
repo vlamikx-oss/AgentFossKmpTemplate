@@ -1,5 +1,8 @@
 package com.example.agentfoss.core.database
 
+import androidx.room3.testing.MigrationTestHelper
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import com.example.agentfoss.core.common.AppDirs
 import com.example.agentfoss.core.testing.TestDispatcherProvider
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -7,12 +10,15 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.Path
+import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PlatformDatabaseBindingsTest {
@@ -38,7 +44,7 @@ class PlatformDatabaseBindingsTest {
     fun `on desktop the database file is in the per-user data folder, which it creates`() = runTest {
         val database = openDatabase()
 
-        database.characterDao().replaceAll(listOf(rick))
+        database.characterDao().upsertAll(listOf(rick))
         database.close()
 
         val file = home.resolve("share/agentfoss/agentfoss.db")
@@ -48,7 +54,7 @@ class PlatformDatabaseBindingsTest {
     @Test
     fun `on desktop the cached characters are still there when the app opens the database again`() = runTest {
         openDatabase().run {
-            characterDao().replaceAll(listOf(rick))
+            characterDao().upsertAll(listOf(rick))
             close()
         }
 
@@ -56,6 +62,28 @@ class PlatformDatabaseBindingsTest {
 
         assertEquals(listOf(rick), reopened.characterDao().characters())
         reopened.close()
+    }
+
+    @Test
+    fun `the characters cached by version 1 are still there after the update to version 2`() = runTest {
+        val file = home.resolve("share/agentfoss/agentfoss.db").also { it.parent.createDirectories() }
+        val migrations = MigrationTestHelper(
+            schemaDirectoryPath = Path("schemas"),
+            databasePath = file,
+            driver = BundledSQLiteDriver(),
+            databaseClass = AppDatabase::class,
+            databaseFactory = AppDatabaseConstructor::initialize,
+        )
+        migrations.createDatabase(version = 1).run {
+            execSQL("INSERT INTO characters (id, name, imageUrl, position) VALUES ('1', 'Rick Sanchez', NULL, 0)")
+            close()
+        }
+
+        val updated = openDatabase()
+
+        assertEquals(listOf(rick), updated.characterDao().characters())
+        assertNull(updated.remoteKeyDao().remoteKey("characters"), "Version 1 knew nothing about the next page.")
+        updated.close()
     }
 
     /** Opens the database the way the desktop app does. */
