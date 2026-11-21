@@ -6,7 +6,6 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import com.example.agentfoss.core.database.AppDatabase
-import com.example.agentfoss.core.database.CharacterEntity
 import com.example.agentfoss.feature.characters.domain.Character
 import com.example.agentfoss.feature.characters.domain.CharacterRepository
 import dev.zacsweers.metro.AppScope
@@ -40,5 +39,3 @@ internal class CharacterRepositoryImpl(
 
 /** How many characters a page of the API holds. */
 private const val PAGE_SIZE = 20
-
-private fun CharacterEntity.toCharacter() = Character(id = id, name = name, imageUrl = imageUrl)

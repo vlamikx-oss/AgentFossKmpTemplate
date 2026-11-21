@@ -78,7 +78,7 @@ class PagedList<T : Any> internal constructor(
      * Runs everything that waits on the test's dispatcher, so the pages it loads arrive. Work on another thread, such
      * as Apollo's, needs [awaitLoadStates] first.
      */
-    // `advanceUntilIdle` has been experimental since kotlinx-coroutines 1.6. The opt-in stays in this module.
+    // `advanceUntilIdle` has been experimental since kotlinx-coroutines 1.6. Opting in here spares every test.
     @OptIn(ExperimentalCoroutinesApi::class)
     fun runUntilIdle() = scheduler.advanceUntilIdle()
 }

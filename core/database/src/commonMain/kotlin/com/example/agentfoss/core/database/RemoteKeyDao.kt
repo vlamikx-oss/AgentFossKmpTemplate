@@ -14,7 +14,4 @@ interface RemoteKeyDao {
 
     @Upsert
     suspend fun upsert(key: RemoteKeyEntity)
-
-    @Query("DELETE FROM remote_keys WHERE label = :label")
-    suspend fun delete(label: String)
 }

@@ -1,5 +1,6 @@
 package com.example.agentfoss.feature.characters.presentation
 
+import androidx.paging.LoadState
 import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.core.testing.PagedList
 import com.example.agentfoss.core.testing.runViewModelTest
@@ -20,7 +21,9 @@ class CharactersViewModelTest {
         val viewModel = CharactersViewModel(FakeCharacterRepository(listOf(firstPage, secondPage)))
 
         showPaged(viewModel.characters) {
+            awaitLoadStates { it.refresh is LoadState.Loading }
             assertEquals(CharacterListStatus.Loading, status())
+
             runUntilIdle()
             assertEquals(firstPage, items)
             assertEquals(CharacterListStatus.Content(NextPageStatus.NotLoaded), status())
@@ -135,6 +138,20 @@ class CharactersViewModelTest {
             runUntilIdle()
 
             assertEquals(CharacterListStatus.Empty, status())
+        }
+    }
+
+    @Test
+    fun showsTheCachedCharactersAndThatNoMoreLoadWhenTheServerCantBeReached() = runViewModelTest {
+        val viewModel = CharactersViewModel(
+            FakeCharacterRepository(listOf(firstPage), offline = AppError.Network()),
+        )
+
+        showPaged(viewModel.characters) {
+            runUntilIdle()
+
+            assertEquals(firstPage, items)
+            assertEquals(CharacterListStatus.Content(NextPageStatus.Failed(LoadFailure.Network)), status())
         }
     }
 
