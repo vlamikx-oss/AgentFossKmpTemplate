@@ -3,6 +3,7 @@ package com.example.agentfoss.core.database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.example.agentfoss.core.common.BuildInfo
 import com.example.agentfoss.core.common.DispatcherProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -11,25 +12,33 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 
 /**
- * Gives the dependency graph one [AppDatabase] and its DAOs. The builder comes from `PlatformDatabaseBindings`,
+ * Gives the dependency graph one [AppDatabase] and its DAOs. The file's builder comes from `PlatformDatabaseBindings`,
  * which only decides where the file lives.
  */
 @ContributesTo(AppScope::class)
 @BindingContainer
 object DatabaseBindings {
 
+    /**
+     * The database file. The offline sample gets an empty database in memory instead, so its sample data never
+     * replaces what the live app cached (ADR-0009). It never creates [platformBuilder], so it doesn't touch the file.
+     */
     @Provides
     @SingleIn(AppScope::class)
-    fun provideAppDatabase(builder: RoomDatabase.Builder<AppDatabase>, dispatchers: DispatcherProvider): AppDatabase =
-        builder.buildAppDatabase(dispatchers)
+    fun provideAppDatabase(
+        buildInfo: BuildInfo,
+        platformBuilder: () -> RoomDatabase.Builder<AppDatabase>,
+        dispatchers: DispatcherProvider,
+    ): AppDatabase =
+        if (buildInfo.offlineSample) inMemoryAppDatabase(dispatchers) else platformBuilder().buildAppDatabase(dispatchers)
 
     @Provides
     fun provideCharacterDao(database: AppDatabase): CharacterDao = database.characterDao()
 }
 
 /**
- * An empty database that lives in memory and is gone once closed. For tests: it is set up like the app's own, so a
- * repository test runs against the real queries. Close it at the end of the test.
+ * An empty database that lives in memory and is gone once closed. The offline sample runs on one, and so does a
+ * repository test, which then runs against the real queries. A test closes it at its end.
  */
 fun inMemoryAppDatabase(dispatchers: DispatcherProvider): AppDatabase =
     Room.inMemoryDatabaseBuilder(AppDatabaseConstructor::initialize).buildAppDatabase(dispatchers)

@@ -1,21 +1,9 @@
 package com.example.agentfoss.core.database
 
 import androidx.room3.Dao
-import androidx.room3.Entity
 import androidx.room3.Insert
-import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Transaction
-
-/** A character as the characters Feature last loaded it. */
-@Entity(tableName = "characters")
-data class CharacterEntity(
-    @PrimaryKey val id: String,
-    val name: String,
-    val imageUrl: String?,
-    /** Where the character was in the list the server sent, so the cached list keeps the server's order. */
-    val position: Int,
-)
 
 /** The cached characters. */
 @Dao

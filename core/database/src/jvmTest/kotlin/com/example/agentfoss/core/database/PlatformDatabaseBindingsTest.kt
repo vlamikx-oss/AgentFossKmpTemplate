@@ -3,8 +3,10 @@ package com.example.agentfoss.core.database
 import com.example.agentfoss.core.common.AppDirs
 import com.example.agentfoss.core.testing.TestDispatcherProvider
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Path
+import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
@@ -24,18 +26,19 @@ class PlatformDatabaseBindingsTest {
         systemProperty = mapOf("os.name" to "Linux", "user.home" to home.toString())::get,
     )
 
+    private val rick = CharacterEntity("1", "Rick Sanchez", imageUrl = null, position = 0)
+
     @AfterTest
-    @OptIn(kotlin.io.path.ExperimentalPathApi::class)
+    @OptIn(ExperimentalPathApi::class)
     fun deleteHome() {
         home.deleteRecursively()
     }
 
     @Test
     fun `on desktop the database file is in the per-user data folder, which it creates`() = runTest {
-        val database = PlatformDatabaseBindings.platformDatabaseBuilder(appDirs)
-            .buildAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        val database = openDatabase()
 
-        database.characterDao().replaceAll(listOf(CharacterEntity("1", "Rick Sanchez", imageUrl = null, position = 0)))
+        database.characterDao().replaceAll(listOf(rick))
         database.close()
 
         val file = home.resolve("share/agentfoss/agentfoss.db")
@@ -44,16 +47,19 @@ class PlatformDatabaseBindingsTest {
 
     @Test
     fun `on desktop the cached characters are still there when the app opens the database again`() = runTest {
-        val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
-        val cached = listOf(CharacterEntity("1", "Rick Sanchez", imageUrl = null, position = 0))
-        PlatformDatabaseBindings.platformDatabaseBuilder(appDirs).buildAppDatabase(dispatchers).run {
-            characterDao().replaceAll(cached)
+        openDatabase().run {
+            characterDao().replaceAll(listOf(rick))
             close()
         }
 
-        val reopened = PlatformDatabaseBindings.platformDatabaseBuilder(appDirs).buildAppDatabase(dispatchers)
+        val reopened = openDatabase()
 
-        assertEquals(cached, reopened.characterDao().characters())
+        assertEquals(listOf(rick), reopened.characterDao().characters())
         reopened.close()
     }
+
+    /** Opens the database the way the desktop app does. */
+    private fun TestScope.openDatabase(): AppDatabase =
+        PlatformDatabaseBindings.platformDatabaseBuilder(appDirs)
+            .buildAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
 }
