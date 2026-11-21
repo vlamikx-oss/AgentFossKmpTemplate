@@ -49,9 +49,12 @@ class FeatureDataConventionPlugin : Plugin<Project> {
                 // `api`, because the generated providers return `domain` types and `:app:shared` must see them.
                 api(project(layerPath("domain")))
                 implementation(project(":core:common"))
+                implementation(project(":core:database"))
                 implementation(project(":core:network"))
+                implementation(libs.library("kermit"))
             }
             sourceSets.commonTest.dependencies {
+                implementation(project(":core:testing"))
                 implementation(libs.library("kotlinx-coroutines-test"))
             }
         }

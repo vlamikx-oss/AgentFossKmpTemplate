@@ -11,7 +11,9 @@ dependencies {
     implementation(libs.gradlePlugin.composeCompiler)
     implementation(libs.gradlePlugin.kotlin)
     implementation(libs.gradlePlugin.kotlinSerialization)
+    implementation(libs.gradlePlugin.ksp)
     implementation(libs.gradlePlugin.metro)
+    implementation(libs.gradlePlugin.room3)
 }
 
 gradlePlugin {
@@ -26,6 +28,7 @@ gradlePlugin {
         convention("agentfoss.android.hosttest", "AndroidHostTestConventionPlugin")
         convention("agentfoss.metro", "MetroConventionPlugin")
         convention("agentfoss.apollo", "ApolloConventionPlugin")
+        convention("agentfoss.room", "RoomConventionPlugin")
         convention("agentfoss.feature.api", "FeatureApiConventionPlugin")
         convention("agentfoss.feature.domain", "FeatureDomainConventionPlugin")
         convention("agentfoss.feature.data", "FeatureDataConventionPlugin")

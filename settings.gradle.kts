@@ -44,6 +44,7 @@ include(":app:android")
 include(":app:desktop")
 
 include(":core:common")
+include(":core:database")
 include(":core:navigation")
 include(":core:network")
 include(":core:resources")

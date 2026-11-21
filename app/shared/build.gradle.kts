@@ -1,20 +1,13 @@
-import dev.zacsweers.metro.gradle.DiagnosticSeverity
-
 plugins {
     id("agentfoss.kmp.compose")
     id("agentfoss.metro")
-}
-
-metro {
-    // Temporary. The graph already takes its platform inputs (the Android Context, the desktop AppDirs), but nothing
-    // reads them until the database does, and Metro warns about an unused input. Delete this once they are read.
-    unusedGraphInputsSeverity = DiagnosticSeverity.NONE
 }
 
 kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:common"))
+            implementation(project(":core:database"))
             implementation(project(":core:navigation"))
             implementation(project(":core:network"))
             implementation(project(":features:characters:api"))

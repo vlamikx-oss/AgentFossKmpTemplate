@@ -23,11 +23,15 @@ kermit = "2.2.0"
 kotlinx-collections-immutable = "0.5.2"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
+# KSP 2 no longer follows Kotlin's version numbers, but it still moves with Kotlin (Renovate group `kotlin`).
+ksp = "2.3.14"
 ktor = "3.6.1"
 # The JetBrains multiplatform builds of AndroidX Lifecycle.
 lifecycle = "2.11.0"
 navigation3-runtime = "1.2.1"
 navigation3-ui = "1.2.0"
+room3 = "3.0.3"
+sqlite = "2.7.1"
 turbine = "1.2.1"
 
 [libraries]
@@ -61,6 +65,10 @@ metrox-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-comp
 # The runtime comes from AndroidX, which publishes a desktop variant. The UI comes from JetBrains.
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3-runtime" }
 navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3-ui" }
+room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
+room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
+# SQLite built into the app on both targets, so every device runs the same SQLite (ADR-0007).
+sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 
 # Gradle plugins on the build-logic classpath.
@@ -70,4 +78,6 @@ gradlePlugin-compose = { module = "org.jetbrains.compose:compose-gradle-plugin",
 gradlePlugin-composeCompiler = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 gradlePlugin-kotlinSerialization = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+gradlePlugin-ksp = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 gradlePlugin-metro = { module = "dev.zacsweers.metro:gradle-plugin", version.ref = "metro" }
+gradlePlugin-room3 = { module = "androidx.room3:room3-gradle-plugin", version.ref = "room3" }

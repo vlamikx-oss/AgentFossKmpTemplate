@@ -11,6 +11,9 @@ import com.apollographql.apollo.testing.enqueueTestNetworkError
 import com.apollographql.apollo.testing.enqueueTestResponse
 import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.core.common.BuildInfo
+import com.example.agentfoss.core.database.AppDatabase
+import com.example.agentfoss.core.database.inMemoryAppDatabase
+import com.example.agentfoss.core.testing.TestDispatcherProvider
 import com.example.agentfoss.feature.characters.data.graphql.CharactersQuery
 import com.example.agentfoss.feature.characters.domain.Character
 import com.example.agentfoss.feature.characters.domain.CharacterRepository
@@ -20,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okio.Buffer
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -29,11 +33,19 @@ import kotlin.test.assertNull
 @OptIn(ApolloExperimental::class)
 class CharacterRepositoryImplTest {
 
+    // Each test runs on this dispatcher, and so do the database's queries.
+    private val dispatcher = StandardTestDispatcher()
+    private val database: AppDatabase = inMemoryAppDatabase(TestDispatcherProvider(dispatcher))
     private val apolloClient = ApolloClient.Builder().networkTransport(QueueTestNetworkTransport()).build()
-    private val repository: CharacterRepository = CharacterRepositoryImpl(GraphQlCharacterRemoteDataSource(apolloClient))
+    private val repository = repository(GraphQlCharacterRemoteDataSource(apolloClient))
+
+    @AfterTest
+    fun closeDatabase() {
+        database.close()
+    }
 
     @Test
-    fun returnsTheCharactersTheServerAnswersWith() = runTest {
+    fun returnsTheCharactersTheServerAnswersWith() = runTest(dispatcher) {
         apolloClient.enqueueTestResponse(
             CharactersQuery(),
             charactersData(
@@ -62,7 +74,7 @@ class CharacterRepositoryImplTest {
     }
 
     @Test
-    fun leavesOutAnEntryWithoutAnIdOrAName() = runTest {
+    fun leavesOutAnEntryWithoutAnIdOrAName() = runTest(dispatcher) {
         apolloClient.enqueueTestResponse(
             CharactersQuery(),
             charactersData(
@@ -79,7 +91,62 @@ class CharacterRepositoryImplTest {
     }
 
     @Test
-    fun failsWithANetworkErrorWhenTheRequestGetsNoAnswer() = runTest {
+    fun answersFromTheCacheWhenTheRequestGetsNoAnswerAfterOneSuccessfulLoad() = runTest(dispatcher) {
+        apolloClient.enqueueTestResponse(
+            CharactersQuery(),
+            charactersData(
+                CharactersQuery.Result(id = "2", name = "Morty Smith", image = null),
+                CharactersQuery.Result(
+                    id = "1",
+                    name = "Rick Sanchez",
+                    image = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
+                ),
+            ),
+        )
+        repository.characters().getOrThrow()
+        apolloClient.enqueueTestNetworkError()
+        // A new repository on the same database, like the app after a restart.
+        val afterRestart = repository(GraphQlCharacterRemoteDataSource(apolloClient))
+
+        val characters = afterRestart.characters().getOrThrow()
+
+        assertEquals(
+            listOf(
+                Character(id = "2", name = "Morty Smith", imageUrl = null),
+                Character(
+                    id = "1",
+                    name = "Rick Sanchez",
+                    imageUrl = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
+                ),
+            ),
+            characters,
+        )
+    }
+
+    @Test
+    fun keepsOnlyTheLatestLoadInTheCache() = runTest(dispatcher) {
+        apolloClient.enqueueTestResponse(
+            CharactersQuery(),
+            charactersData(
+                CharactersQuery.Result(id = "1", name = "Rick Sanchez", image = null),
+                CharactersQuery.Result(id = "2", name = "Morty Smith", image = null),
+            ),
+        )
+        repository.characters().getOrThrow()
+        apolloClient.enqueueTestResponse(
+            CharactersQuery(),
+            charactersData(CharactersQuery.Result(id = "3", name = "Summer Smith", image = null)),
+        )
+        repository.characters().getOrThrow()
+        apolloClient.enqueueTestNetworkError()
+
+        val characters = repository.characters().getOrThrow()
+
+        assertEquals(listOf(Character(id = "3", name = "Summer Smith", imageUrl = null)), characters)
+    }
+
+    @Test
+    fun failsWithANetworkErrorWhenTheRequestGetsNoAnswerAndNothingIsCached() = runTest(dispatcher) {
         apolloClient.enqueueTestNetworkError()
 
         val failure = repository.characters().exceptionOrNull()
@@ -88,7 +155,7 @@ class CharacterRepositoryImplTest {
     }
 
     @Test
-    fun failsWithAnHttpErrorWhenTheServerAnswersWithAnErrorStatus() = runTest {
+    fun failsWithAnHttpErrorWhenTheServerAnswersWithAnErrorStatus() = runTest(dispatcher) {
         // The queue transport can't answer with an HTTP status, so this request goes through Apollo's real HTTP
         // transport to an engine that answers like an overloaded server.
         val unavailableServer = object : HttpEngine {
@@ -99,7 +166,7 @@ class CharacterRepositoryImplTest {
             .serverUrl("https://example.com/graphql")
             .httpEngine(unavailableServer)
             .build()
-        val repository: CharacterRepository = CharacterRepositoryImpl(GraphQlCharacterRemoteDataSource(apolloClient))
+        val repository = repository(GraphQlCharacterRemoteDataSource(apolloClient))
 
         val failure = repository.characters().exceptionOrNull()
 
@@ -107,7 +174,7 @@ class CharacterRepositoryImplTest {
     }
 
     @Test
-    fun failsWithTheGraphQlErrorsWhenTheServerAnswersWithErrorsInsteadOfData() = runTest {
+    fun failsWithTheGraphQlErrorsWhenTheServerAnswersWithErrorsInsteadOfData() = runTest(dispatcher) {
         apolloClient.enqueueTestResponse(
             CharactersQuery(),
             data = null,
@@ -120,7 +187,7 @@ class CharacterRepositoryImplTest {
     }
 
     @Test
-    fun returnsTheCharactersThatArrivedWhenTheServerAlsoReportsErrors() = runTest {
+    fun returnsTheCharactersThatArrivedWhenTheServerAlsoReportsErrors() = runTest(dispatcher) {
         apolloClient.enqueueTestResponse(
             CharactersQuery(),
             data = charactersData(CharactersQuery.Result(id = "1", name = "Rick Sanchez", image = null)),
@@ -133,8 +200,8 @@ class CharacterRepositoryImplTest {
     }
 
     @Test
-    fun answersFromTheBundledCharactersInTheOfflineSample() = runTest {
-        val repository: CharacterRepository = CharacterRepositoryImpl(
+    fun answersFromTheBundledCharactersInTheOfflineSample() = runTest(dispatcher) {
+        val repository = repository(
             SelectedCharacterRemoteDataSource(
                 buildInfo = BuildInfo(debug = false, offlineSample = true),
                 live = { error("The offline sample created the live source, which calls the network.") },
@@ -148,14 +215,13 @@ class CharacterRepositoryImplTest {
     }
 
     @Test
-    fun letsACancellationPropagate() = runTest {
+    fun letsACancellationPropagate() = runTest(dispatcher) {
         // On the test's dispatcher Apollo can't answer before the test suspends, so the request stays in flight.
         val slowApolloClient = ApolloClient.Builder()
             .networkTransport(QueueTestNetworkTransport())
             .dispatcher(StandardTestDispatcher(testScheduler))
             .build()
-        val repository: CharacterRepository =
-            CharacterRepositoryImpl(GraphQlCharacterRemoteDataSource(slowApolloClient))
+        val repository = repository(GraphQlCharacterRemoteDataSource(slowApolloClient))
         var result: Result<List<Character>>? = null
         val call = launch(start = CoroutineStart.UNDISPATCHED) {
             result = repository.characters()
@@ -165,6 +231,9 @@ class CharacterRepositoryImplTest {
 
         assertNull(result, "The cancellation was captured as a Result instead of being rethrown.")
     }
+
+    private fun repository(remote: CharacterRemoteDataSource): CharacterRepository =
+        CharacterRepositoryImpl(remote, database.characterDao())
 
     private fun charactersData(vararg results: CharactersQuery.Result?) =
         CharactersQuery.Data(characters = CharactersQuery.Characters(results = results.toList()))
