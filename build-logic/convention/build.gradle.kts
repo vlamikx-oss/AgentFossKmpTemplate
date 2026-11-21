@@ -13,6 +13,7 @@ dependencies {
     implementation(libs.gradlePlugin.kotlinSerialization)
     implementation(libs.gradlePlugin.ksp)
     implementation(libs.gradlePlugin.metro)
+    implementation(libs.gradlePlugin.roborazzi)
     implementation(libs.gradlePlugin.room3)
 }
 
@@ -26,7 +27,8 @@ gradlePlugin {
         convention("agentfoss.kmp.library", "KmpLibraryConventionPlugin")
         convention("agentfoss.kmp.compose", "KmpComposeConventionPlugin")
         convention("agentfoss.android.hosttest", "AndroidHostTestConventionPlugin")
-        convention("agentfoss.metro", "MetroConventionPlugin")
+        convention("agentfoss.screenshots", "ScreenshotTestConventionPlugin")
+        convention("agentfoss.metro","MetroConventionPlugin")
         convention("agentfoss.apollo", "ApolloConventionPlugin")
         convention("agentfoss.room", "RoomConventionPlugin")
         convention("agentfoss.feature.api", "FeatureApiConventionPlugin")

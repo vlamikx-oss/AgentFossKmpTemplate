@@ -19,8 +19,13 @@ fun enableDeviceTraits() {
     ComposeUiFlags.isMediaQueryIntegrationEnabled = true
 }
 
+/**
+ * Without [enableDeviceTraits], such as in Android Studio's previews and in the screenshot tests, `mediaQuery` would
+ * throw, so these are a phone's traits: a finger and an on-screen keyboard.
+ */
 @Composable
 actual fun rememberDeviceTraits(): DeviceTraits {
+    if (!ComposeUiFlags.isMediaQueryIntegrationEnabled) return TouchscreenDeviceTraits
     val traits = mediaQuery { toDeviceTraits() }
     LaunchedEffect(traits) {
         // Off unless turned on with `adb shell setprop log.tag.DeviceTraits DEBUG`. Spike S5 reads it.
@@ -30,6 +35,8 @@ actual fun rememberDeviceTraits(): DeviceTraits {
 }
 
 private const val LOG_TAG = "DeviceTraits"
+
+private val TouchscreenDeviceTraits = DeviceTraits(PointerPrecision.Coarse, KeyboardKind.Virtual, Posture.Flat)
 
 internal fun UiMediaScope.toDeviceTraits(): DeviceTraits = DeviceTraits(
     pointer = when (pointerPrecision) {

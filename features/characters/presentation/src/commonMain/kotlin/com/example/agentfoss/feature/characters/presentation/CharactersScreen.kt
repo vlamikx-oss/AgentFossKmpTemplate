@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,12 +24,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
+import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.core.designsystem.adaptive.PointerPrecision
 import com.example.agentfoss.core.designsystem.adaptive.rememberDeviceTraits
 import com.example.agentfoss.core.designsystem.component.ClickableSurface
+import com.example.agentfoss.core.designsystem.preview.AgentFossPreview
+import com.example.agentfoss.core.designsystem.preview.FormFactorPreviews
 import com.example.agentfoss.core.designsystem.theme.AgentFossTheme
 import com.example.agentfoss.core.ui.LoadFailureMessage
 import com.example.agentfoss.feature.characters.domain.Character
@@ -36,6 +44,7 @@ import com.example.agentfoss.feature.characters.presentation.generated.resources
 import com.example.agentfoss.feature.characters.presentation.generated.resources.characters_empty
 import com.example.agentfoss.feature.characters.presentation.generated.resources.characters_load_failed
 import com.example.agentfoss.feature.characters.presentation.generated.resources.characters_load_more_failed
+import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -154,3 +163,37 @@ private fun CharacterRow(character: Character, avatarSize: Dp, onClick: () -> Un
 
 private val AvatarSize = 56.dp
 private val DenseAvatarSize = 40.dp
+
+@FormFactorPreviews
+@Composable
+internal fun CharactersScreenPreview() {
+    CharactersScreenPreview(PagingData.from(PreviewCharacters, AllLoaded))
+}
+
+/** The first page failed with nothing cached, so the whole screen offers a retry. */
+@FormFactorPreviews
+@Composable
+internal fun CharactersScreenFailedPreview() {
+    val failed = AllLoaded.copy(refresh = LoadState.Error(AppError.Network()))
+    CharactersScreenPreview(PagingData.from(emptyList(), failed))
+}
+
+@Composable
+private fun CharactersScreenPreview(characters: PagingData<Character>) {
+    AgentFossPreview {
+        CharactersScreen(
+            characters = remember(characters) { flowOf(characters) }.collectAsLazyPagingItems(),
+            onCharacterClick = {},
+        )
+    }
+}
+
+private val AllLoaded = LoadStates(
+    refresh = LoadState.NotLoading(endOfPaginationReached = false),
+    prepend = LoadState.NotLoading(endOfPaginationReached = true),
+    append = LoadState.NotLoading(endOfPaginationReached = true),
+)
+
+// No pictures, so a preview and a screenshot never wait for the network.
+private val PreviewCharacters = listOf("Rick Sanchez", "Morty Smith", "Summer Smith", "Beth Smith", "Jerry Smith")
+    .mapIndexed { index, name -> Character(id = "${index + 1}", name = name, imageUrl = null) }

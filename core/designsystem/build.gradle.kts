@@ -2,8 +2,9 @@
 // experimental Styles, mediaQuery, Grid and FlexBox APIs (ADR-0014).
 plugins {
     id("agentfoss.kmp.compose")
-    // The Android side reads `mediaQuery` and dynamic colour, and its mapping is tested on the Android host.
-    id("agentfoss.android.hosttest")
+    // The Android side reads `mediaQuery` and dynamic colour, and its mapping is tested on the Android host. The
+    // components and the adaptive chrome have screenshot tests there too.
+    id("agentfoss.screenshots")
 }
 
 kotlin {

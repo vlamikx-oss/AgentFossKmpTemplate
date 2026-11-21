@@ -31,8 +31,11 @@ import coil3.compose.AsyncImage
 import com.example.agentfoss.core.designsystem.component.LabeledValue
 import com.example.agentfoss.core.designsystem.component.LabeledValues
 import com.example.agentfoss.core.designsystem.component.WrappingRow
+import com.example.agentfoss.core.designsystem.preview.AgentFossPreview
+import com.example.agentfoss.core.designsystem.preview.FormFactorPreviews
 import com.example.agentfoss.core.designsystem.theme.AgentFossTheme
 import com.example.agentfoss.core.ui.BackButton
+import com.example.agentfoss.core.ui.LoadFailure
 import com.example.agentfoss.core.ui.LoadFailureMessage
 import com.example.agentfoss.feature.characters.domain.CharacterDetail
 import com.example.agentfoss.feature.characters.domain.Episode
@@ -48,6 +51,7 @@ import com.example.agentfoss.feature.characters.presentation.generated.resources
 import com.example.agentfoss.feature.characters.presentation.generated.resources.character_species
 import com.example.agentfoss.feature.characters.presentation.generated.resources.character_status
 import com.example.agentfoss.feature.characters.presentation.generated.resources.episode_summary
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -199,3 +203,52 @@ private const val EPISODES_HEADING_KEY = "episodes-heading"
 private const val EPISODES_STATUS_KEY = "episodes-status"
 
 private val PictureSize = 160.dp
+
+@FormFactorPreviews
+@Composable
+internal fun CharacterDetailScreenPreview() {
+    CharacterDetailScreenPreview(
+        CharacterDetailState(
+            character = CharacterStatus.Loaded(PreviewCharacter),
+            episodes = EpisodesStatus.Loaded(PreviewEpisodes),
+        ),
+    )
+}
+
+/** The character loaded and its episodes didn't, so only the episodes offer a retry. */
+@FormFactorPreviews
+@Composable
+internal fun CharacterDetailEpisodesFailedPreview() {
+    CharacterDetailScreenPreview(
+        CharacterDetailState(
+            character = CharacterStatus.Loaded(PreviewCharacter),
+            episodes = EpisodesStatus.Failed(LoadFailure.Server),
+        ),
+    )
+}
+
+@Composable
+private fun CharacterDetailScreenPreview(state: CharacterDetailState) {
+    AgentFossPreview {
+        CharacterDetailScreen(state = state, onEvent = {})
+    }
+}
+
+// No picture, so a preview and a screenshot never wait for the network.
+private val PreviewCharacter = CharacterDetail(
+    id = "2",
+    name = "Morty Smith",
+    imageUrl = null,
+    status = "Alive",
+    species = "Human",
+    gender = "Male",
+    origin = "unknown",
+    location = "Citadel of Ricks",
+    episodeIds = listOf("1", "2", "3"),
+)
+
+private val PreviewEpisodes = persistentListOf(
+    Episode(id = "1", name = "Pilot", code = "S01E01", airDate = "December 2, 2013"),
+    Episode(id = "2", name = "Lawnmower Dog", code = "S01E02", airDate = "December 9, 2013"),
+    Episode(id = "3", name = "Anatomy Park", code = "S01E03", airDate = "December 16, 2013"),
+)

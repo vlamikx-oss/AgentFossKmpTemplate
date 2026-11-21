@@ -33,6 +33,7 @@ class KmpComposeConventionPlugin : Plugin<Project> {
                 implementation(libs.library("compose-ui"))
                 implementation(libs.library("compose-material3"))
                 implementation(libs.library("compose-components-resources"))
+                implementation(libs.library("compose-ui-tooling-preview"))
             }
         }
         (extensions.getByType<ComposeExtension>() as ExtensionAware).extensions.configure<ResourcesExtension> {

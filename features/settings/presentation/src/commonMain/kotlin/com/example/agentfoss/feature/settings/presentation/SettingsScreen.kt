@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.example.agentfoss.core.designsystem.preview.AgentFossPreview
+import com.example.agentfoss.core.designsystem.preview.FormFactorPreviews
 import com.example.agentfoss.core.designsystem.theme.AgentFossTheme
 import com.example.agentfoss.feature.settings.domain.ThemeSetting
 import com.example.agentfoss.feature.settings.presentation.generated.resources.Res
@@ -74,6 +76,14 @@ private fun ThemeOption(label: StringResource, selected: Boolean, onClick: () ->
         leadingContent = { RadioButton(selected = selected, onClick = null) },
         modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
     )
+}
+
+@FormFactorPreviews
+@Composable
+internal fun SettingsScreenPreview() {
+    AgentFossPreview {
+        SettingsScreen(state = SettingsState(theme = ThemeSetting.System), onEvent = {})
+    }
 }
 
 private val ThemeSetting.label: StringResource

@@ -69,12 +69,11 @@ class FeatureDataConventionPlugin : Plugin<Project> {
 
 /**
  * The Presentation layer: screens, their ViewModels and Contracts, and the entry installer that adds the screens to
- * the app.
+ * the app. Every screen has form-factor previews and screenshot tests with accessibility checks (ADR-0016).
  */
 class FeaturePresentationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        pluginManager.apply(KmpComposeConventionPlugin::class.java)
-        pluginManager.apply(AndroidHostTestConventionPlugin::class.java)
+        pluginManager.apply(ScreenshotTestConventionPlugin::class.java)
         applyMetro()
 
         extensions.configure<KotlinMultiplatformExtension> {

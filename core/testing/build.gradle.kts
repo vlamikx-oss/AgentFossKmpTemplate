@@ -1,5 +1,6 @@
 plugins {
-    id("agentfoss.kmp.library")
+    // Compose, for the screenshot harness, which takes the composable to capture.
+    id("agentfoss.kmp.compose")
 }
 
 kotlin {
@@ -15,6 +16,17 @@ kotlin {
             api(libs.paging.common)
             api(libs.paging.testing)
             api(libs.turbine)
+        }
+        androidMain.dependencies {
+            // The form factors to capture, and the theme the captures are drawn in.
+            implementation(project(":core:designsystem"))
+            // `api`, because a screenshot test runs with Robolectric's runner and may use Roborazzi directly.
+            api(libs.robolectric)
+            api(libs.roborazzi)
+            api(libs.roborazzi.compose)
+            api(libs.roborazzi.accessibility.check)
+            // The accessibility checks reach the screen through Espresso, which has to know the Android it runs on.
+            implementation(libs.androidx.test.espresso.core)
         }
     }
 }
