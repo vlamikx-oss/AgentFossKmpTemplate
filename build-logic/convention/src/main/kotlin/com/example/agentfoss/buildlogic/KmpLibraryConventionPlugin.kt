@@ -36,9 +36,12 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         }
         configureJvmToolchain()
 
-        ciCheck("jvmTest", COMPILE_ANDROID_MAIN)
+        ciCheck(JVM_TEST, COMPILE_ANDROID_MAIN)
     }
 }
+
+/** The task that runs the common tests, on the JVM. */
+internal const val JVM_TEST = "jvmTest"
 
 /** No Android host test compiles the Android side of a pure module, so `ciCheck` compiles it. */
 private const val COMPILE_ANDROID_MAIN = "compileAndroidMain"

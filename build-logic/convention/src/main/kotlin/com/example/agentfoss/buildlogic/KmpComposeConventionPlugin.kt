@@ -3,8 +3,10 @@ package com.example.agentfoss.buildlogic
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.compose.ComposeExtension
 import org.jetbrains.compose.resources.ResourcesExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -20,6 +22,7 @@ class KmpComposeConventionPlugin : Plugin<Project> {
         pluginManager.apply(KmpLibraryConventionPlugin::class.java)
         pluginManager.apply("org.jetbrains.compose")
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
+        val compose = extensions.getByType<ComposeExtension>()
 
         extensions.configure<KotlinMultiplatformExtension> {
             androidLibrary {
@@ -35,8 +38,24 @@ class KmpComposeConventionPlugin : Plugin<Project> {
                 implementation(libs.library("compose-components-resources"))
                 implementation(libs.library("compose-ui-tooling-preview"))
             }
+            // Shared UI tests: `runComposeUiTest` in `commonTest`, which runs on the JVM only (ADR-0044). There it
+            // draws offscreen with the desktop renderer, so it covers desktop behaviour without a display (ADR-0049).
+            sourceSets.commonTest.dependencies {
+                implementation(libs.library("compose-ui-test"))
+            }
+            sourceSets.jvmTest.dependencies {
+                // The desktop renderer's native library. Linux x64 is the supported desktop.
+                implementation(compose.dependencies.desktop.currentOs)
+                // `Dispatchers.Main` on the JVM, the Swing event thread the desktop app uses too. It runs without a
+                // display.
+                implementation(libs.library("kotlinx-coroutines-swing"))
+            }
         }
-        (extensions.getByType<ComposeExtension>() as ExtensionAware).extensions.configure<ResourcesExtension> {
+        tasks.withType<Test>().matching { it.name == JVM_TEST }.configureEach {
+            // A UI test that reaches for a display fails here as it would on a CI runner, which has none.
+            systemProperty("java.awt.headless", true)
+        }
+        (compose as ExtensionAware).extensions.configure<ResourcesExtension> {
             // The default package comes from the module's name, and every Presentation layer is called
             // `presentation`.
             packageOfResClass = "$modulePackage.generated.resources"

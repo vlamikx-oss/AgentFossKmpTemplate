@@ -69,6 +69,8 @@ compose-material3-adaptive-navigation-suite = { module = "org.jetbrains.compose.
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+# `runComposeUiTest` in `commonTest`. On the JVM it draws offscreen with the desktop renderer (ADR-0049).
+compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
 # The Preferences DataStore without Android's `Context` extensions, so the same code runs on both targets (ADR-0008).
 datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastore" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
