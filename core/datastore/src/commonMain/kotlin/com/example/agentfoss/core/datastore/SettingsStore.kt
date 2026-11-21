@@ -14,10 +14,15 @@ import com.example.agentfoss.core.common.mapFailure
 import com.example.agentfoss.core.common.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import okio.Path.Companion.toPath
+import kotlin.time.Duration.Companion.seconds
+
+/** How long a read of the settings file that failed waits before the next try. */
+private val READ_RETRY_DELAY = 1.seconds
 
 /**
  * One setting in the settings file. It is kept as a string under [name]: [encode] writes a value, and [decode] reads
@@ -49,12 +54,17 @@ class Setting<T>(
 class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     /**
-     * [setting]'s value now, and again each time it changes. A file that can't be read reads as if nothing was set, so
-     * the app still starts.
+     * [setting]'s value now, and again each time it changes. While the file can't be read it reads as if nothing was
+     * set, so the app still starts, and the file is read again every [READ_RETRY_DELAY] until it can be.
      */
     fun <T> value(setting: Setting<T>): Flow<T> =
         dataStore.data
-            .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+            .retryWhen { error, attempt ->
+                if (error !is IOException) return@retryWhen false
+                if (attempt == 0L) emit(emptyPreferences())
+                delay(READ_RETRY_DELAY)
+                true
+            }
             .map(setting::read)
             .distinctUntilChanged()
 

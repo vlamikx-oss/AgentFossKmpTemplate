@@ -26,19 +26,13 @@ internal class SettingsRepositoryImpl(private val store: SettingsStore) : Settin
 private val Theme = Setting(
     name = "theme",
     default = ThemeSetting.System,
-    encode = { theme ->
-        when (theme) {
-            ThemeSetting.System -> "system"
-            ThemeSetting.Light -> "light"
-            ThemeSetting.Dark -> "dark"
-        }
-    },
-    decode = { stored ->
-        when (stored) {
-            "system" -> ThemeSetting.System
-            "light" -> ThemeSetting.Light
-            "dark" -> ThemeSetting.Dark
-            else -> null
-        }
-    },
+    encode = { theme -> StoredThemeNames.getValue(theme) },
+    decode = { stored -> StoredThemeNames.entries.firstOrNull { it.value == stored }?.key },
+)
+
+/** One table for both ways, so writing and reading can't disagree. */
+private val StoredThemeNames = mapOf(
+    ThemeSetting.System to "system",
+    ThemeSetting.Light to "light",
+    ThemeSetting.Dark to "dark",
 )

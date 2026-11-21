@@ -9,8 +9,6 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 /**
@@ -25,9 +23,9 @@ internal class SettingsViewModel(
 ) : ContractViewModel<SettingsState, SettingsEvent, Nothing>(SettingsState()) {
 
     init {
-        repository.theme()
-            .onEach { theme -> updateState { copy(theme = theme) } }
-            .launchIn(viewModelScope)
+        viewModelScope.launch {
+            repository.theme().collect { theme -> updateState { copy(theme = theme) } }
+        }
     }
 
     override fun processEvent(event: SettingsEvent) {

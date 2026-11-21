@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Path
@@ -58,7 +59,7 @@ class PlatformDataStoreBindingsTest {
      * the file open at a time, as in the app, so the next call reads what this one wrote.
      */
     private suspend fun <T> TestScope.withSettings(block: suspend (SettingsStore) -> T): T {
-        val job = Job()
+        val job = Job(parent = coroutineContext.job)
         val store = openSettingsStore(PlatformDataStoreBindings.platformSettingsFile(appDirs), CoroutineScope(coroutineContext + job))
         return try {
             block(store)
