@@ -16,6 +16,9 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
  *
  * Its strings and other resources go in `src/commonMain/composeResources`, and the generated `Res` class is
  * `internal` to the module (ADR-0015).
+ *
+ * Its common tests can use `runComposeUiTest`. They run on the JVM with the desktop renderer, offscreen and in AWT's
+ * headless mode, so they need no display (ADR-0049).
  */
 class KmpComposeConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -44,7 +47,8 @@ class KmpComposeConventionPlugin : Plugin<Project> {
                 implementation(libs.library("compose-ui-test"))
             }
             sourceSets.jvmTest.dependencies {
-                // The desktop renderer's native library. Linux x64 is the supported desktop.
+                // The desktop renderer's native library, for the operating system that runs the tests. CI runs
+                // Linux x64.
                 implementation(compose.dependencies.desktop.currentOs)
                 // `Dispatchers.Main` on the JVM, the Swing event thread the desktop app uses too. It runs without a
                 // display.
