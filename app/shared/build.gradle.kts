@@ -20,6 +20,10 @@ kotlin {
             implementation(libs.metrox.viewmodel.compose)
             implementation(libs.navigation3.ui)
         }
+        androidMain.dependencies {
+            // `api`, because the Android entry point decodes deep links and passes their keys in.
+            api(project(":core:navigation"))
+        }
         jvmMain.dependencies {
             // `api`, because the desktop entry point passes `AppDirs` and `BuildInfo` in.
             api(project(":core:common"))

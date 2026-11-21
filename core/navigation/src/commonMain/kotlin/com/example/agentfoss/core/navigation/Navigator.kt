@@ -28,8 +28,14 @@ class Navigator(private val backStack: NavBackStack<NavKey>) {
 
     /** Makes [key] the only screen. */
     fun replaceRoot(key: NavKey) {
-        // The back stack must never be seen empty, so the first entry is replaced rather than removed.
-        backStack[0] = key
-        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+        replaceAll(listOf(key))
+    }
+
+    /** Makes [keys] the only screens, the last one on top. A deep link opens its screen this way. */
+    fun replaceAll(keys: List<NavKey>) {
+        require(keys.isNotEmpty()) { "The back stack can't be empty." }
+        // The back stack must never be seen empty, so entries are replaced in place rather than cleared first.
+        keys.forEachIndexed { index, key -> if (index < backStack.size) backStack[index] = key else backStack.add(key) }
+        while (backStack.size > keys.size) backStack.removeAt(backStack.lastIndex)
     }
 }
