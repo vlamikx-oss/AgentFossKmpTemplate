@@ -1,0 +1,18 @@
+// Tokens, the theme, adaptive primitives and stateless components. The only module that may opt in to the
+// experimental Styles, mediaQuery, Grid and FlexBox APIs (ADR-0014).
+plugins {
+    id("agentfoss.kmp.compose")
+    // The Android side reads `mediaQuery` and dynamic colour, and its mapping is tested on the Android host.
+    id("agentfoss.android.hosttest")
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            // `api`, because the app chrome passes the scaffold's types through.
+            api(libs.compose.material3.adaptive.navigation.suite)
+            implementation(libs.kotlinx.collections.immutable)
+            implementation(libs.materialkolor.core)
+        }
+    }
+}

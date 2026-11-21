@@ -18,5 +18,7 @@ android {
 
 dependencies {
     implementation(project(":app:shared"))
+    // `enableDeviceTraits()`, which the Application calls before any composition.
+    implementation(project(":core:designsystem"))
     implementation(libs.androidx.activity.compose)
 }

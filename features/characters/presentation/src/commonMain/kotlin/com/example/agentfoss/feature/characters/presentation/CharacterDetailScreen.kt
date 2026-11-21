@@ -1,20 +1,15 @@
 package com.example.agentfoss.feature.characters.presentation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
@@ -33,6 +28,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.example.agentfoss.core.designsystem.component.LabeledValue
+import com.example.agentfoss.core.designsystem.component.LabeledValues
+import com.example.agentfoss.core.designsystem.component.WrappingRow
+import com.example.agentfoss.core.designsystem.theme.AgentFossTheme
 import com.example.agentfoss.core.ui.BackButton
 import com.example.agentfoss.core.ui.LoadFailureMessage
 import com.example.agentfoss.feature.characters.domain.CharacterDetail
@@ -49,6 +48,7 @@ import com.example.agentfoss.feature.characters.presentation.generated.resources
 import com.example.agentfoss.feature.characters.presentation.generated.resources.character_species
 import com.example.agentfoss.feature.characters.presentation.generated.resources.character_status
 import com.example.agentfoss.feature.characters.presentation.generated.resources.episode_summary
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -106,7 +106,7 @@ private fun Centered(contentPadding: PaddingValues, content: @Composable () -> U
 /** What the detail pane shows next to the list before the user has picked a character. */
 @Composable
 internal fun CharacterDetailPlaceholder(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.fillMaxSize().padding(AgentFossTheme.spacing.large), contentAlignment = Alignment.Center) {
         Text(
             text = stringResource(Res.string.character_detail_placeholder),
             style = MaterialTheme.typography.bodyLarge,
@@ -117,56 +117,47 @@ internal fun CharacterDetailPlaceholder(modifier: Modifier = Modifier) {
 
 @Composable
 private fun CharacterHeader(character: CharacterDetail) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    // The picture and the facts sit side by side where they fit, and the facts go below the picture where they don't.
+    WrappingRow(modifier = Modifier.fillMaxWidth().padding(AgentFossTheme.spacing.medium)) {
         AsyncImage(
             model = character.imageUrl,
             // The name in the top bar already says who it is.
             contentDescription = null,
             modifier = Modifier
                 .size(PictureSize)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentScale = ContentScale.Crop,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Fact(Res.string.character_status, character.status)
-            Fact(Res.string.character_species, character.species)
-            Fact(Res.string.character_gender, character.gender)
-            Fact(Res.string.character_origin, character.origin)
-            Fact(Res.string.character_location, character.location)
-        }
+        LabeledValues(
+            listOfNotNull(
+                fact(Res.string.character_status, character.status),
+                fact(Res.string.character_species, character.species),
+                fact(Res.string.character_gender, character.gender),
+                fact(Res.string.character_origin, character.origin),
+                fact(Res.string.character_location, character.location),
+            ).toImmutableList(),
+            modifier = Modifier.fillRemainingWidth(),
+        )
     }
 }
 
 /** One fact about the character. A fact the API doesn't know, which it sends as an empty text, isn't shown. */
 @Composable
-private fun Fact(label: StringResource, value: String) {
-    if (value.isEmpty()) return
-    Row {
-        Text(
-            text = stringResource(label),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(FactLabelWidth),
-        )
-        Text(text = value, style = MaterialTheme.typography.bodyMedium)
-    }
-}
+private fun fact(label: StringResource, value: String): LabeledValue? =
+    if (value.isEmpty()) null else LabeledValue(stringResource(label), value)
 
 private fun LazyListScope.episodes(status: EpisodesStatus, onRetry: () -> Unit) {
     item(key = EPISODES_HEADING_KEY) {
         Text(
             text = stringResource(Res.string.character_episodes),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+            modifier = Modifier.padding(horizontal = AgentFossTheme.spacing.medium, vertical = AgentFossTheme.spacing.small).semantics { heading() },
         )
     }
     when (status) {
         EpisodesStatus.Waiting, EpisodesStatus.Loading -> item(key = EPISODES_STATUS_KEY) {
-            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(AgentFossTheme.spacing.medium), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
         }
@@ -185,7 +176,7 @@ private fun LazyListScope.episodes(status: EpisodesStatus, onRetry: () -> Unit) 
                 Text(
                     text = stringResource(Res.string.character_no_episodes),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(AgentFossTheme.spacing.medium),
                 )
             }
         } else {
@@ -208,4 +199,3 @@ private const val EPISODES_HEADING_KEY = "episodes-heading"
 private const val EPISODES_STATUS_KEY = "episodes-status"
 
 private val PictureSize = 160.dp
-private val FactLabelWidth = 96.dp

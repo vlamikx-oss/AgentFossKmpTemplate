@@ -1,0 +1,25 @@
+package com.example.agentfoss.core.designsystem.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Composable
+import org.jetbrains.skiko.SystemTheme
+import org.jetbrains.skiko.currentSystemTheme
+
+/**
+ * Compose's `isSystemInDarkTheme()` says light both for a light desktop and for one it can't read, which is most Linux
+ * desktops. Skiko tells the two apart. Reading Compose's value too keeps this up to date: Compose reads the theme
+ * again when the window gets focus.
+ */
+@Composable
+internal actual fun systemDarkTheme(): Boolean? = if (isSystemInDarkTheme()) true else currentSystemTheme.isDarkOrNull()
+
+internal fun SystemTheme.isDarkOrNull(): Boolean? = when (this) {
+    SystemTheme.DARK -> true
+    SystemTheme.LIGHT -> false
+    SystemTheme.UNKNOWN -> null
+}
+
+/** Desktop has no wallpaper colours to follow, so it always uses the seed scheme. */
+@Composable
+internal actual fun dynamicColorScheme(dark: Boolean): ColorScheme? = null

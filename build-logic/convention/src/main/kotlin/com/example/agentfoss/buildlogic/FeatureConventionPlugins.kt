@@ -80,6 +80,7 @@ class FeaturePresentationConventionPlugin : Plugin<Project> {
             sourceSets.commonMain.dependencies {
                 implementation(project(layerPath("api")))
                 implementation(project(layerPath("domain")))
+                implementation(project(":core:designsystem"))
                 implementation(project(":core:navigation"))
                 implementation(project(":core:ui"))
                 implementation(libs.library("coil-compose"))

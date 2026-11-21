@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The labels of the top-level destinations in the navigation bar or rail. -->
+    <string name="destination_characters">Characters</string>
+</resources>

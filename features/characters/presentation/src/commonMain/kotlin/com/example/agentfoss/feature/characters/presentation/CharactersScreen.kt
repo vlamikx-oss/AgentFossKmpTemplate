@@ -1,7 +1,6 @@
 package com.example.agentfoss.feature.characters.presentation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -19,11 +19,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
+import com.example.agentfoss.core.designsystem.adaptive.PointerPrecision
+import com.example.agentfoss.core.designsystem.adaptive.rememberDeviceTraits
+import com.example.agentfoss.core.designsystem.component.ClickableSurface
+import com.example.agentfoss.core.designsystem.theme.AgentFossTheme
 import com.example.agentfoss.core.ui.LoadFailureMessage
 import com.example.agentfoss.feature.characters.domain.Character
 import com.example.agentfoss.feature.characters.presentation.generated.resources.Res
@@ -86,17 +92,21 @@ private fun CharacterList(
     contentPadding: PaddingValues,
     onCharacterClick: (id: String) -> Unit,
 ) {
+    // A mouse or trackpad hits small targets, so the rows can be denser than a finger needs.
+    val avatarSize = if (rememberDeviceTraits().pointer == PointerPrecision.Fine) DenseAvatarSize else AvatarSize
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {
         items(count = characters.itemCount, key = characters.itemKey { it.id }) { index ->
             // Reading an item tells Paging how far the user has scrolled. Placeholders are off, so it's never null.
-            characters[index]?.let { character -> CharacterRow(character, onClick = { onCharacterClick(character.id) }) }
+            characters[index]?.let { character ->
+                CharacterRow(character, avatarSize, onClick = { onCharacterClick(character.id) })
+            }
         }
         when (nextPage) {
             NextPageStatus.Loading -> item(key = NEXT_PAGE_KEY) {
-                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(AgentFossTheme.spacing.medium), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
@@ -119,24 +129,28 @@ private fun CharacterList(
 private const val NEXT_PAGE_KEY = "next-page"
 
 @Composable
-private fun CharacterRow(character: Character, onClick: () -> Unit) {
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
-        headlineContent = { Text(character.name) },
-        leadingContent = {
-            AsyncImage(
-                model = character.imageUrl,
-                // The name next to the picture already says who it is.
-                contentDescription = null,
-                modifier = Modifier
-                    .size(AvatarSize)
-                    .clip(CircleShape)
-                    // Shows where the picture goes while it loads, and when there is none.
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentScale = ContentScale.Crop,
-            )
-        },
-    )
+private fun CharacterRow(character: Character, avatarSize: Dp, onClick: () -> Unit) {
+    ClickableSurface(onClick = onClick) {
+        ListItem(
+            // Transparent, so the row's hover, focus and press tint shows through.
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(character.name) },
+            leadingContent = {
+                AsyncImage(
+                    model = character.imageUrl,
+                    // The name next to the picture already says who it is.
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(avatarSize)
+                        .clip(CircleShape)
+                        // Shows where the picture goes while it loads, and when there is none.
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentScale = ContentScale.Crop,
+                )
+            },
+        )
+    }
 }
 
 private val AvatarSize = 56.dp
+private val DenseAvatarSize = 40.dp

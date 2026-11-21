@@ -8,6 +8,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:common"))
             implementation(project(":core:database"))
+            implementation(project(":core:designsystem"))
             implementation(project(":core:navigation"))
             implementation(project(":core:network"))
             implementation(project(":features:characters:api"))

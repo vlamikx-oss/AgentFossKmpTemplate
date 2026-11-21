@@ -80,13 +80,18 @@ class ListDetailSceneStrategy<T : Any>(
 }
 
 /**
- * The [ListDetailSceneStrategy] for the current window: two panes once the window is at least [MinTwoPaneWidth]
- * wide. It changes as the window is resized, folded or unfolded.
+ * The [ListDetailSceneStrategy] for the current window: two panes once the scenes have at least [MinTwoPaneWidth]. It
+ * changes as the window is resized, folded or unfolded.
+ *
+ * [availableWidth] is the width the scenes are drawn in. It is the window's by default; pass less when app chrome,
+ * such as a navigation rail, takes part of the window.
  */
 @Composable
-fun <T : Any> rememberListDetailSceneStrategy(paneSeparator: @Composable () -> Unit = {}): ListDetailSceneStrategy<T> {
-    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val twoPanes = windowWidth >= MinTwoPaneWidth
+fun <T : Any> rememberListDetailSceneStrategy(
+    paneSeparator: @Composable () -> Unit = {},
+    availableWidth: Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() },
+): ListDetailSceneStrategy<T> {
+    val twoPanes = availableWidth >= MinTwoPaneWidth
     return remember(twoPanes, paneSeparator) { ListDetailSceneStrategy(twoPanes, paneSeparator) }
 }
 

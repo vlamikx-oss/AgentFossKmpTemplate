@@ -28,6 +28,9 @@ ksp = "2.3.14"
 ktor = "3.6.1"
 # The JetBrains multiplatform builds of AndroidX Lifecycle.
 lifecycle = "2.11.0"
+# Builds the seed colour scheme where dynamic colour isn't available. Only the core artifact: `material-kolor` and
+# `material-kolor-material3` need an alpha Material 3.
+materialkolor = "6.0.0"
 navigation3-runtime = "1.2.1"
 navigation3-ui = "1.2.0"
 # Room 3's paging support builds on it (ADR-0054).
@@ -45,6 +48,8 @@ coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.r
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
+# `NavigationSuiteScaffold`: a navigation bar on a narrow window, a rail on a wide one.
+compose-material3-adaptive-navigation-suite = { module = "org.jetbrains.compose.material3:material3-adaptive-navigation-suite", version.ref = "compose-material3" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
@@ -64,6 +69,7 @@ ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx
 lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
 lifecycle-viewmodel-navigation3 = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
+materialkolor-core = { module = "com.materialkolor:material-kolor-core", version.ref = "materialkolor" }
 # `metroViewModel()` and the ViewModel map keys. It follows Metro's version.
 metrox-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-compose", version.ref = "metro" }
 # The runtime comes from AndroidX, which publishes a desktop variant. The UI comes from JetBrains.
