@@ -13,8 +13,8 @@ import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.core.common.mapFailure
 import com.example.agentfoss.core.common.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
@@ -57,16 +57,15 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
      * [setting]'s value now, and again each time it changes. While the file can't be read it reads as if nothing was
      * set, so the app still starts, and the file is read again every [READ_RETRY_DELAY] until it can be.
      */
-    fun <T> value(setting: Setting<T>): Flow<T> =
-        dataStore.data
-            .retryWhen { error, attempt ->
-                if (error !is IOException) return@retryWhen false
-                if (attempt == 0L) emit(emptyPreferences())
-                delay(READ_RETRY_DELAY)
-                true
-            }
-            .map(setting::read)
-            .distinctUntilChanged()
+    fun <T> value(setting: Setting<T>): Flow<T> = dataStore.data
+        .retryWhen { error, attempt ->
+            if (error !is IOException) return@retryWhen false
+            if (attempt == 0L) emit(emptyPreferences())
+            delay(READ_RETRY_DELAY)
+            true
+        }
+        .map(setting::read)
+        .distinctUntilChanged()
 
     /** Writes [value] to the file. A failure is an `AppError.Unknown`, and the setting keeps its old value. */
     suspend fun <T> set(setting: Setting<T>, value: T): Result<Unit> =
@@ -80,14 +79,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
  * settings file, such as one cut short when the disk filled up, is replaced by an empty one rather than stopping the
  * app.
  */
-fun openSettingsStore(file: SettingsFile, scope: CoroutineScope): SettingsStore =
-    SettingsStore(
-        PreferenceDataStoreFactory.createWithPath(
-            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-            scope = scope,
-            produceFile = { file.path.toPath() },
-        ),
-    )
+fun openSettingsStore(file: SettingsFile, scope: CoroutineScope): SettingsStore = SettingsStore(
+    PreferenceDataStoreFactory.createWithPath(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        scope = scope,
+        produceFile = { file.path.toPath() },
+    ),
+)
 
 /** Where the settings file is: an absolute path, which the platform's bindings pick. */
 class SettingsFile(val path: String)

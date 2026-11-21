@@ -19,11 +19,7 @@ import androidx.compose.ui.Modifier
 // `TooltipBox` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Tooltip(
-    text: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
+fun Tooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(text) } },

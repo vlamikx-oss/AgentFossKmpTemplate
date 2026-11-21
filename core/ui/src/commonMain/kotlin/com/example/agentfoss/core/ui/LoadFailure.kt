@@ -27,6 +27,7 @@ enum class LoadFailure {
                 is AppError.NotFound -> NotFound
                 is AppError.Unknown -> Unknown
             }
+
             // A repository's failure is always an `AppError`, so this is a bug. Trying again is still harmless.
             else -> Unknown
         }

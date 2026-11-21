@@ -18,9 +18,8 @@ import kotlinx.coroutines.launch
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 @ViewModelKey
 @Inject
-internal class SettingsViewModel(
-    private val repository: SettingsRepository,
-) : ContractViewModel<SettingsState, SettingsEvent, Nothing>(SettingsState()) {
+internal class SettingsViewModel(private val repository: SettingsRepository) :
+    ContractViewModel<SettingsState, SettingsEvent, Nothing>(SettingsState()) {
 
     init {
         viewModelScope.launch {

@@ -15,9 +15,7 @@ import kotlinx.coroutines.flow.updateAndGet
  *
  * A subclass starts loading its data in its own `init`.
  */
-abstract class ContractViewModel<State : Any, Event : Any, SideEffect : Any>(
-    initialState: State,
-) : ViewModel() {
+abstract class ContractViewModel<State : Any, Event : Any, SideEffect : Any>(initialState: State) : ViewModel() {
 
     protected val logger = Logger.withTag(this::class.simpleName ?: "ContractViewModel")
 

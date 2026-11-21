@@ -9,6 +9,12 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // module-graph-assert is published only there.
+        gradlePluginPortal {
+            content {
+                includeGroup("com.jraska.module.graph.assertion")
+            }
+        }
     }
     versionCatalogs {
         create("libs") {

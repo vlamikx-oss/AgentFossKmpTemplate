@@ -85,13 +85,22 @@ fun ClickableSurface(
                 if (hasMenu) {
                     Modifier
                         .openMenuOnSecondaryClick { click ->
-                            val fromStart = if (layoutDirection == LayoutDirection.Ltr) click.x else size.width - click.x
+                            val fromStart = if (layoutDirection ==
+                                LayoutDirection.Ltr
+                            ) {
+                                click.x
+                            } else {
+                                size.width - click.x
+                            }
                             menuPosition = Offset(fromStart, click.y)
                         }
                         .openMenuOnMenuKey(openBelow)
                         .semantics {
                             customActions = contextMenu.map { item ->
-                                CustomAccessibilityAction(item.label) { item.onClick(); true }
+                                CustomAccessibilityAction(item.label) {
+                                    item.onClick()
+                                    true
+                                }
                             }
                         }
                 } else {

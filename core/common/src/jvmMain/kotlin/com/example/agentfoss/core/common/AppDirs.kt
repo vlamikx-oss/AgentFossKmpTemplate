@@ -31,7 +31,11 @@ data class AppDirs(
             env: (String) -> String? = System::getenv,
             systemProperty: (String) -> String? = System::getProperty,
         ): AppDirs {
-            val home = Path.of(checkNotNull(systemProperty("user.home")) { "The user.home system property is not set." })
+            val home = Path.of(
+                checkNotNull(systemProperty("user.home")) {
+                    "The user.home system property is not set."
+                },
+            )
             val osName = systemProperty("os.name").orEmpty()
             return when {
                 osName.startsWith("Windows") -> windows(folderName, env, home)

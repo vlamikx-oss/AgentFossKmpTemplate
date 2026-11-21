@@ -20,10 +20,7 @@ import org.jetbrains.compose.resources.stringResource
  * [AppShortcuts.Back] does the same while the button is shown, and its tooltip names that shortcut.
  */
 @Composable
-fun BackButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     KeyboardShortcutAction(AppShortcuts.Back, onClick)
     val label = stringResource(Res.string.navigate_back)
     Tooltip(withShortcut(label, AppShortcuts.Back), modifier = modifier) {

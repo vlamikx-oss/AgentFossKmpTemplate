@@ -48,6 +48,7 @@ abstract class CheckLocalesTask : DefaultTask() {
     @TaskAction
     fun check() {
         val root = rootDirectory.get().asFile
+
         // Each locale with the files that hold it, relative to the root project.
         fun byLocale(files: Set<File>) = files
             .mapNotNull { file -> localeOfValuesFolder(file.parentFile.name)?.let { it to file.relativeTo(root) } }
@@ -58,11 +59,11 @@ abstract class CheckLocalesTask : DefaultTask() {
 
         val problems = buildList {
             for (locale in (translated.keys - advertised.keys).sorted()) {
+                val files = translated.getValue(locale)
                 add(
-                    "[AF-L10N-01] Locale '$locale' is translated, but Android doesn't advertise it, at " +
-                        "${translated.getValue(locale)}. Fix: add $ANDROID_APP_RES/values-${valuesQualifierOf(locale)}" +
-                        "/strings.xml with app_name translated, so the app offers the language, or delete the " +
-                        "translation. Why: $STRINGS_ADR",
+                    "[AF-L10N-01] Locale '$locale' is translated, but Android doesn't advertise it, at $files. " +
+                        "Fix: add $ANDROID_APP_RES/values-${valuesQualifierOf(locale)}/strings.xml with app_name " +
+                        "translated, so the app offers the language, or delete the translation. Why: $STRINGS_ADR",
                 )
             }
             for (locale in (advertised.keys - translated.keys).sorted()) {

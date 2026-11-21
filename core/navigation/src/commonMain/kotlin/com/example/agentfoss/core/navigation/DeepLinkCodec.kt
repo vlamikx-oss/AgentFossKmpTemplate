@@ -57,7 +57,11 @@ class DeepLinkCodec(navKeySerializers: Set<SerializersModule>) {
         val encoder = PathEncoder()
         @Suppress("UNCHECKED_CAST")
         (serializer as SerializationStrategy<NavKey>).serialize(encoder, key)
-        return (listOf(serializer.descriptor.serialName) + encoder.segments).joinToString(separator = "/", prefix = "/") {
+        return (
+            listOf(
+                serializer.descriptor.serialName,
+            ) + encoder.segments
+            ).joinToString(separator = "/", prefix = "/") {
             it.percentEncoded()
         }
     }
@@ -180,18 +184,20 @@ private fun registeredKeys(module: SerializersModule): Map<KClass<out NavKey>, K
 }
 
 /** Every byte but the URL's unreserved characters as `%XX`, so a segment never carries a `/`, `?` or `#`. */
+@Suppress("MagicNumber") // The byte arithmetic of RFC 3986 percent-encoding.
 private fun String.percentEncoded(): String = buildString {
     for (byte in this@percentEncoded.encodeToByteArray()) {
         val char = (byte.toInt() and 0xFF).toChar()
-        if (char.isLetterOrDigit() && char.code < 0x80 || char in "-._~") {
+        if ((char.isLetterOrDigit() && char.code < 0x80) || char in "-._~") {
             append(char)
         } else {
-            append('%').append(HexDigits[byte.toInt() shr 4 and 0xF]).append(HexDigits[byte.toInt() and 0xF])
+            append('%').append(HEX_DIGITS[byte.toInt() shr 4 and 0xF]).append(HEX_DIGITS[byte.toInt() and 0xF])
         }
     }
 }
 
 /** The text that `%XX` escapes stand for, or null when they are malformed or not UTF-8. */
+@Suppress("MagicNumber") // The byte arithmetic of RFC 3986 percent-encoding.
 private fun String.percentDecoded(): String? {
     val bytes = ArrayList<Byte>(length)
     var index = 0
@@ -214,4 +220,4 @@ private fun String.percentDecoded(): String? {
     }
 }
 
-private const val HexDigits = "0123456789ABCDEF"
+private const val HEX_DIGITS = "0123456789ABCDEF"

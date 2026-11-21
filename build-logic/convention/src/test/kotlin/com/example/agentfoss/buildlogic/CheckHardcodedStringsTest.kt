@@ -46,6 +46,7 @@ class CheckHardcodedStringsTest {
 
     private fun setUp() {
         file("settings.gradle.kts").writeText("rootProject.name = \"sample\"\n")
+        copyVersionCatalogInto(project.root)
         file("build.gradle.kts").writeText("plugins { id(\"agentfoss.quality\") }\n")
     }
 

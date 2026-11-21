@@ -30,10 +30,12 @@ internal class CharacterDetailViewModel(
         when (event) {
             // A retry while loading is ignored, so a double tap doesn't load twice.
             CharacterDetailEvent.RetryCharacter -> if (currentState.character is CharacterStatus.Failed) loadCharacter()
+
             CharacterDetailEvent.RetryEpisodes -> {
                 val character = (currentState.character as? CharacterStatus.Loaded)?.character
                 if (character != null && currentState.episodes is EpisodesStatus.Failed) loadEpisodes(character)
             }
+
             CharacterDetailEvent.BackClicked -> emitSideEffect(CharacterDetailSideEffect.Close)
         }
     }
@@ -44,7 +46,9 @@ internal class CharacterDetailViewModel(
             repository.character(characterId).fold(
                 onSuccess = { character ->
                     // One update, so the screen never shows the character without its episodes on their way.
-                    updateState { copy(character = CharacterStatus.Loaded(character), episodes = EpisodesStatus.Loading) }
+                    updateState {
+                        copy(character = CharacterStatus.Loaded(character), episodes = EpisodesStatus.Loading)
+                    }
                     fetchEpisodes(character)
                 },
                 onFailure = { error ->
@@ -62,7 +66,9 @@ internal class CharacterDetailViewModel(
 
     private suspend fun fetchEpisodes(character: CharacterDetail) {
         repository.episodes(character.episodeIds).fold(
-            onSuccess = { episodes -> updateState { copy(episodes = EpisodesStatus.Loaded(episodes.toImmutableList())) } },
+            onSuccess = { episodes ->
+                updateState { copy(episodes = EpisodesStatus.Loaded(episodes.toImmutableList())) }
+            },
             onFailure = { error ->
                 logger.w(error) { "Loading the episodes of character $characterId failed." }
                 updateState { copy(episodes = EpisodesStatus.Failed(LoadFailure.of(error))) }

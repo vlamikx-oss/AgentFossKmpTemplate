@@ -3,14 +3,14 @@ package com.example.agentfoss.core.common
 import kotlin.coroutines.cancellation.CancellationException
 
 /** [runCatching] for suspending code: a [CancellationException] is rethrown, never captured. */
-inline fun <T> runSuspendCatching(block: () -> T): Result<T> =
-    try {
-        Result.success(block())
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Throwable) {
-        Result.failure(e)
-    }
+@Suppress("TooGenericExceptionCaught") // Like runCatching, it captures every failure but a cancellation.
+inline fun <T> runSuspendCatching(block: () -> T): Result<T> = try {
+    Result.success(block())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    Result.failure(e)
+}
 
 /** Like [Result.onFailure], but rethrows a failure of type [E] instead of handing it to [action]. */
 inline fun <reified E : Throwable, T> Result<T>.onFailureOrRethrow(action: (Throwable) -> Unit): Result<T> =

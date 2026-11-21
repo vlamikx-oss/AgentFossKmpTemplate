@@ -38,9 +38,7 @@ internal const val FIRST_PAGE = 1
 @ContributesBinding(AppScope::class)
 @LiveSource
 @Inject
-internal class GraphQlCharacterRemoteDataSource(
-    private val apolloClient: ApolloClient,
-) : CharacterRemoteDataSource {
+internal class GraphQlCharacterRemoteDataSource(private val apolloClient: ApolloClient) : CharacterRemoteDataSource {
 
     override suspend fun characters(page: Int): Result<CharacterPage> =
         apolloClient.query(CharactersQuery(page = page)).executeForData().map { it.toCharacterPage() }

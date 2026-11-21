@@ -60,7 +60,11 @@ class PlatformDataStoreBindingsTest {
      */
     private suspend fun <T> TestScope.withSettings(block: suspend (SettingsStore) -> T): T {
         val job = Job(parent = coroutineContext.job)
-        val store = openSettingsStore(PlatformDataStoreBindings.platformSettingsFile(appDirs), CoroutineScope(coroutineContext + job))
+        val store =
+            openSettingsStore(
+                PlatformDataStoreBindings.platformSettingsFile(appDirs),
+                CoroutineScope(coroutineContext + job),
+            )
         return try {
             block(store)
         } finally {

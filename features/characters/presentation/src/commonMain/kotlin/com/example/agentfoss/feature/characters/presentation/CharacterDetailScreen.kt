@@ -156,7 +156,12 @@ private fun LazyListScope.episodes(status: EpisodesStatus, onRetry: () -> Unit) 
         Text(
             text = stringResource(Res.string.character_episodes),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = AgentFossTheme.spacing.medium, vertical = AgentFossTheme.spacing.small).semantics { heading() },
+            modifier = Modifier.padding(
+                horizontal = AgentFossTheme.spacing.medium,
+                vertical = AgentFossTheme.spacing.small,
+            ).semantics {
+                heading()
+            },
         )
     }
     when (status) {

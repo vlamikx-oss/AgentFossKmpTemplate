@@ -8,10 +8,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** Connects the settings screen to its ViewModel. It has no side effects to collect. */
 @Composable
-internal fun SettingsRoute(
-    modifier: Modifier = Modifier,
-    viewModel: SettingsViewModel = metroViewModel(),
-) {
+internal fun SettingsRoute(modifier: Modifier = Modifier, viewModel: SettingsViewModel = metroViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     SettingsScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)

@@ -39,7 +39,10 @@ class MediaQueryDeviceTraitsTest {
 
     @Test
     fun aHalfFoldedFoldableReportsItsPosture() {
-        assertEquals(Posture.Tabletop, FakeUiMediaScope(posture = UiMediaScope.Posture.Tabletop).toDeviceTraits().posture)
+        assertEquals(
+            Posture.Tabletop,
+            FakeUiMediaScope(posture = UiMediaScope.Posture.Tabletop).toDeviceTraits().posture,
+        )
         assertEquals(Posture.Book, FakeUiMediaScope(posture = UiMediaScope.Posture.Book).toDeviceTraits().posture)
     }
 

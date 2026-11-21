@@ -47,19 +47,42 @@ private class KotlinScan(private val source: String) {
         var depth = 0
         while (index < source.length) {
             when {
-                source.startsWith("//", index) -> blank(source.indexOf('\n', index).let { if (it < 0) source.length else it })
+                source.startsWith("//", index) -> blank(
+                    source.indexOf('\n', index).let {
+                        if (it <
+                            0
+                        ) {
+                            source.length
+                        } else {
+                            it
+                        }
+                    },
+                )
+
                 source.startsWith("/*", index) -> blockComment()
+
                 source.startsWith("\"\"\"", index) -> string(raw = true)
+
                 source[index] == '"' -> string(raw = false)
+
                 source[index] == '\'' -> charLiteral()
+
                 // A backticked name, such as a test's, may hold an apostrophe or a quote.
-                source[index] == '`' -> index = source.indexOf('`', index + 1).let { if (it < 0) source.length else it + 1 }
-                source[index] == '{' -> { depth++; index++ }
+                source[index] == '`' ->
+                    index =
+                        source.indexOf('`', index + 1).let { if (it < 0) source.length else it + 1 }
+
+                source[index] == '{' -> {
+                    depth++
+                    index++
+                }
+
                 source[index] == '}' -> {
                     if (untilBrace && depth == 0) return
                     depth--
                     index++
                 }
+
                 else -> index++
             }
         }
@@ -71,12 +94,17 @@ private class KotlinScan(private val source: String) {
         var depth = 0
         while (index < source.length) {
             when {
-                source.startsWith("/*", index) -> { depth++; index += 2 }
+                source.startsWith("/*", index) -> {
+                    depth++
+                    index += 2
+                }
+
                 source.startsWith("*/", index) -> {
                     depth--
                     index += 2
                     if (depth == 0) break
                 }
+
                 else -> index++
             }
         }
@@ -101,6 +129,7 @@ private class KotlinScan(private val source: String) {
         index += quote.length
         val text = StringBuilder()
         val shown = StringBuilder()
+
         // The literal's own characters are blanked piece by piece, so a nested literal's blanking survives.
         fun take(count: Int, show: Boolean) {
             val piece = source.substring(index, minOf(index + count, source.length))
@@ -111,6 +140,7 @@ private class KotlinScan(private val source: String) {
         while (index < source.length && !source.startsWith(quote, index)) {
             when {
                 !raw && source[index] == '\\' -> take(if (source.startsWith("\\u", index)) 6 else 2, show = false)
+
                 source.startsWith("\${", index) -> {
                     val expression = index
                     index += 2
@@ -118,11 +148,13 @@ private class KotlinScan(private val source: String) {
                     index++
                     text.append(source, expression, minOf(index, source.length))
                 }
+
                 source[index] == '$' && source.getOrNull(index + 1)?.let { it.isLetter() || it == '_' } == true -> {
                     var end = index + 1
                     while (end < source.length && (source[end].isLetterOrDigit() || source[end] == '_')) end++
                     take(end - index, show = false)
                 }
+
                 else -> take(1, show = true)
             }
         }

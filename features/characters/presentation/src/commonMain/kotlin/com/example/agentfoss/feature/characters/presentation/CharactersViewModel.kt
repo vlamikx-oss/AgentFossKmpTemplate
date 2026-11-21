@@ -17,9 +17,8 @@ import kotlinx.coroutines.flow.Flow
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 @ViewModelKey
 @Inject
-internal class CharactersViewModel(
-    repository: CharacterRepository,
-) : ContractViewModel<CharactersState, CharactersEvent, CharactersSideEffect>(CharactersState) {
+internal class CharactersViewModel(repository: CharacterRepository) :
+    ContractViewModel<CharactersState, CharactersEvent, CharactersSideEffect>(CharactersState) {
 
     /**
      * Every character, a page at a time (ADR-0054). The pages loaded so far stay with the ViewModel, so the list keeps

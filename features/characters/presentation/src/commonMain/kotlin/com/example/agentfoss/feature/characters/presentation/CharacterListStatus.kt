@@ -35,10 +35,14 @@ internal sealed interface CharacterListStatus {
             }
             val nextPage = when {
                 append is LoadState.Loading -> NextPageStatus.Loading
+
                 append is LoadState.Error -> NextPageStatus.Failed(LoadFailure.of(append.error))
+
                 // The cached characters show, but no more load until the first page loads again.
                 refresh is LoadState.Error -> NextPageStatus.Failed(LoadFailure.of(refresh.error))
+
                 append.endOfPaginationReached -> NextPageStatus.EndOfList
+
                 else -> NextPageStatus.NotLoaded
             }
             return Content(nextPage)

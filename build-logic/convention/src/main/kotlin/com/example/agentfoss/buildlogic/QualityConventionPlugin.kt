@@ -37,6 +37,11 @@ class QualityConventionPlugin : Plugin<Project> {
         }
         ciCheck(checkHardcodedStrings)
 
+        configureFormatting()
+        configureCoverageGate()
+        configureDependencyHealth()
+        configureModuleGraphRules()
+
         // The checks' own tests live in the included build that holds the checks.
         val buildLogic = gradle.includedBuilds.find { it.name == "build-logic" }
         if (buildLogic != null) ciCheck(buildLogic.task(":convention:test"))

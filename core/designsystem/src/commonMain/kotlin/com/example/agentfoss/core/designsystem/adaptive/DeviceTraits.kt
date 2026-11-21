@@ -10,11 +10,7 @@ import androidx.compose.runtime.Immutable
  * Window size decides the layout first ([currentNavigationLayout] and the list-detail scene). These traits refine it.
  */
 @Immutable
-data class DeviceTraits(
-    val pointer: PointerPrecision,
-    val keyboard: KeyboardKind,
-    val posture: Posture,
-)
+data class DeviceTraits(val pointer: PointerPrecision, val keyboard: KeyboardKind, val posture: Posture)
 
 /** The most precise pointer the device has. */
 enum class PointerPrecision {

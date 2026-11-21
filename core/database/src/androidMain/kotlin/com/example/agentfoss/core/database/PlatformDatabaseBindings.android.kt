@@ -14,10 +14,9 @@ import dev.zacsweers.metro.Provides
 actual object PlatformDatabaseBindings {
 
     @Provides
-    fun platformDatabaseBuilder(context: Context): RoomDatabase.Builder<AppDatabase> =
-        Room.databaseBuilder(
-            context = context,
-            name = context.getDatabasePath(DATABASE_FILE_NAME).absolutePath,
-            factory = AppDatabaseConstructor::initialize,
-        )
+    fun platformDatabaseBuilder(context: Context): RoomDatabase.Builder<AppDatabase> = Room.databaseBuilder(
+        context = context,
+        name = context.getDatabasePath(DATABASE_FILE_NAME).absolutePath,
+        factory = AppDatabaseConstructor::initialize,
+    )
 }

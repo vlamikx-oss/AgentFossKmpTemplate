@@ -29,8 +29,13 @@ object DatabaseBindings {
         buildInfo: BuildInfo,
         platformBuilder: () -> RoomDatabase.Builder<AppDatabase>,
         dispatchers: DispatcherProvider,
-    ): AppDatabase =
-        if (buildInfo.offlineSample) inMemoryAppDatabase(dispatchers) else platformBuilder().buildAppDatabase(dispatchers)
+    ): AppDatabase = if (buildInfo.offlineSample) {
+        inMemoryAppDatabase(
+            dispatchers,
+        )
+    } else {
+        platformBuilder().buildAppDatabase(dispatchers)
+    }
 
     @Provides
     fun provideCharacterDao(database: AppDatabase): CharacterDao = database.characterDao()

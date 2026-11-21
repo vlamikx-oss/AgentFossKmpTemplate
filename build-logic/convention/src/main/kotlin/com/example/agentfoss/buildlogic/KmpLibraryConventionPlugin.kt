@@ -17,6 +17,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("org.jetbrains.kotlin.multiplatform")
         pluginManager.apply("com.android.kotlin.multiplatform.library")
+        pluginManager.apply("com.android.lint")
 
         extensions.configure<KotlinMultiplatformExtension> {
             jvm {
@@ -29,16 +30,22 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                 namespace = modulePackage
                 compileSdk = libs.version("android-compileSdk").toInt()
                 minSdk = libs.version("android-minSdk").toInt()
+                lint { configureLint() }
             }
             sourceSets.commonTest.dependencies {
                 implementation(kotlin("test"))
             }
         }
         configureJvmToolchain()
+        configureDetekt()
+        pluginManager.apply(DEPENDENCY_ANALYSIS)
 
-        ciCheck(JVM_TEST, COMPILE_ANDROID_MAIN)
+        ciCheck(JVM_TEST, COMPILE_ANDROID_MAIN, LINT_ANDROID_MAIN)
     }
 }
+
+/** Android Lint on the Android side of the module, common code included. */
+private const val LINT_ANDROID_MAIN = "lintAndroidMain"
 
 /** The task that runs the common tests, on the JVM. */
 internal const val JVM_TEST = "jvmTest"
@@ -46,6 +53,8 @@ internal const val JVM_TEST = "jvmTest"
 /** No Android host test compiles the Android side of a pure module, so `ciCheck` compiles it. */
 private const val COMPILE_ANDROID_MAIN = "compileAndroidMain"
 
-internal fun KotlinMultiplatformExtension.androidLibrary(configure: KotlinMultiplatformAndroidLibraryTarget.() -> Unit) {
+internal fun KotlinMultiplatformExtension.androidLibrary(
+    configure: KotlinMultiplatformAndroidLibraryTarget.() -> Unit,
+) {
     (this as ExtensionAware).extensions.configure("android", configure)
 }

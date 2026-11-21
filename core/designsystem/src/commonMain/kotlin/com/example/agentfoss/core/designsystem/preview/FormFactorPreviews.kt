@@ -1,6 +1,7 @@
 package com.example.agentfoss.core.designsystem.preview
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_NIGHT_YES
 import androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_TYPE_NORMAL
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,6 +42,7 @@ private const val LARGEST_FONT_SCALE = 2f
     heightDp = PHONE_HEIGHT_DP,
     fontScale = LARGEST_FONT_SCALE,
 )
+@Suppress("PreviewAnnotationNaming") // Named in the blueprint and every screen's previews.
 annotation class FormFactorPreviews
 
 /** A window size of [FormFactorPreviews]. */
@@ -74,6 +76,7 @@ val FormFactorMatrix: List<FormFactorVariant> =
  * the wallpaper's, so every capture looks the same on every machine.
  */
 @Composable
+@NonRestartableComposable
 fun AgentFossPreview(content: @Composable () -> Unit) {
     AgentFossTheme(dynamicColor = false, content = content)
 }

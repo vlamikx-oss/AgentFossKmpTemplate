@@ -9,10 +9,12 @@ pluginManagement {
             }
         }
         mavenCentral()
-        // Only the toolchain resolver comes from the plugin portal. Everything else is on Maven Central or Google.
+        // Only the toolchain resolver and module-graph-assert come from the plugin portal. Everything else is on Maven
+        // Central or Google.
         gradlePluginPortal {
             content {
                 includeGroupByRegex("org\\.gradle\\.toolchains.*")
+                includeGroup("com.jraska.module.graph.assertion")
             }
         }
     }

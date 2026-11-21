@@ -60,18 +60,17 @@ internal class FakeCharacterRepository(
 
     // `RemoteMediator` is experimental in Paging 3 (ADR-0014).
     @OptIn(ExperimentalPagingApi::class)
-    override fun characters(): Flow<PagingData<Character>> =
-        Pager(
-            // One page at a time, and the next one only once the user is at the last character.
-            config = PagingConfig(
-                pageSize = PAGE_SIZE,
-                prefetchDistance = 1,
-                initialLoadSize = PAGE_SIZE,
-                enablePlaceholders = false,
-            ),
-            remoteMediator = offline?.let(::OfflineMediator),
-            pagingSourceFactory = { PagesSource() },
-        ).flow
+    override fun characters(): Flow<PagingData<Character>> = Pager(
+        // One page at a time, and the next one only once the user is at the last character.
+        config = PagingConfig(
+            pageSize = PAGE_SIZE,
+            prefetchDistance = 1,
+            initialLoadSize = PAGE_SIZE,
+            enablePlaceholders = false,
+        ),
+        remoteMediator = offline?.let(::OfflineMediator),
+        pagingSourceFactory = { PagesSource() },
+    ).flow
 
     private inner class PagesSource : PagingSource<Int, Character>() {
 

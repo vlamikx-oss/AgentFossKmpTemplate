@@ -15,6 +15,11 @@ dependencies {
     implementation(libs.gradlePlugin.metro)
     implementation(libs.gradlePlugin.roborazzi)
     implementation(libs.gradlePlugin.room3)
+    implementation(libs.gradlePlugin.dependencyAnalysis)
+    implementation(libs.gradlePlugin.detekt)
+    implementation(libs.gradlePlugin.kover)
+    implementation(libs.gradlePlugin.moduleGraphAssert)
+    implementation(libs.gradlePlugin.spotless)
 
     // The custom checks' tests: plain unit tests, and TestKit builds of a throwaway project for the tasks.
     testImplementation(kotlin("test-junit"))
@@ -23,6 +28,10 @@ dependencies {
 
 tasks.test {
     useJUnit()
+    // The throwaway projects of the TestKit builds read the real catalog, as the root project does.
+    val catalog = layout.settingsDirectory.file("../gradle/libs.versions.toml").asFile
+    inputs.file(catalog).withPropertyName("versionCatalog").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("agentfoss.versionCatalog", catalog.absolutePath)
 }
 
 gradlePlugin {

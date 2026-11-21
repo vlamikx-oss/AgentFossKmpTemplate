@@ -20,6 +20,8 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
 
         configureJvmToolchain()
+        configureDetekt()
+        pluginManager.apply(DEPENDENCY_ANALYSIS)
         tasks.withType<KotlinJvmCompile>().configureEach { compilerOptions.restrictJdkApiTo(jvmTargetVersion) }
         tasks.withType<JavaCompile>().configureEach { restrictJdkApiTo(jvmTargetVersion) }
 

@@ -38,6 +38,7 @@ object AgentFossTheme {
 
 /** Whether the system theme is dark, or null when the app can't read it. */
 @Composable
+@ReadOnlyComposable
 internal expect fun systemDarkTheme(): Boolean?
 
 /**
@@ -49,4 +50,5 @@ internal expect fun SystemBarsFor(dark: Boolean)
 
 /** The platform's own colours for [dark], or null where there are none. */
 @Composable
+@ReadOnlyComposable
 internal expect fun dynamicColorScheme(dark: Boolean): ColorScheme?

@@ -75,13 +75,12 @@ internal class CharacterRepositoryImpl(
 
     // `RemoteMediator` is experimental in Paging 3 (ADR-0014).
     @OptIn(ExperimentalPagingApi::class)
-    override fun characters(): Flow<PagingData<Character>> =
-        Pager(
-            // The API's page size. The list asks for the next page while a page's worth is still ahead of the user.
-            config = PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false),
-            remoteMediator = CharacterRemoteMediator(remote, database),
-            pagingSourceFactory = { database.characterDao().pagingSource() },
-        ).flow.map { page -> page.map { it.toCharacter() } }
+    override fun characters(): Flow<PagingData<Character>> = Pager(
+        // The API's page size. The list asks for the next page while a page's worth is still ahead of the user.
+        config = PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false),
+        remoteMediator = CharacterRemoteMediator(remote, database),
+        pagingSourceFactory = { database.characterDao().pagingSource() },
+    ).flow.map { page -> page.map { it.toCharacter() } }
 }
 
 /** How many characters a page of the API holds. */

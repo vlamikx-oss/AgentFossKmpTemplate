@@ -1,0 +1,44 @@
+# detekt 2.0 (ADR-0017). Only what differs from detekt's defaults, which the build keeps underneath
+# (`buildUponDefaultConfig`). `./gradlew ciCheck` runs it with type resolution in every module.
+
+coroutines:
+  # Catching around a suspending call swallows the cancellation (BLUEPRINT §5.1). Off in detekt's defaults.
+  SuspendFunSwallowedCancellation:
+    active: true
+  # Dispatchers come from `DispatcherProvider`, so a test can swap them. On in detekt's defaults; listed here because
+  # the blueprint names it.
+  InjectDispatcher:
+    active: true
+
+naming:
+  FunctionNaming:
+    # Composables are named like types.
+    ignoreAnnotated: ['Composable']
+  # A file is named after its topic (`ViewModelTesting.kt`), not always after its one class. ktlint agrees.
+  MatchingDeclarationName:
+    active: false
+
+style:
+  # ktlint owns the layout, line length included (`spotlessCheck`).
+  MaxLineLength:
+    active: false
+  # An early return, `?: return null` included, is clearer than nesting the rest.
+  ReturnCount:
+    active: false
+
+Compose:
+  # compose-rules. A new CompositionLocal is an implicit dependency, so each one is listed here on purpose.
+  CompositionLocalAllowlist:
+    allowedCompositionLocals:
+      # The design system's spacing tokens, next to MaterialTheme's own.
+      - LocalSpacing
+      # The keyboard shortcuts the shown screens add (core:ui).
+      - LocalScreenShortcutActions
+
+complexity:
+  TooManyFunctions:
+    # A serialization `Decoder` overrides what its interface asks for.
+    ignoreOverridden: true
+  LongParameterList:
+    # A fake with a default for each part is configured by name, one part at a time.
+    ignoreDefaultParameters: true

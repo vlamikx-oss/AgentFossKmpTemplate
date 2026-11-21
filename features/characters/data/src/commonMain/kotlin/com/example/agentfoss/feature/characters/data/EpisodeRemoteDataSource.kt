@@ -27,9 +27,7 @@ internal interface EpisodeRemoteDataSource {
 @ContributesBinding(AppScope::class)
 @LiveSource
 @Inject
-internal class RestEpisodeRemoteDataSource(
-    private val httpClient: HttpClient,
-) : EpisodeRemoteDataSource {
+internal class RestEpisodeRemoteDataSource(private val httpClient: HttpClient) : EpisodeRemoteDataSource {
 
     override suspend fun episodes(ids: List<String>): Result<List<Episode>> {
         // The API rejects an empty list instead of answering with no episodes.

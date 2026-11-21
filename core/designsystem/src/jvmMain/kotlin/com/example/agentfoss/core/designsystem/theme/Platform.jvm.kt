@@ -3,6 +3,7 @@ package com.example.agentfoss.core.designsystem.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import org.jetbrains.skiko.SystemTheme
 import org.jetbrains.skiko.currentSystemTheme
 
@@ -12,6 +13,7 @@ import org.jetbrains.skiko.currentSystemTheme
  * again when the window gets focus.
  */
 @Composable
+@ReadOnlyComposable
 internal actual fun systemDarkTheme(): Boolean? = if (isSystemInDarkTheme()) true else currentSystemTheme.isDarkOrNull()
 
 internal fun SystemTheme.isDarkOrNull(): Boolean? = when (this) {
@@ -26,4 +28,5 @@ internal actual fun SystemBarsFor(dark: Boolean) = Unit
 
 /** Desktop has no wallpaper colours to follow, so it always uses the seed scheme. */
 @Composable
+@ReadOnlyComposable
 internal actual fun dynamicColorScheme(dark: Boolean): ColorScheme? = null

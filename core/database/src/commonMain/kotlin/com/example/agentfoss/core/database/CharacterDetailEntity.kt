@@ -23,12 +23,7 @@ data class CharacterDetailEntity(
 
 /** An episode as the characters Feature last loaded it. */
 @Entity(tableName = "episodes")
-data class EpisodeEntity(
-    @PrimaryKey val id: String,
-    val name: String,
-    val code: String,
-    val airDate: String,
-)
+data class EpisodeEntity(@PrimaryKey val id: String, val name: String, val code: String, val airDate: String)
 
 /** The cached character details. */
 @Dao

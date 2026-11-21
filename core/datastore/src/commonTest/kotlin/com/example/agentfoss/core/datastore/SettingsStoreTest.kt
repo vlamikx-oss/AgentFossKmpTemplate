@@ -20,7 +20,8 @@ class SettingsStoreTest {
 
     @Test
     fun aFileThatCannotBeReadReadsAsTheDefaultAndTheValueStillFollowsTheFileOnceItCanBe() = runTest {
-        val store = SettingsStore(FileReadableOnTheSecondTry(mutablePreferencesOf(stringPreferencesKey("greeting") to "ahoy")))
+        val store =
+            SettingsStore(FileReadableOnTheSecondTry(mutablePreferencesOf(stringPreferencesKey("greeting") to "ahoy")))
 
         val values = store.value(greeting).take(2).toList()
 
@@ -29,7 +30,7 @@ class SettingsStoreTest {
 }
 
 /** A settings file whose first read fails, as a disk can for a moment, and which reads [contents] after that. */
-private class FileReadableOnTheSecondTry(private val contents: Preferences) : DataStore<Preferences> {
+private class FileReadableOnTheSecondTry(contents: Preferences) : DataStore<Preferences> {
     private var reads = 0
 
     override val data: Flow<Preferences> = flow {

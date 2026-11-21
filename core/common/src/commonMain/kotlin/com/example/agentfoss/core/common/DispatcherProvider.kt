@@ -19,6 +19,7 @@ interface DispatcherProvider {
 }
 
 /** The real dispatchers. */
+@Suppress("InjectDispatcher") // The one place that names them: everything else gets them through DispatcherProvider.
 object DefaultDispatcherProvider : DispatcherProvider {
     override val main: CoroutineDispatcher get() = Dispatchers.Main
     override val default: CoroutineDispatcher get() = Dispatchers.Default

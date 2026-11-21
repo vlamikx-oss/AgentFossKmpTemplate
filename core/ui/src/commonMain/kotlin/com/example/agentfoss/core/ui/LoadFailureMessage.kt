@@ -25,12 +25,7 @@ import org.jetbrains.compose.resources.stringResource
  * under it says why, from [failure].
  */
 @Composable
-fun LoadFailureMessage(
-    title: String,
-    failure: LoadFailure,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun LoadFailureMessage(title: String, failure: LoadFailure, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

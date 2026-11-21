@@ -59,7 +59,10 @@ class ContractViewModelTest {
         viewModel.sideEffects.test {
             val delivered = cancelAndConsumeRemainingEvents().map { (it as Event.Item).value }
 
-            assertTrue(delivered.size in 1 until FLOOD_SIZE, "Expected only a part of the flood, got ${delivered.size}.")
+            assertTrue(
+                delivered.size in 1 until FLOOD_SIZE,
+                "Expected only a part of the flood, got ${delivered.size}.",
+            )
             assertEquals(sent.take(delivered.size), delivered)
             assertEquals(FLOOD_SIZE - delivered.size, loggedErrors.size)
         }

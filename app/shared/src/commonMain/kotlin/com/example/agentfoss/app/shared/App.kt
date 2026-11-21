@@ -54,6 +54,7 @@ import org.jetbrains.compose.resources.stringResource
  * Desktop has no deep links (ADR-0048).
  */
 @Composable
+@Suppress("ModifierMissing") // The root of the app: it fills the window or activity it is given.
 fun App(graph: AppGraphBase, openedLink: NavKey? = null, newLinks: Flow<NavKey> = emptyFlow()) {
     setSingletonImageLoaderFactory(graph.imageLoaderFactory::newImageLoader)
 
@@ -65,7 +66,9 @@ fun App(graph: AppGraphBase, openedLink: NavKey? = null, newLinks: Flow<NavKey> 
     AgentFossTheme(themeMode = theme.toThemeMode()) {
         CompositionLocalProvider(LocalMetroViewModelFactory provides graph.metroViewModelFactory) {
             val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
+
             // The opened link only counts for a new back stack: a restored one already holds it.
+            @Suppress("SpreadOperator") // The API takes varargs; the copy is a few keys, once.
             val backStack = rememberNavBackStack(configuration, *deepLinkBackStack(openedLink).toTypedArray())
             val navigator = remember(backStack) { Navigator(backStack) }
             LaunchedEffect(navigator, newLinks) {

@@ -14,7 +14,6 @@ data class NamedShortcut(val name: String, val shortcut: KeyboardShortcut)
  * shortcuts of the screens ([AppShortcuts.ScreenShortcuts]). Android's Keyboard Shortcut Helper lists them, and so can
  * the desktop menu bar.
  */
-suspend fun namedKeyboardShortcuts(): List<NamedShortcut> =
-    TopLevelDestinations.mapNotNull { destination ->
-        destination.shortcut?.let { NamedShortcut(getString(destination.label), it) }
-    } + AppShortcuts.ScreenShortcuts.map { (shortcut, name) -> NamedShortcut(getString(name), shortcut) }
+suspend fun namedKeyboardShortcuts(): List<NamedShortcut> = TopLevelDestinations.mapNotNull { destination ->
+    destination.shortcut?.let { NamedShortcut(getString(destination.label), it) }
+} + AppShortcuts.ScreenShortcuts.map { (shortcut, name) -> NamedShortcut(getString(name), shortcut) }

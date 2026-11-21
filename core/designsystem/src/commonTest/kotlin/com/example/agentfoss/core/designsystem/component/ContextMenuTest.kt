@@ -68,7 +68,10 @@ class ContextMenuTest {
 
         val row = onNodeWithText("Row").fetchSemanticsNode().boundsInWindow
         val firstItem = onNodeWithText("Copy").fetchSemanticsNode().boundsInWindow
-        assertTrue(firstItem.top >= row.bottom, "The menu starts at ${firstItem.top}, above the row's end ${row.bottom}")
+        assertTrue(
+            firstItem.top >= row.bottom,
+            "The menu starts at ${firstItem.top}, above the row's end ${row.bottom}",
+        )
     }
 
     @Test

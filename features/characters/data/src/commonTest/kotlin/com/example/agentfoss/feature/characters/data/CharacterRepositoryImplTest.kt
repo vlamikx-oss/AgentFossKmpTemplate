@@ -88,7 +88,10 @@ class CharacterRepositoryImplTest {
 
         // The queue answers page 2 only after the failure, so the third character arrives only through a retry.
         val characters = repository.characters().asSnapshot(
-            onError = { failedOnce = true; ErrorRecovery.RETRY },
+            onError = {
+                failedOnce = true
+                ErrorRecovery.RETRY
+            },
         ) { appendScrollWhile { true } }
 
         assertEquals(listOf(rick, morty, summer), characters)

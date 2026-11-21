@@ -15,7 +15,10 @@ internal data class JvmLocale(val language: String, val country: String)
 internal fun jvmLocaleOf(name: String): JvmLocale? {
     val base = name.substringBefore('.').substringBefore('@')
     if (base.isEmpty() || base == "C" || base == "POSIX") return null
-    return JvmLocale(language = base.substringBefore('_'), country = base.substringAfter('_', missingDelimiterValue = ""))
+    return JvmLocale(
+        language = base.substringBefore('_'),
+        country = base.substringAfter('_', missingDelimiterValue = ""),
+    )
 }
 
 /** The variables that set the language of messages, the first one set and not empty winning, as POSIX has it. */

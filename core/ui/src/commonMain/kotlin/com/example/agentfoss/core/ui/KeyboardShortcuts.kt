@@ -30,8 +30,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalFocusManager
 import com.example.agentfoss.core.resources.generated.resources.Res
 import com.example.agentfoss.core.resources.generated.resources.key_alt
 import com.example.agentfoss.core.resources.generated.resources.key_ctrl
@@ -67,7 +67,8 @@ fun shortcutLabel(shortcut: KeyboardShortcut): String = buildList {
 }.joinToString("+")
 
 /** The digit keys, which open the top-level destinations, in order. */
-internal val DigitKeys =listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
+internal val DigitKeys =
+    listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
 
 /**
  * What is printed on each key that [AppShortcuts] uses. A shortcut on a key missing here can't be labelled, which
@@ -131,6 +132,7 @@ fun KeyboardShortcutRoot(
 ) {
     val screenActions = remember { ScreenShortcutActions() }
     val focusRequester = remember { FocusRequester() }
+    @Suppress("UnnecessaryLaunchedEffect") // Takes the focus once; a SideEffect would take it on every recomposition.
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
     // The screens' shortcuts come first, so a screen can take over an app-wide one while it is shown.
     val actionFor = remember(screenActions, actions) {
@@ -172,8 +174,7 @@ private class ScreenShortcutActions {
 
     private val added = mutableStateListOf<Added>()
 
-    fun add(shortcut: KeyboardShortcut, action: State<() -> Unit>): Added =
-        Added(shortcut, action).also { added += it }
+    fun add(shortcut: KeyboardShortcut, action: State<() -> Unit>): Added = Added(shortcut, action).also { added += it }
 
     fun remove(addition: Added) {
         added.remove(addition)
@@ -184,9 +185,8 @@ private class ScreenShortcutActions {
 }
 
 /** Runs the action that [actionFor] gives for a pressed shortcut. A shortcut without one goes on to the parent. */
-private class KeyboardShortcutsElement(
-    private val actionFor: (KeyboardShortcut) -> (() -> Unit)?,
-) : ModifierNodeElement<KeyboardShortcutsNode>() {
+private class KeyboardShortcutsElement(private val actionFor: (KeyboardShortcut) -> (() -> Unit)?) :
+    ModifierNodeElement<KeyboardShortcutsNode>() {
     override fun create() = KeyboardShortcutsNode(actionFor)
 
     override fun update(node: KeyboardShortcutsNode) {
@@ -236,12 +236,11 @@ private val FocusDirections: Map<KeyboardShortcut, FocusDirection> = mapOf(
 )
 
 /** The shortcut that [event] presses, or null when it releases a key. */
-private fun KeyEvent.toShortcut(): KeyboardShortcut? =
-    if (type != KeyEventType.KeyDown || isMetaPressed) {
-        null
-    } else {
-        KeyboardShortcut(shortcutKey(), ctrl = isCtrlPressed, shift = isShiftPressed, alt = isAltPressed)
-    }
+private fun KeyEvent.toShortcut(): KeyboardShortcut? = if (type != KeyEventType.KeyDown || isMetaPressed) {
+    null
+} else {
+    KeyboardShortcut(shortcutKey(), ctrl = isCtrlPressed, shift = isShiftPressed, alt = isAltPressed)
+}
 
 /**
  * The key a shortcut means by this event: the key at the event's place on the keyboard where the keyboard layout

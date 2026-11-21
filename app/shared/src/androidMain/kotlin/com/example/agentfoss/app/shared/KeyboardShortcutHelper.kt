@@ -10,11 +10,10 @@ import com.example.agentfoss.core.ui.KeyboardShortcut
  * [shortcuts] as one group titled [title], for Android's Keyboard Shortcut Helper, which lists them when the user
  * presses Meta+/. An activity adds it in `onProvideKeyboardShortcuts`.
  */
-fun keyboardShortcutGroup(title: String, shortcuts: List<NamedShortcut>): KeyboardShortcutGroup =
-    KeyboardShortcutGroup(
-        title,
-        shortcuts.map { KeyboardShortcutInfo(it.name, it.shortcut.key.nativeKeyCode, it.shortcut.metaState) },
-    )
+fun keyboardShortcutGroup(title: String, shortcuts: List<NamedShortcut>): KeyboardShortcutGroup = KeyboardShortcutGroup(
+    title,
+    shortcuts.map { KeyboardShortcutInfo(it.name, it.shortcut.key.nativeKeyCode, it.shortcut.metaState) },
+)
 
 /** The modifiers of the shortcut, as Android's meta state flags. */
 private val KeyboardShortcut.metaState: Int

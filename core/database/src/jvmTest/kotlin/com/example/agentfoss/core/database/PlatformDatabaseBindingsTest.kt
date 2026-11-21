@@ -105,7 +105,6 @@ class PlatformDatabaseBindingsTest {
     )
 
     /** Opens the database the way the desktop app does. */
-    private fun TestScope.openDatabase(): AppDatabase =
-        PlatformDatabaseBindings.platformDatabaseBuilder(appDirs)
-            .buildAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+    private fun TestScope.openDatabase(): AppDatabase = PlatformDatabaseBindings.platformDatabaseBuilder(appDirs)
+        .buildAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
 }

@@ -28,6 +28,7 @@ class FeatureApiConventionPlugin : Plugin<Project> {
 class FeatureDomainConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(KmpLibraryConventionPlugin::class.java)
+        measureCoverage()
 
         extensions.configure<KotlinMultiplatformExtension> {
             sourceSets.commonMain.dependencies {
@@ -45,6 +46,7 @@ class FeatureDataConventionPlugin : Plugin<Project> {
         // A REST call reads its response into `@Serializable` DTOs.
         pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
         applyMetro()
+        measureCoverage()
 
         extensions.configure<KotlinMultiplatformExtension> {
             sourceSets.commonMain.dependencies {
@@ -75,6 +77,7 @@ class FeaturePresentationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(ScreenshotTestConventionPlugin::class.java)
         applyMetro()
+        measureCoverage()
 
         extensions.configure<KotlinMultiplatformExtension> {
             sourceSets.commonMain.dependencies {

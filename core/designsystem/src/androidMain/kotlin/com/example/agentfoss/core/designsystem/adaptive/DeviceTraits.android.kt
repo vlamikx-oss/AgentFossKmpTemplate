@@ -27,6 +27,7 @@ fun enableDeviceTraits() {
 actual fun rememberDeviceTraits(): DeviceTraits {
     if (!ComposeUiFlags.isMediaQueryIntegrationEnabled) return TouchscreenDeviceTraits
     val traits = mediaQuery { toDeviceTraits() }
+    @Suppress("UnnecessaryLaunchedEffect") // Keyed, so it logs once per change; a SideEffect would log every frame.
     LaunchedEffect(traits) {
         // Off unless turned on with `adb shell setprop log.tag.DeviceTraits DEBUG`. Spike S5 reads it.
         if (Log.isLoggable(LOG_TAG, Log.DEBUG)) Log.d(LOG_TAG, traits.toString())
@@ -41,7 +42,9 @@ private val TouchscreenDeviceTraits = DeviceTraits(PointerPrecision.Coarse, Keyb
 internal fun UiMediaScope.toDeviceTraits(): DeviceTraits = DeviceTraits(
     pointer = when (pointerPrecision) {
         UiMediaScope.PointerPrecision.Fine -> PointerPrecision.Fine
+
         UiMediaScope.PointerPrecision.None -> PointerPrecision.None
+
         // A blunt pointer, such as hand tracking in XR, is less precise than a finger, so it needs the same targets.
         else -> PointerPrecision.Coarse
     },

@@ -95,10 +95,7 @@ internal fun CharactersScreen(
 }
 
 @Composable
-private fun Centered(
-    contentPadding: PaddingValues,
-    content: @Composable () -> Unit,
-) {
+private fun Centered(contentPadding: PaddingValues, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize().padding(contentPadding),
         contentAlignment = Alignment.Center,
@@ -128,7 +125,10 @@ private fun CharacterList(
         }
         when (nextPage) {
             NextPageStatus.Loading -> item(key = NEXT_PAGE_KEY) {
-                Box(Modifier.fillMaxWidth().padding(AgentFossTheme.spacing.medium), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxWidth().padding(AgentFossTheme.spacing.medium),
+                    contentAlignment = Alignment.Center,
+                ) {
                     CircularProgressIndicator()
                 }
             }

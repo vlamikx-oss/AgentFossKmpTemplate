@@ -36,11 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 // `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SettingsScreen(
-    state: SettingsState,
-    onEvent: (SettingsEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Unit, modifier: Modifier = Modifier) {
     ScreenScaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text(stringResource(Res.string.settings_title)) }) },

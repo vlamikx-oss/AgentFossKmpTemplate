@@ -149,7 +149,7 @@ class CharacterDetailRepositoryTest {
     }
 
     @Test
-    fun doesNotShowACachedCharacterThatTheServerSaysIsGone()= runTest(dispatcher) {
+    fun doesNotShowACachedCharacterThatTheServerSaysIsGone() = runTest(dispatcher) {
         apolloClient.enqueueTestResponse(CharacterQuery(id = "2"), characterData(morty))
         repository().character("2").getOrThrow()
         apolloClient.enqueueTestResponse(CharacterQuery(id = "2"), CharacterQuery.Data(character = null))
@@ -253,7 +253,12 @@ class CharacterDetailRepositoryTest {
     @Test
     fun letsACancellationOfTheEpisodesPropagate() = runTest(dispatcher) {
         val answered = CompletableDeferred<Unit>()
-        val remote = RestEpisodeRemoteDataSource(httpClient { answered.await(); respondJson(EPISODES_1_AND_2) })
+        val remote = RestEpisodeRemoteDataSource(
+            httpClient {
+                answered.await()
+                respondJson(EPISODES_1_AND_2)
+            },
+        )
         var result: Result<List<Episode>>? = null
         // Started at once, so the request is in flight, waiting for an answer that never comes, when it's cancelled.
         val call = launch(start = CoroutineStart.UNDISPATCHED) { result = remote.episodes(listOf("1", "2")) }

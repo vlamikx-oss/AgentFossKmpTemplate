@@ -29,6 +29,7 @@ import java.io.File
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Suppress("AbstractClassCanBeInterface") // JUnit and Robolectric read these annotations from superclasses only.
 abstract class ScreenshotTest
 
 /**

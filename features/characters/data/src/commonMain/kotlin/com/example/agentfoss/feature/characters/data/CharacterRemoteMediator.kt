@@ -33,7 +33,9 @@ internal class CharacterRemoteMediator(
     override suspend fun load(loadType: LoadType, state: PagingState<Int, CharacterEntity>): MediatorResult {
         val page = when (loadType) {
             LoadType.REFRESH -> FIRST_PAGE
+
             LoadType.PREPEND -> return MediatorResult.Success(endOfPaginationReached = true)
+
             LoadType.APPEND -> {
                 val key = cacheAccess { remoteKeys.remoteKey(REMOTE_KEY_LABEL) }
                     .getOrElse { return failed(page = null, it) }

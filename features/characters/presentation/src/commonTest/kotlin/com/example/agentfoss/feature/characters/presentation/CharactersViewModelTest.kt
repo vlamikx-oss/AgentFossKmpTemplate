@@ -135,7 +135,6 @@ class CharactersViewModelTest {
     fun showsThatThereAreNoCharacters() = runViewModelTest {
         val viewModel = CharactersViewModel(FakeCharacterRepository(listOf(emptyList())))
         showPaged(viewModel.characters) {
-
             runUntilIdle()
 
             assertEquals(CharacterListStatus.Empty, status())

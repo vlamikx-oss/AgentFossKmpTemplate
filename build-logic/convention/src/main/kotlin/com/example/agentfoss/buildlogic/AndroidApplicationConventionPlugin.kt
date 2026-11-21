@@ -48,10 +48,13 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 sourceCompatibility = JavaVersion.toVersion(jvmTargetVersion)
                 targetCompatibility = JavaVersion.toVersion(jvmTargetVersion)
             }
+            lint { configureLint() }
         }
         configureJvmToolchain()
+        configureDetekt()
+        pluginManager.apply(DEPENDENCY_ANALYSIS)
 
-        ciCheck("compileDebugKotlin")
+        ciCheck("compileDebugKotlin", "lintDebug", registerCheckMinSdkFloor())
     }
 }
 
