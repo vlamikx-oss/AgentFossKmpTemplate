@@ -2,7 +2,7 @@
 
 package com.example.agentfoss.core.designsystem.component
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
@@ -13,41 +13,152 @@ import androidx.compose.foundation.style.hovered
 import androidx.compose.foundation.style.pressed
 import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.foundation.style.styleable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import com.example.agentfoss.core.designsystem.theme.StateLayer
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * A clickable area, such as a list row, that shows Material's state layers: a tint while hovered by a mouse, focused
  * by a keyboard or pressed, plus the ripple of a touch. Put the row's content in [content] with a transparent
  * background, so the tint shows through.
+ *
+ * When [contextMenu] has items, they open in a menu on a right click, a long press, Shift+F10 or the Menu key, and a
+ * screen reader offers each of them as an action of the area.
  */
 @Composable
 fun ClickableSurface(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val styleState = rememberUpdatedStyleState(interactionSource) { it.isEnabled = enabled }
     val style = stateLayerStyle(MaterialTheme.colorScheme.onSurface)
+    // Where the menu opens, from the top start corner of the area. Null while it is closed.
+    var menuPosition by remember { mutableStateOf<Offset?>(null) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val hasMenu = enabled && contextMenu.isNotEmpty()
     Box(
         modifier = modifier
-            .clickable(
+            .onSizeChanged { size = it }
+            .then(
+                if (hasMenu) {
+                    Modifier
+                        .openMenuOnSecondaryClick { menuPosition = it }
+                        .openMenuOnMenuKey { menuPosition = Offset.Zero }
+                        .semantics {
+                            customActions = contextMenu.map { item ->
+                                CustomAccessibilityAction(item.label) { item.onClick(); true }
+                            }
+                        }
+                } else {
+                    Modifier
+                },
+            )
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(),
                 enabled = enabled,
+                onLongClick = if (hasMenu) ({ menuPosition = Offset.Zero }) else null,
                 onClick = onClick,
             )
             .styleable(styleState, style),
     ) {
         content()
+        if (hasMenu) {
+            ContextMenu(
+                items = contextMenu,
+                position = menuPosition,
+                areaSize = size,
+                onDismiss = { menuPosition = null },
+            )
+        }
     }
+}
+
+/** One choice in the menu of a [ClickableSurface]: [label] says what [onClick] does. */
+@Immutable
+data class ContextMenuItem(val label: String, val onClick: () -> Unit)
+
+@Composable
+private fun ContextMenu(
+    items: ImmutableList<ContextMenuItem>,
+    position: Offset?,
+    areaSize: IntSize,
+    onDismiss: () -> Unit,
+) {
+    // A menu is placed below its anchor, at the anchor's start, so the offset counts from the bottom start corner.
+    val offset = with(LocalDensity.current) {
+        val from = position ?: Offset.Zero
+        val x = if (LocalLayoutDirection.current == LayoutDirection.Ltr) from.x else areaSize.width - from.x
+        DpOffset(x.toDp(), (from.y - areaSize.height).toDp())
+    }
+    DropdownMenu(expanded = position != null, onDismissRequest = onDismiss, offset = offset) {
+        items.forEach { item ->
+            DropdownMenuItem(
+                text = { Text(item.label) },
+                onClick = {
+                    onDismiss()
+                    item.onClick()
+                },
+            )
+        }
+    }
+}
+
+/** Calls [open] with where a right click, or a two-finger click on a trackpad, pressed the element. */
+private fun Modifier.openMenuOnSecondaryClick(open: (Offset) -> Unit): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Main)
+            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                event.changes.forEach { it.consume() }
+                open(event.changes.first().position)
+            }
+        }
+    }
+}
+
+/** Calls [open] when the element has the focus and the user presses the Menu key or Shift+F10. */
+private fun Modifier.openMenuOnMenuKey(open: () -> Unit): Modifier = onKeyEvent { event ->
+    val isMenuKey = event.key == Key.Menu || (event.key == Key.F10 && event.isShiftPressed)
+    if (isMenuKey && event.type == KeyEventType.KeyDown) open()
+    isMenuKey
 }
 
 /** The [StateLayer] tints of [content] colour, as a style. */

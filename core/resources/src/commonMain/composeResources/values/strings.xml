@@ -6,4 +6,8 @@
     <string name="load_failure_unknown">Something went wrong. Try again.</string>
     <string name="load_failure_retry">Try again</string>
     <string name="navigate_back">Back</string>
+    <!-- Load the current screen's content again, as a keyboard shortcut does. -->
+    <string name="refresh">Refresh</string>
+    <!-- A control's name with its keyboard shortcut, in a tooltip, such as "Back (Alt+←)". -->
+    <string name="with_shortcut">%1$s (%2$s)</string>
 </resources>

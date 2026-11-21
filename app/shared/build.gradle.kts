@@ -12,6 +12,10 @@ kotlin {
             implementation(project(":core:designsystem"))
             implementation(project(":core:navigation"))
             implementation(project(":core:network"))
+            // The names of the shortcuts that the screens add, such as "Back".
+            implementation(project(":core:resources"))
+            // The app-wide keyboard shortcuts.
+            implementation(project(":core:ui"))
             implementation(project(":features:characters:api"))
             implementation(project(":features:characters:data"))
             implementation(project(":features:characters:presentation"))
@@ -24,6 +28,9 @@ kotlin {
             implementation(libs.lifecycle.viewmodel.navigation3)
             implementation(libs.metrox.viewmodel.compose)
             implementation(libs.navigation3.ui)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
         }
         jvmMain.dependencies {
             // `api`, because the desktop entry point passes `AppDirs` and `BuildInfo` in.

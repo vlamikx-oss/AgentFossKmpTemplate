@@ -1,0 +1,83 @@
+package com.example.agentfoss.core.designsystem.component
+
+import androidx.compose.material3.Text
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.test.withKeyDown
+import com.example.agentfoss.core.designsystem.theme.AgentFossTheme
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The menu of a [ClickableSurface], opened by a mouse, a keyboard or a screen reader. */
+@OptIn(ExperimentalTestApi::class)
+class ContextMenuTest {
+
+    @Test
+    fun aRightClickOpensTheMenu() = runComposeUiTest {
+        val picked = mutableListOf<String>()
+        setContent { RowWithMenu(onPick = { picked += it }) }
+
+        onNodeWithText("Row").performMouseInput { rightClick() }
+        onNodeWithText("Copy").performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(listOf("Copy"), picked)
+    }
+
+    @Test
+    fun theKeyboardOpensTheMenuAndPicksAnItem() = runComposeUiTest {
+        val picked = mutableListOf<String>()
+        setContent { RowWithMenu(onPick = { picked += it }) }
+
+        onRoot().performKeyInput { pressKey(Key.Tab) }
+        onNodeWithText("Row").assertIsFocused()
+        onRoot().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.F10) } }
+        waitUntilExactlyOneExists(hasText("Copy"))
+        // The menu takes the focus, so the arrow keys move through its items.
+        onNodeWithText("Copy").performKeyInput {
+            pressKey(Key.DirectionDown)
+            pressKey(Key.DirectionDown)
+            pressKey(Key.Enter)
+        }
+
+        assertEquals(listOf("Share"), picked)
+    }
+
+    @Test
+    fun aScreenReaderGetsEachItemAsAnAction() = runComposeUiTest {
+        val picked = mutableListOf<String>()
+        setContent { RowWithMenu(onPick = { picked += it }) }
+
+        val actions = onNodeWithText("Row").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        actions.single { it.label == "Share" }.action()
+
+        assertEquals(listOf("Share"), picked)
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun RowWithMenu(onPick: (String) -> Unit) {
+    AgentFossTheme(dynamicColor = false) {
+        ClickableSurface(
+            onClick = {},
+            contextMenu = persistentListOf(
+                ContextMenuItem("Copy") { onPick("Copy") },
+                ContextMenuItem("Share") { onPick("Share") },
+            ),
+        ) {
+            Text("Row")
+        }
+    }
+}

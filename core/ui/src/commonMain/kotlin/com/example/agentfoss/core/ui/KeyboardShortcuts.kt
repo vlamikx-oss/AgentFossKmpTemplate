@@ -1,0 +1,218 @@
+package com.example.agentfoss.core.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.KeyInputModifierNode
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.InspectorInfo
+import com.example.agentfoss.core.resources.generated.resources.Res
+import com.example.agentfoss.core.resources.generated.resources.with_shortcut
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * A key with the modifiers held with it, such as Ctrl+R. Only the modifiers named here may be held: Ctrl+Shift+R is
+ * not Ctrl+R.
+ */
+@Immutable
+data class KeyboardShortcut(
+    val key: Key,
+    val ctrl: Boolean = false,
+    val shift: Boolean = false,
+    val alt: Boolean = false,
+) {
+    /** How the shortcut is written for the user, such as "Ctrl+R", in a tooltip or a menu. */
+    val label: String
+        get() = buildList {
+            if (ctrl) add("Ctrl")
+            if (alt) add("Alt")
+            if (shift) add("Shift")
+            add(KeyLabels.getValue(key))
+        }.joinToString("+")
+}
+
+/** How the keys that [AppShortcuts] use are written. A shortcut with a key missing here has no label. */
+private val KeyLabels: Map<Key, String> = mapOf(
+    Key.One to "1", Key.Two to "2", Key.Three to "3", Key.Four to "4", Key.Five to "5",
+    Key.Six to "6", Key.Seven to "7", Key.Eight to "8", Key.Nine to "9",
+    Key.R to "R",
+    Key.DirectionLeft to "←",
+)
+
+/**
+ * Every keyboard shortcut of the app, defined once here. The key handling, the tooltips that name a shortcut and the
+ * desktop menu bar all take them from here, so they can't disagree (ADR-0050).
+ *
+ * Ctrl is the main modifier, as on Android and Linux. Escape is left to close a menu or dialog, so back is Alt+Left,
+ * as in a browser.
+ */
+object AppShortcuts {
+
+    /** Leave the current screen, such as closing a character's detail. */
+    val Back = KeyboardShortcut(Key.DirectionLeft, alt = true)
+
+    /** Load the current screen's content again. */
+    val Refresh = KeyboardShortcut(Key.R, ctrl = true)
+
+    /** Ctrl+1 to Ctrl+9 open the top-level destinations, in the order the navigation bar or rail shows them. */
+    fun destination(index: Int): KeyboardShortcut? =
+        DestinationKeys.getOrNull(index)?.let { KeyboardShortcut(it, ctrl = true) }
+
+    private val DestinationKeys = listOf(
+        Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine,
+    )
+}
+
+/** A control's [label] followed by its [shortcut], such as "Back (Alt+←)", for a tooltip. */
+@Composable
+fun withShortcut(label: String, shortcut: KeyboardShortcut): String =
+    stringResource(Res.string.with_shortcut, label, shortcut.label)
+
+/**
+ * The outermost element of the app, which runs the app-wide shortcuts in [actions], and the shortcuts that the screens
+ * inside [content] add with [KeyboardShortcutAction].
+ *
+ * A key reaches only the elements around the focused one, so this element takes the focus whenever nothing inside it
+ * has it. The shortcuts then work as soon as the app opens, before the user has moved the focus anywhere, and Tab
+ * moves the focus into [content]. A focused element sees a key first, so a text field keeps its own keys. Holding a
+ * shortcut down runs its action once, not once per key repeat.
+ *
+ * The arrow keys move the focus to the nearest element in their direction, such as the next row of a list, unless the
+ * focused element uses them itself. Android does that by itself and desktop doesn't, so this does it for both.
+ */
+@Composable
+fun KeyboardShortcutRoot(
+    actions: Map<KeyboardShortcut, () -> Unit>,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val screenActions = remember { ScreenShortcutActions() }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+    Box(
+        modifier = modifier
+            .focusRequester(focusRequester)
+            // Takes the focus back when the focused element leaves the screen, such as a row scrolled far away.
+            .onFocusChanged { if (!it.hasFocus) focusRequester.requestFocus() }
+            .then(KeyboardShortcutsElement { shortcut -> screenActions.actionFor(shortcut) ?: actions[shortcut] })
+            .focusTarget(),
+    ) {
+        CompositionLocalProvider(LocalScreenShortcutActions provides screenActions, content = content)
+    }
+}
+
+/**
+ * Runs [action] when the user presses [shortcut], for as long as the calling screen is shown inside a
+ * [KeyboardShortcutRoot], wherever the focus is. When two screens shown at once add the same shortcut, the one added
+ * last gets it, and the other gets it back when that one leaves.
+ */
+@Composable
+fun KeyboardShortcutAction(shortcut: KeyboardShortcut, action: () -> Unit) {
+    val screenActions = LocalScreenShortcutActions.current ?: return
+    val currentAction = rememberUpdatedState(action)
+    DisposableEffect(screenActions, shortcut) {
+        val added = screenActions.add(shortcut, currentAction)
+        onDispose { screenActions.remove(added) }
+    }
+}
+
+private val LocalScreenShortcutActions = staticCompositionLocalOf<ScreenShortcutActions?> { null }
+
+/** The shortcuts the shown screens added, oldest first. */
+private class ScreenShortcutActions {
+    private class Added(val shortcut: KeyboardShortcut, val action: State<() -> Unit>)
+
+    private val added = mutableStateListOf<Added>()
+
+    fun add(shortcut: KeyboardShortcut, action: State<() -> Unit>): Any = Added(shortcut, action).also { added += it }
+
+    fun remove(token: Any) {
+        added.remove(token)
+    }
+
+    fun actionFor(shortcut: KeyboardShortcut): (() -> Unit)? =
+        added.lastOrNull { it.shortcut == shortcut }?.action?.value
+}
+
+/** Runs the action that [actionFor] gives for a pressed shortcut. A shortcut without one goes on to the parent. */
+private class KeyboardShortcutsElement(
+    private val actionFor: (KeyboardShortcut) -> (() -> Unit)?,
+) : ModifierNodeElement<KeyboardShortcutsNode>() {
+    override fun create() = KeyboardShortcutsNode(actionFor)
+
+    override fun update(node: KeyboardShortcutsNode) {
+        node.actionFor = actionFor
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "keyboardShortcuts"
+    }
+
+    override fun equals(other: Any?) = other is KeyboardShortcutsElement && other.actionFor === actionFor
+
+    override fun hashCode() = actionFor.hashCode()
+}
+
+private class KeyboardShortcutsNode(var actionFor: (KeyboardShortcut) -> (() -> Unit)?) :
+    Modifier.Node(),
+    KeyInputModifierNode,
+    CompositionLocalConsumerModifierNode {
+
+    /** The keys of shortcuts that are down. A press of one of them again is the key repeating. */
+    private val keysDown = mutableSetOf<Key>()
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.type == KeyEventType.KeyUp) {
+            return keysDown.remove(event.key)
+        }
+        val shortcut = event.toShortcut() ?: return false
+        FocusDirections[shortcut]?.let { direction -> return currentValueOf(LocalFocusManager).moveFocus(direction) }
+        val action = actionFor(shortcut) ?: return false
+        if (keysDown.add(event.key)) action()
+        return true
+    }
+
+    override fun onPreKeyEvent(event: KeyEvent): Boolean = false
+}
+
+/** The arrow keys, pressed alone, and where each moves the focus. */
+private val FocusDirections: Map<KeyboardShortcut, FocusDirection> = mapOf(
+    KeyboardShortcut(Key.DirectionUp) to FocusDirection.Up,
+    KeyboardShortcut(Key.DirectionDown) to FocusDirection.Down,
+    KeyboardShortcut(Key.DirectionLeft) to FocusDirection.Left,
+    KeyboardShortcut(Key.DirectionRight) to FocusDirection.Right,
+)
+
+/** The shortcut that [event] presses, or null when it releases a key. */
+private fun KeyEvent.toShortcut(): KeyboardShortcut? =
+    if (type != KeyEventType.KeyDown || isMetaPressed) {
+        null
+    } else {
+        KeyboardShortcut(key, ctrl = isCtrlPressed, shift = isShiftPressed, alt = isAltPressed)
+    }

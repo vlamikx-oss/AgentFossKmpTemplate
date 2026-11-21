@@ -17,11 +17,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -35,21 +37,31 @@ import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.core.designsystem.adaptive.PointerPrecision
 import com.example.agentfoss.core.designsystem.adaptive.rememberDeviceTraits
 import com.example.agentfoss.core.designsystem.component.ClickableSurface
+import com.example.agentfoss.core.designsystem.component.ContextMenuItem
 import com.example.agentfoss.core.designsystem.preview.AgentFossPreview
 import com.example.agentfoss.core.designsystem.preview.FormFactorPreviews
 import com.example.agentfoss.core.designsystem.theme.AgentFossTheme
+import com.example.agentfoss.core.ui.AppShortcuts
+import com.example.agentfoss.core.ui.KeyboardShortcutAction
 import com.example.agentfoss.core.ui.LoadFailureMessage
+import com.example.agentfoss.core.ui.plainTextClipEntry
 import com.example.agentfoss.feature.characters.domain.Character
 import com.example.agentfoss.feature.characters.presentation.generated.resources.Res
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_copy_name
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_open
 import com.example.agentfoss.feature.characters.presentation.generated.resources.characters_empty
 import com.example.agentfoss.feature.characters.presentation.generated.resources.characters_load_failed
 import com.example.agentfoss.feature.characters.presentation.generated.resources.characters_load_more_failed
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The characters list. It loads the next page by itself as the user scrolls near the end, and a retry repeats the
  * load that failed. [onCharacterClick] gets the id of the character the user picked.
+ *
+ * [AppShortcuts.Refresh] loads the list again. Each character has a menu, to open it or copy its name.
  */
 @Composable
 internal fun CharactersScreen(
@@ -57,6 +69,7 @@ internal fun CharactersScreen(
     onCharacterClick: (id: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    KeyboardShortcutAction(AppShortcuts.Refresh, characters::refresh)
     Scaffold(modifier = modifier) { contentPadding ->
         when (val status = CharacterListStatus.of(characters.loadState, characters.itemCount)) {
             CharacterListStatus.Loading -> Centered(contentPadding) {
@@ -139,7 +152,17 @@ private const val NEXT_PAGE_KEY = "next-page"
 
 @Composable
 private fun CharacterRow(character: Character, avatarSize: Dp, onClick: () -> Unit) {
-    ClickableSurface(onClick = onClick) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val open = stringResource(Res.string.character_open)
+    val copyName = stringResource(Res.string.character_copy_name)
+    val menu = remember(character.name, onClick, open, copyName) {
+        persistentListOf(
+            ContextMenuItem(open, onClick),
+            ContextMenuItem(copyName) { scope.launch { clipboard.setClipEntry(plainTextClipEntry(character.name)) } },
+        )
+    }
+    ClickableSurface(onClick = onClick, contextMenu = menu) {
         ListItem(
             // Transparent, so the row's hover, focus and press tint shows through.
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),

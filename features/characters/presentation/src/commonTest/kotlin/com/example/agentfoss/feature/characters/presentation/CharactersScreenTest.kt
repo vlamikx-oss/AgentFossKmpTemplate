@@ -2,16 +2,25 @@ package com.example.agentfoss.feature.characters.presentation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.test.withKeyDown
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.core.designsystem.theme.AgentFossTheme
+import com.example.agentfoss.core.ui.KeyboardShortcutRoot
 import com.example.agentfoss.feature.characters.domain.Character
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,6 +46,57 @@ class CharactersScreenTest {
     }
 
     @Test
+    fun theKeyboardAloneMovesThroughTheListAndOpensACharacter() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        setContent {
+            CharactersScreenOf(FakeCharacterRepository(listOf(Characters)), onCharacterClick = { opened += it })
+        }
+
+        waitUntilExactlyOneExists(hasText("Morty Smith"))
+        onRoot().performKeyInput { pressKey(Key.Tab) }
+        onNode(isFocused()).assert(hasAnyDescendant(hasText("Rick Sanchez")))
+        onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        onNode(isFocused()).assert(hasAnyDescendant(hasText("Morty Smith")))
+        onRoot().performKeyInput { pressKey(Key.Enter) }
+
+        assertEquals(listOf("2"), opened)
+    }
+
+    @Test
+    fun theKeyboardOpensACharacterFromItsMenu() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        setContent {
+            CharactersScreenOf(FakeCharacterRepository(listOf(Characters)), onCharacterClick = { opened += it })
+        }
+
+        waitUntilExactlyOneExists(hasText("Rick Sanchez"))
+        onRoot().performKeyInput {
+            pressKey(Key.Tab)
+            withKeyDown(Key.ShiftLeft) { pressKey(Key.F10) }
+        }
+        waitUntilExactlyOneExists(hasText("Copy name"))
+        onNodeWithText("Open").performKeyInput {
+            pressKey(Key.DirectionDown)
+            pressKey(Key.Enter)
+        }
+
+        assertEquals(listOf("1"), opened)
+    }
+
+    @Test
+    fun theRefreshShortcutLoadsAFailedListAgain() = runComposeUiTest {
+        val firstPageFailsOnce = mapOf(0 to listOf(AppError.Network()))
+        setContent {
+            CharactersScreenOf(FakeCharacterRepository(listOf(Characters), firstPageFailsOnce), onCharacterClick = {})
+        }
+
+        waitUntilExactlyOneExists(hasText("The characters could not be loaded."))
+        onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
+
+        waitUntilExactlyOneExists(hasText("Rick Sanchez"))
+    }
+
+    @Test
     fun retryingAFailedFirstPageShowsTheCharacters() = runComposeUiTest {
         val firstPageFailsOnce = mapOf(0 to listOf(AppError.Network()))
         setContent {
@@ -54,8 +114,11 @@ class CharactersScreenTest {
 @Composable
 private fun CharactersScreenOf(repository: FakeCharacterRepository, onCharacterClick: (id: String) -> Unit) {
     AgentFossTheme(dynamicColor = false) {
-        val characters = remember { repository.characters() }
-        CharactersScreen(characters.collectAsLazyPagingItems(), onCharacterClick)
+        // The app's root, which runs the shortcuts the screen adds.
+        KeyboardShortcutRoot(actions = emptyMap()) {
+            val characters = remember { repository.characters() }
+            CharactersScreen(characters.collectAsLazyPagingItems(), onCharacterClick)
+        }
     }
 }
 

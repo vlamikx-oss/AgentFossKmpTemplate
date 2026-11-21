@@ -10,6 +10,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -23,11 +26,16 @@ import com.example.agentfoss.app.shared.generated.resources.destination_settings
 import com.example.agentfoss.app.shared.generated.resources.person
 import com.example.agentfoss.app.shared.generated.resources.settings
 import com.example.agentfoss.core.designsystem.component.AdaptiveNavigationScaffold
+import com.example.agentfoss.core.designsystem.component.Tooltip
 import com.example.agentfoss.core.designsystem.theme.AgentFossTheme
 import com.example.agentfoss.core.designsystem.theme.ThemeMode
 import com.example.agentfoss.core.navigation.Navigator
 import com.example.agentfoss.core.navigation.navSavedStateConfiguration
 import com.example.agentfoss.core.navigation.rememberListDetailSceneStrategy
+import com.example.agentfoss.core.ui.AppShortcuts
+import com.example.agentfoss.core.ui.KeyboardShortcut
+import com.example.agentfoss.core.ui.KeyboardShortcutRoot
+import com.example.agentfoss.core.ui.withShortcut
 import com.example.agentfoss.feature.characters.api.CharactersKey
 import com.example.agentfoss.feature.settings.api.SettingsKey
 import com.example.agentfoss.feature.settings.domain.ThemeSetting
@@ -69,37 +77,50 @@ fun App(graph: AppGraphBase, openedLink: NavKey? = null, newLinks: Flow<NavKey> 
                 }
             }
 
-            // A bar on a narrow window, a rail on a wide one. Picking a destination makes it the only screen.
-            AdaptiveNavigationScaffold(
-                navigationItems = {
-                    TopLevelDestinations.forEach { destination ->
-                        item(
-                            selected = backStack.firstOrNull() == destination.key,
-                            onClick = { navigator.replaceRoot(destination.key) },
-                            icon = { Icon(painterResource(destination.icon), contentDescription = null) },
-                            label = { Text(stringResource(destination.label)) },
+            // Ctrl+1, Ctrl+2 and so on open the destinations, as their items in the bar or rail do. The screens add
+            // their own shortcuts, such as back.
+            val destinationShortcuts = remember(navigator) {
+                TopLevelDestinations.mapIndexedNotNull { index, destination ->
+                    AppShortcuts.destination(index)?.let { it to { navigator.replaceRoot(destination.key) } }
+                }.toMap()
+            }
+            KeyboardShortcutRoot(destinationShortcuts) {
+                // A bar on a narrow window, a rail on a wide one. Picking a destination makes it the only screen.
+                AdaptiveNavigationScaffold(
+                    navigationItems = {
+                        TopLevelDestinations.forEachIndexed { index, destination ->
+                            item(
+                                selected = backStack.firstOrNull() == destination.key,
+                                onClick = { navigator.replaceRoot(destination.key) },
+                                icon = { DestinationIcon(destination, AppShortcuts.destination(index)) },
+                                label = { Text(stringResource(destination.label)) },
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                            )
+                        }
+                    },
+                ) {
+                    // The rail takes part of a wide window, so the panes count only the width left beside it.
+                    BoxWithConstraints {
+                        NavDisplay(
+                            backStack = backStack,
+                            onBack = navigator::back,
+                            // Shows a list entry and a detail entry side by side when there is room for both, and
+                            // one at a time when there isn't. The entries say which is which with their metadata.
+                            sceneStrategies = listOf(
+                                rememberListDetailSceneStrategy(
+                                    paneSeparator = PaneSeparator,
+                                    availableWidth = maxWidth,
+                                ),
+                            ),
+                            entryDecorators = listOf(
+                                rememberSaveableStateHolderNavEntryDecorator(),
+                                // Gives each entry its own ViewModels, and clears them when the entry leaves the back
+                                // stack.
+                                rememberViewModelStoreNavEntryDecorator(),
+                            ),
+                            entryProvider = entryProvider,
                         )
                     }
-                },
-            ) {
-                // The rail takes part of a wide window, so the panes count only the width left beside it.
-                BoxWithConstraints {
-                    NavDisplay(
-                        backStack = backStack,
-                        onBack = navigator::back,
-                        // Shows a list entry and a detail entry side by side when there is room for both, and one at
-                        // a time when there isn't. The entries say which is which with their metadata.
-                        sceneStrategies = listOf(
-                            rememberListDetailSceneStrategy(paneSeparator = PaneSeparator, availableWidth = maxWidth),
-                        ),
-                        entryDecorators = listOf(
-                            rememberSaveableStateHolderNavEntryDecorator(),
-                            // Gives each entry its own ViewModels, and clears them when the entry leaves the back
-                            // stack.
-                            rememberViewModelStoreNavEntryDecorator(),
-                        ),
-                        entryProvider = entryProvider,
-                    )
                 }
             }
         }
@@ -107,10 +128,24 @@ fun App(graph: AppGraphBase, openedLink: NavKey? = null, newLinks: Flow<NavKey> 
 }
 
 /** A screen the navigation bar or rail leads to. */
-private class TopLevelDestination(val key: NavKey, val label: StringResource, val icon: DrawableResource)
+internal class TopLevelDestination(val key: NavKey, val label: StringResource, val icon: DrawableResource)
+
+/**
+ * The icon of [destination] in the bar or rail. The label below it already names the destination, so the icon has no
+ * description, and its tooltip is there to show the [shortcut].
+ */
+@Composable
+private fun DestinationIcon(destination: TopLevelDestination, shortcut: KeyboardShortcut?) {
+    val icon = @Composable { Icon(painterResource(destination.icon), contentDescription = null) }
+    if (shortcut == null) {
+        icon()
+    } else {
+        Tooltip(withShortcut(stringResource(destination.label), shortcut), content = icon)
+    }
+}
 
 /** The destinations in the navigation bar or rail, in order. The first is the screen the app opens on. */
-private val TopLevelDestinations = listOf(
+internal val TopLevelDestinations = listOf(
     TopLevelDestination(CharactersKey, Res.string.destination_characters, Res.drawable.person),
     TopLevelDestination(SettingsKey, Res.string.destination_settings, Res.drawable.settings),
 )

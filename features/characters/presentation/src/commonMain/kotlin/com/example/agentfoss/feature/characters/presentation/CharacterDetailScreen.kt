@@ -14,7 +14,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.example.agentfoss.core.designsystem.component.LabeledValue
 import com.example.agentfoss.core.designsystem.component.LabeledValues
+import com.example.agentfoss.core.designsystem.component.ScreenScaffold
 import com.example.agentfoss.core.designsystem.component.WrappingRow
 import com.example.agentfoss.core.designsystem.preview.AgentFossPreview
 import com.example.agentfoss.core.designsystem.preview.FormFactorPreviews
@@ -69,7 +69,7 @@ internal fun CharacterDetailScreen(
     modifier: Modifier = Modifier,
 ) {
     val character = (state.character as? CharacterStatus.Loaded)?.character
-    Scaffold(
+    ScreenScaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
