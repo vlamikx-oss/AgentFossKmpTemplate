@@ -1,5 +1,6 @@
 package com.example.agentfoss.buildlogic
 
+import com.autonomousapps.DependencyAnalysisExtension
 import com.jraska.module.graph.assertion.GraphRulesExtension
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -44,5 +45,9 @@ internal fun Project.configureModuleGraphRules() {
 internal fun Project.configureDependencyHealth() {
     check(this == rootProject) { "buildHealth is for the root project only." }
     pluginManager.apply(DEPENDENCY_ANALYSIS)
+    extensions.configure<DependencyAnalysisExtension> {
+        // Spike S9 failed: its advice for KMP modules is wrong, so none of it may fail the build.
+        issues { all { onAny { severity("warn") } } }
+    }
     ciCheck("buildHealth")
 }

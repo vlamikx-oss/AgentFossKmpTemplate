@@ -42,22 +42,15 @@ private class KotlinScan(private val source: String) {
 
     fun run() = code(untilBrace = false)
 
+    /** Where the line at [index] ends: its `\n`, or the end of the source. */
+    private fun endOfLine(): Int = source.indexOf('\n', index).let { if (it < 0) source.length else it }
+
     /** Code up to the end of the source, or up to the `}` that closes a string template when [untilBrace]. */
     private fun code(untilBrace: Boolean) {
         var depth = 0
         while (index < source.length) {
             when {
-                source.startsWith("//", index) -> blank(
-                    source.indexOf('\n', index).let {
-                        if (it <
-                            0
-                        ) {
-                            source.length
-                        } else {
-                            it
-                        }
-                    },
-                )
+                source.startsWith("//", index) -> blank(endOfLine())
 
                 source.startsWith("/*", index) -> blockComment()
 

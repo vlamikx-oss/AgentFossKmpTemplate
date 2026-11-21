@@ -37,14 +37,13 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             }
         }
         configureJvmToolchain()
-        configureDetekt()
-        pluginManager.apply(DEPENDENCY_ANALYSIS)
+        configureModuleChecks()
 
         ciCheck(JVM_TEST, COMPILE_ANDROID_MAIN, LINT_ANDROID_MAIN)
     }
 }
 
-/** Android Lint on the Android side of the module, common code included. */
+/** Android Lint on the Android side of the module: what `androidMain` and the common code it compiles call. */
 private const val LINT_ANDROID_MAIN = "lintAndroidMain"
 
 /** The task that runs the common tests, on the JVM. */

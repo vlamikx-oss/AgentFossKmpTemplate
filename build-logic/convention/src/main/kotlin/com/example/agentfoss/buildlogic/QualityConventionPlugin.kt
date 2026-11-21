@@ -10,7 +10,13 @@ import org.gradle.kotlin.dsl.register
  *
  * - `checkLocales` (`[AF-L10N-01]`): the locales Android advertises are the locales the app is translated into.
  * - `checkHardcodedStrings` (`[AF-L10N-02]`): no user-facing string is typed into a module's main code.
+ * - `spotlessCheck`: every Kotlin file and Gradle script is formatted by ktlint.
+ * - `koverVerifyCoverage`: the tests run 70% of the lines of every Feature's `domain`, `data` and ViewModels.
+ * - `assertModuleGraph`: no module depends on one the Layer rules forbid.
+ * - `buildHealth`: the dependency advice of every module, as a report.
  * - The tests of these checks, in `build-logic`.
+ *
+ * Each module's own checks (detekt, Android Lint, `checkMinSdkFloor`) come from its convention plugin.
  */
 class QualityConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {

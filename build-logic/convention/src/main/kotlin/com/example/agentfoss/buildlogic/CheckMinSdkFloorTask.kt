@@ -3,12 +3,14 @@ package com.example.agentfoss.buildlogic
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
+import org.gradle.api.artifacts.ArtifactCollection
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputFile
@@ -44,6 +46,8 @@ abstract class CheckMinSdkFloorTask : DefaultTask() {
 
     @TaskAction
     fun check() {
+        // An Android app always has AARs (Compose, AndroidX), so finding none means the check read nothing.
+        check(coordinatesByManifest.get().isNotEmpty()) { "checkMinSdkFloor found no library manifest to read." }
         val requirements = coordinatesByManifest.get().mapNotNull { (path, coordinates) ->
             val minSdk = minSdkOfManifest(java.io.File(path).readText()) ?: return@mapNotNull null
             DependencyMinSdk(coordinates, minSdk)
@@ -65,38 +69,44 @@ private const val MIN_SDK_ADR = "docs/adr/0004-derived-minsdk.md"
 private val ARTIFACT_TYPE = Attribute.of("artifactType", String::class.java)
 
 /**
- * Registers `checkMinSdkFloor` over the libraries the release app is built from. Every manifest merge waits for it, so
- * a too-low minSdk fails with `[AF-BUILD-01]` before the manifest merger's own, less useful error.
+ * Registers `checkMinSdkFloor` over the libraries the app is built from, in debug and release. Every manifest merge
+ * waits for it, so a too-low minSdk fails with `[AF-BUILD-01]` before the manifest merger's own, less useful error.
  */
 internal fun Project.registerCheckMinSdkFloor(): TaskProvider<CheckMinSdkFloorTask> {
-    // AGP creates the variants' configurations after the plugins have run, so it's looked up when the task needs it.
-    val libraryManifests = provider {
-        configurations.getByName("releaseRuntimeClasspath").incoming.artifactView {
-            attributes { attribute(ARTIFACT_TYPE, "android-manifest") }
-            // A plain JAR has no manifest, so it has nothing to give this view.
-            lenient(true)
-            componentFilter { it is ModuleComponentIdentifier }
-        }.artifacts
-    }
+    val classpaths = listOf("debugRuntimeClasspath", "releaseRuntimeClasspath").map(::libraryManifestsOf)
     val check = tasks.register<CheckMinSdkFloorTask>("checkMinSdkFloor") {
         group = "verification"
         description = "Checks that android-minSdk in the catalog meets the minSdk of every library of the app."
         catalogMinSdk.set(libs.version("android-minSdk").toInt())
-        manifests.from(libraryManifests.map { it.artifactFiles })
-        coordinatesByManifest.set(
-            libraryManifests.flatMap { artifacts ->
-                artifacts.resolvedArtifacts.map { results ->
-                    results.associate { result ->
-                        val id = result.id.componentIdentifier as ModuleComponentIdentifier
-                        result.file.absolutePath to "${id.group}:${id.module}:${id.version}"
+        for (libraryManifests in classpaths) {
+            manifests.from(libraryManifests.map { it.artifactFiles })
+            coordinatesByManifest.putAll(
+                libraryManifests.flatMap { artifacts ->
+                    artifacts.resolvedArtifacts.map { results ->
+                        results.associate { result ->
+                            val id = result.id.componentIdentifier as ModuleComponentIdentifier
+                            result.file.absolutePath to "${id.group}:${id.module}:${id.version}"
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
         report.set(layout.buildDirectory.file("reports/checkMinSdkFloor.txt"))
     }
-    tasks.matching { it.name.matches(MANIFEST_MERGE) }.configureEach { dependsOn(check) }
+    tasks.named { it.matches(MANIFEST_MERGE) }.configureEach { dependsOn(check) }
     return check
+}
+
+/**
+ * The manifests AGP extracts from the AARs on the [classpath], one per library. AGP creates the variants'
+ * configurations after the plugins have run, so the classpath is looked up when the task needs it.
+ */
+private fun Project.libraryManifestsOf(classpath: String): Provider<ArtifactCollection> = provider {
+    configurations.getByName(classpath).incoming.artifactView {
+        attributes { attribute(ARTIFACT_TYPE, "android-manifest") }
+        // Project modules take minSdk from the catalog.
+        componentFilter { it is ModuleComponentIdentifier }
+    }.artifacts
 }
 
 /** `processDebugMainManifest`, `processReleaseMainManifest` and so on: where AGP merges the libraries' manifests. */

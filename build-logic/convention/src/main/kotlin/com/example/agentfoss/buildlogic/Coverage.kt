@@ -15,6 +15,8 @@ internal fun Project.measureCoverage() {
             createVariant(COVERAGE_VARIANT) { add("jvm") }
         }
     }
+    // Writes to the root from here, which Isolated Projects would refuse; it is off (ADR-0036). A new Feature counts
+    // without any change at the root.
     rootProject.dependencies.add("kover", rootProject.dependencies.project(mapOf("path" to path)))
 }
 

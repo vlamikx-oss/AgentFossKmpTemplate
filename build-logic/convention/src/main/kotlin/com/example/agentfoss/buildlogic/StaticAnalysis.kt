@@ -7,17 +7,27 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
 
+/**
+ * The checks every module with code runs on itself: detekt, and the dependency advice that the root's `buildHealth`
+ * gathers. Android Lint is set up by the Android plugins, through [configureLint].
+ */
+internal fun Project.configureModuleChecks() {
+    configureDetekt()
+    pluginManager.apply(DEPENDENCY_ANALYSIS)
+}
+
 /** detekt with the project's rules (ADR-0017). */
-internal fun Project.configureDetekt() {
+private fun Project.configureDetekt() {
     pluginManager.apply("dev.detekt")
     extensions.configure<DetektExtension> {
         buildUponDefaultConfig.set(true)
         config.setFrom(isolated.rootProject.projectDirectory.file("config/detekt/detekt.yml"))
     }
     dependencies.add("detektPlugins", libs.library("detekt-compose-rules"))
+    val buildDirectory = layout.buildDirectory.get().asFile
     tasks.withType<Detekt>().configureEach {
         // Generated code (Room, Apollo, Compose resources) follows its generator's style, not ours.
-        exclude { it.file.invariantSeparatorsPath.contains("/build/") }
+        exclude { it.file.startsWith(buildDirectory) }
     }
     // The tasks that analyse a compilation, with type resolution, which the coroutine rules need. The tasks per source
     // set see no types, and the plain `detekt` task sees no KMP source at all.

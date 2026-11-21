@@ -51,8 +51,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             lint { configureLint() }
         }
         configureJvmToolchain()
-        configureDetekt()
-        pluginManager.apply(DEPENDENCY_ANALYSIS)
+        configureModuleChecks()
 
         ciCheck("compileDebugKotlin", "lintDebug", registerCheckMinSdkFloor())
     }
