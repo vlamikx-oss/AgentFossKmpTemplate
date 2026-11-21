@@ -1,6 +1,6 @@
 # 0055. A list-detail scene of our own in `core:navigation`
 
-Status: proposed (2026-11-21), takes spike S4's fallback and amends the blueprint's adaptive scenes (§6, §8) and the dependencies of `core:navigation` (§3). Waiting for the owner.
+Status: accepted (2026-11-21), takes spike S4's fallback and amends the blueprint's adaptive scenes (§6, §8) and the dependencies of `core:navigation` (§3). The owner accepted it on 2026-11-21.
 
 ## Context
 Ticket 06 adds the character detail beside the list on a wide window. The blueprint planned Material 3 Adaptive's `ListDetailSceneStrategy` (`org.jetbrains.compose.material3.adaptive:adaptive-navigation3` 1.3.0), and spike S4 was to prove it on desktop, with "a custom `SceneStrategy` in `core:navigation`" as the fallback.
