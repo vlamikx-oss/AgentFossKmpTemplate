@@ -5,10 +5,10 @@ import org.gradle.api.Project
 private const val CI_CHECK = "ciCheck"
 
 /**
- * Makes this module's `ciCheck` run [taskNames]. `./gradlew ciCheck` runs it in every module, so it's the one command
- * that tells you whether CI will pass.
+ * Makes this module's `ciCheck` run [checks]: task names, task providers or tasks. `./gradlew ciCheck` runs it in every
+ * module, so it's the one command that tells you whether CI will pass.
  */
-internal fun Project.ciCheck(vararg taskNames: String) {
+internal fun Project.ciCheck(vararg checks: Any) {
     val ciCheck = if (CI_CHECK in tasks.names) {
         tasks.named(CI_CHECK)
     } else {
@@ -17,7 +17,7 @@ internal fun Project.ciCheck(vararg taskNames: String) {
             description = "Runs every check CI runs for this module."
         }
     }
-    ciCheck.configure { dependsOn(*taskNames) }
+    ciCheck.configure { dependsOn(*checks) }
 }
 
 /** Whether this build was started to run `ciCheck`, in one module or in all of them. */

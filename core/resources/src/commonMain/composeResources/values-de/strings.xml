@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="load_failure_network">Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="load_failure_server">Der Server hatte ein Problem. Versuche es gleich noch einmal.</string>
+    <string name="load_failure_not_found">Das gibt es nicht oder nicht mehr.</string>
+    <string name="load_failure_unknown">Etwas ist schiefgelaufen. Versuche es erneut.</string>
+    <string name="load_failure_retry">Erneut versuchen</string>
+    <string name="navigate_back">Zurück</string>
+    <string name="refresh">Aktualisieren</string>
+    <string name="key_ctrl">Strg</string>
+    <string name="key_alt">Alt</string>
+    <string name="key_shift">Umschalt</string>
+    <string name="with_shortcut">%1$s (%2$s)</string>
+</resources>

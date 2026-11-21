@@ -15,6 +15,14 @@ dependencies {
     implementation(libs.gradlePlugin.metro)
     implementation(libs.gradlePlugin.roborazzi)
     implementation(libs.gradlePlugin.room3)
+
+    // The custom checks' tests: plain unit tests, and TestKit builds of a throwaway project for the tasks.
+    testImplementation(kotlin("test-junit"))
+    testImplementation(gradleTestKit())
+}
+
+tasks.test {
+    useJUnit()
 }
 
 gradlePlugin {
@@ -37,5 +45,6 @@ gradlePlugin {
         convention("agentfoss.feature.presentation", "FeaturePresentationConventionPlugin")
         convention("agentfoss.android.application", "AndroidApplicationConventionPlugin")
         convention("agentfoss.desktop.application", "DesktopApplicationConventionPlugin")
+        convention("agentfoss.quality", "QualityConventionPlugin")
     }
 }

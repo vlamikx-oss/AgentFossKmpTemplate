@@ -35,8 +35,16 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
         }
         // `run` starts a debug build, which logs what it does. A packaged app never gets this property, so it logs
         // warnings and errors only (ADR-0018).
+        // Gradle starts the app with its own locale (`-Duser.language` and `-Duser.country`), not the shell's, so `run`
+        // would stay English under a German system. A packaged app reads the system's. Pass the shell's on, so `run`
+        // shows the language a user would see (ADR-0015).
+        val shellLocale = messagesLocaleName { providers.environmentVariable(it).orNull }?.let(::jvmLocaleOf)
         tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
             systemProperty("agentfoss.debug", true)
+            if (shellLocale != null) {
+                systemProperty("user.language", shellLocale.language)
+                systemProperty("user.country", shellLocale.country)
+            }
         }
 
         ciCheck("test")

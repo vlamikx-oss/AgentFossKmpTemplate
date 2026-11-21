@@ -30,6 +30,14 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             buildFeatures {
                 buildConfig = true
             }
+            androidResources {
+                // The manifest's `localeConfig`, which the system's per-app language list reads, lists the locales
+                // of this module's resources, and `checkLocales` keeps those equal to the translated ones (ADR-0015).
+                // The default language is in `res/resources.properties`.
+                generateLocaleConfig = true
+                // Libraries bring translations into many more languages. Only the app's own are worth packing.
+                localeFilters += listOf(DEFAULT_LOCALE) + appLocaleQualifiers()
+            }
             buildTypes {
                 getByName("debug") {
                     // Lets a debug build sit next to the release build on one device.
@@ -46,6 +54,17 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         ciCheck("compileDebugKotlin")
     }
 }
+
+/** The language of the strings in the unqualified `values` folders, as `res/resources.properties` says. */
+private const val DEFAULT_LOCALE = "en"
+
+/** The resource qualifiers of the locales the app's own `values-…` folders hold, such as `de` or `pt-rBR`. */
+private fun Project.appLocaleQualifiers(): List<String> =
+    layout.projectDirectory.dir("src/main/res").asFile.listFiles().orEmpty()
+        .mapNotNull { localeOfValuesFolder(it.name) }
+        .distinct()
+        .sorted()
+        .map(::valuesQualifierOf)
 
 /** The version literals in the root `version.properties` (ADR-0022). */
 private fun Project.versionProperties(): Properties {
