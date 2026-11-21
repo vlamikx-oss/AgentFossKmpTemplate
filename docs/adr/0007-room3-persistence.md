@@ -1,6 +1,6 @@
 # 0007. Room 3 everywhere, Apollo cache in memory
 
-Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended by ADR-0053 (proposed)
+Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-11-21 by ADR-0053
 
 ## Context
 Room 3.0 is stable and multiplatform. SQLDelight was the alternative. Apollo's SQL cache would add a second SQL stack.

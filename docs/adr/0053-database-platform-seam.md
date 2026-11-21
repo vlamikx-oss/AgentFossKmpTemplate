@@ -1,6 +1,6 @@
 # 0053. The database's platform seam, KSP, and logging in `data`
 
-Status: proposed (2026-11-21), amends ADR-0007
+Status: accepted (2026-11-21), amends ADR-0007
 
 ## Context
 ADR-0007 names the only platform code `expect fun platformDatabaseBuilder()`. But one `expect fun` can't take the Android `Context` on one platform and the desktop `AppDirs` on the other, and both come from the dependency graph. Ticket 04 also brought in dependencies that no ADR records: KSP to run Room's compiler, and Kermit in the `data` Layer.
