@@ -10,6 +10,9 @@ enum class LoadFailure {
     /** The server answered with an error. Trying again a little later can help. */
     Server,
 
+    /** What was asked for doesn't exist. Trying again won't make it appear, but it does no harm. */
+    NotFound,
+
     /** Anything else. */
     Unknown,
     ;
@@ -21,8 +24,8 @@ enum class LoadFailure {
             is AppError -> when (error) {
                 is AppError.Network -> Network
                 is AppError.Http, is AppError.GraphQl -> Server
-                // Trying again won't make a missing item appear, but the user is told no more than "went wrong".
-                is AppError.NotFound, is AppError.Unknown -> Unknown
+                is AppError.NotFound -> NotFound
+                is AppError.Unknown -> Unknown
             }
             // A repository's failure is always an `AppError`, so this is a bug. Trying again is still harmless.
             else -> Unknown

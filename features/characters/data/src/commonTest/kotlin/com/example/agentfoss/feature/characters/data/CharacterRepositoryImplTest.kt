@@ -248,7 +248,12 @@ class CharacterRepositoryImplTest {
     }
 
     private fun repository(remote: CharacterRemoteDataSource): CharacterRepository =
-        CharacterRepositoryImpl(remote, database)
+        CharacterRepositoryImpl(remote, NoEpisodes, database)
+
+    /** The list never asks for episodes. `CharacterDetailRepositoryTest` covers them. */
+    private object NoEpisodes : EpisodeRemoteDataSource {
+        override suspend fun episodes(ids: List<String>) = error("The characters list asked for episodes.")
+    }
 
     private fun enqueuePage(page: Int, next: Int?, vararg characters: Character) {
         apolloClient.enqueueTestResponse(CharactersQuery(page = page), pageData(next, *characters))

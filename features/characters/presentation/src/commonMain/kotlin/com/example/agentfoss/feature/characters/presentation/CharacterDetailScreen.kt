@@ -1,0 +1,211 @@
+package com.example.agentfoss.feature.characters.presentation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.example.agentfoss.core.ui.BackButton
+import com.example.agentfoss.core.ui.LoadFailureMessage
+import com.example.agentfoss.feature.characters.domain.CharacterDetail
+import com.example.agentfoss.feature.characters.domain.Episode
+import com.example.agentfoss.feature.characters.presentation.generated.resources.Res
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_detail_placeholder
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_episodes
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_episodes_load_failed
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_gender
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_load_failed
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_location
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_no_episodes
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_origin
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_species
+import com.example.agentfoss.feature.characters.presentation.generated.resources.character_status
+import com.example.agentfoss.feature.characters.presentation.generated.resources.episode_summary
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * A character's detail: its picture and facts, and below them the episodes it is in. The character and its episodes
+ * each show their own loading and failure, with their own retry.
+ */
+// `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CharacterDetailScreen(
+    state: CharacterDetailState,
+    onEvent: (CharacterDetailEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val character = (state.character as? CharacterStatus.Loaded)?.character
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(character?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = { BackButton(onClick = { onEvent(CharacterDetailEvent.BackClicked) }) },
+            )
+        },
+    ) { contentPadding ->
+        when (val status = state.character) {
+            CharacterStatus.Loading -> Box(
+                modifier = Modifier.fillMaxSize().padding(contentPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+
+            is CharacterStatus.Failed -> Box(
+                modifier = Modifier.fillMaxSize().padding(contentPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                LoadFailureMessage(
+                    title = stringResource(Res.string.character_load_failed),
+                    failure = status.failure,
+                    onRetry = { onEvent(CharacterDetailEvent.RetryCharacter) },
+                )
+            }
+
+            is CharacterStatus.Loaded -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = contentPadding,
+            ) {
+                item(key = HEADER_KEY) { CharacterHeader(status.character) }
+                episodes(state.episodes, onRetry = { onEvent(CharacterDetailEvent.RetryEpisodes) })
+            }
+        }
+    }
+}
+
+/** What the detail pane shows next to the list before the user has picked a character. */
+@Composable
+internal fun CharacterDetailPlaceholder(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text = stringResource(Res.string.character_detail_placeholder),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun CharacterHeader(character: CharacterDetail) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        AsyncImage(
+            model = character.imageUrl,
+            // The name in the top bar already says who it is.
+            contentDescription = null,
+            modifier = Modifier
+                .size(PictureSize)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentScale = ContentScale.Crop,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Fact(Res.string.character_status, character.status)
+            Fact(Res.string.character_species, character.species)
+            Fact(Res.string.character_gender, character.gender)
+            Fact(Res.string.character_origin, character.origin)
+            Fact(Res.string.character_location, character.location)
+        }
+    }
+}
+
+/** One fact about the character. A fact the API doesn't know, which it sends as an empty text, isn't shown. */
+@Composable
+private fun Fact(label: StringResource, value: String) {
+    if (value.isEmpty()) return
+    Row {
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(FactLabelWidth),
+        )
+        Text(text = value, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+private fun LazyListScope.episodes(status: EpisodesStatus, onRetry: () -> Unit) {
+    item(key = EPISODES_HEADING_KEY) {
+        Text(
+            text = stringResource(Res.string.character_episodes),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+        )
+    }
+    when (status) {
+        EpisodesStatus.Waiting, EpisodesStatus.Loading -> item(key = EPISODES_STATUS_KEY) {
+            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+
+        is EpisodesStatus.Failed -> item(key = EPISODES_STATUS_KEY) {
+            LoadFailureMessage(
+                title = stringResource(Res.string.character_episodes_load_failed),
+                failure = status.failure,
+                onRetry = onRetry,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        is EpisodesStatus.Loaded -> if (status.episodes.isEmpty()) {
+            item(key = EPISODES_STATUS_KEY) {
+                Text(
+                    text = stringResource(Res.string.character_no_episodes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        } else {
+            items(status.episodes, key = { "episode-${it.id}" }) { EpisodeRow(it) }
+        }
+    }
+}
+
+@Composable
+private fun EpisodeRow(episode: Episode) {
+    ListItem(
+        headlineContent = { Text(episode.name) },
+        supportingContent = { Text(stringResource(Res.string.episode_summary, episode.code, episode.airDate)) },
+    )
+}
+
+// The keys of the rows that aren't episodes. An episode's key starts with "episode-", so none can clash.
+private const val HEADER_KEY = "header"
+private const val EPISODES_HEADING_KEY = "episodes-heading"
+private const val EPISODES_STATUS_KEY = "episodes-status"
+
+private val PictureSize = 160.dp
+private val FactLabelWidth = 96.dp

@@ -5,6 +5,7 @@ import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.core.testing.PagedList
 import com.example.agentfoss.core.testing.runViewModelTest
 import com.example.agentfoss.core.testing.showPaged
+import com.example.agentfoss.core.testing.test
 import com.example.agentfoss.core.ui.LoadFailure
 import com.example.agentfoss.feature.characters.domain.Character
 import kotlin.test.Test
@@ -152,6 +153,19 @@ class CharactersViewModelTest {
 
             assertEquals(firstPage, items)
             assertEquals(CharacterListStatus.Content(NextPageStatus.Failed(LoadFailure.Network)), status())
+        }
+    }
+
+    @Test
+    fun opensTheCharacterTheUserClicked() = runViewModelTest {
+        val viewModel = CharactersViewModel(FakeCharacterRepository(listOf(firstPage)))
+
+        viewModel.test {
+            awaitState()
+
+            viewModel.onEvent(CharactersEvent.CharacterClicked(id = "2"))
+
+            assertEquals(CharactersSideEffect.OpenCharacter(id = "2"), awaitSideEffect())
         }
     }
 

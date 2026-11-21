@@ -27,6 +27,9 @@ internal class CharactersViewModel(
      */
     val characters: Flow<PagingData<Character>> = repository.characters().cachedIn(viewModelScope)
 
-    // The Contract has no Event yet, so there is nothing to handle.
-    override fun processEvent(event: CharactersEvent) = Unit
+    override fun processEvent(event: CharactersEvent) {
+        when (event) {
+            is CharactersEvent.CharacterClicked -> emitSideEffect(CharactersSideEffect.OpenCharacter(event.id))
+        }
+    }
 }

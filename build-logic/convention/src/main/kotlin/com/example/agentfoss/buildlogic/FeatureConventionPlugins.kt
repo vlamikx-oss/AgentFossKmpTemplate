@@ -42,6 +42,8 @@ class FeatureDomainConventionPlugin : Plugin<Project> {
 class FeatureDataConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(KmpLibraryConventionPlugin::class.java)
+        // A REST call reads its response into `@Serializable` DTOs.
+        pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
         applyMetro()
 
         extensions.configure<KotlinMultiplatformExtension> {
@@ -52,10 +54,13 @@ class FeatureDataConventionPlugin : Plugin<Project> {
                 implementation(project(":core:database"))
                 implementation(project(":core:network"))
                 implementation(libs.library("kermit"))
+                implementation(libs.library("kotlinx-serialization-core"))
             }
             sourceSets.commonTest.dependencies {
                 implementation(project(":core:testing"))
                 implementation(libs.library("kotlinx-coroutines-test"))
+                // Fakes the server of a REST call, behind the app's real client setup.
+                implementation(libs.library("ktor-client-mock"))
             }
         }
     }

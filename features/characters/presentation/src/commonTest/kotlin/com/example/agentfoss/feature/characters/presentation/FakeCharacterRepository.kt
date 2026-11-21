@@ -8,8 +8,11 @@ import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.RemoteMediator
+import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.feature.characters.domain.Character
+import com.example.agentfoss.feature.characters.domain.CharacterDetail
 import com.example.agentfoss.feature.characters.domain.CharacterRepository
+import com.example.agentfoss.feature.characters.domain.Episode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
@@ -19,14 +22,41 @@ import kotlinx.coroutines.flow.Flow
  * - [failures]: for a page's index, the errors that loading it fails with, one per attempt, before it succeeds.
  * - [offline]: when set, [pages] are the cached pages, and updating them from the server fails with this error, as
  *   it does for the real repository offline.
+ * - [details] and [episodes]: what the detail screen loads. An id that isn't there is `AppError.NotFound`.
+ * - [detailFailures] and [episodeFailures]: the errors that loading a character, or episodes, fails with, one per
+ *   attempt, before it succeeds.
  */
 internal class FakeCharacterRepository(
-    private val pages: List<List<Character>>,
+    private val pages: List<List<Character>> = emptyList(),
     failures: Map<Int, List<Throwable>> = emptyMap(),
     private val offline: Throwable? = null,
+    private val details: List<CharacterDetail> = emptyList(),
+    private val episodes: List<Episode> = emptyList(),
+    detailFailures: List<Throwable> = emptyList(),
+    episodeFailures: List<Throwable> = emptyList(),
 ) : CharacterRepository {
 
     private val failuresLeft = failures.mapValues { it.value.toMutableList() }
+    private val detailFailuresLeft = detailFailures.toMutableList()
+    private val episodeFailuresLeft = episodeFailures.toMutableList()
+
+    /** How many times a character was asked for, as a server would count its requests. */
+    var characterRequests = 0
+        private set
+
+    override suspend fun character(id: String): Result<CharacterDetail> {
+        characterRequests++
+        // A load takes a moment, as a real one does, so a test can see it loading.
+        delay(1)
+        detailFailuresLeft.removeFirstOrNull()?.let { return Result.failure(it) }
+        return details.find { it.id == id }?.let { Result.success(it) } ?: Result.failure(AppError.NotFound())
+    }
+
+    override suspend fun episodes(ids: List<String>): Result<List<Episode>> {
+        delay(1)
+        episodeFailuresLeft.removeFirstOrNull()?.let { return Result.failure(it) }
+        return Result.success(ids.map { id -> episodes.first { it.id == id } })
+    }
 
     // `RemoteMediator` is experimental in Paging 3 (ADR-0014).
     @OptIn(ExperimentalPagingApi::class)

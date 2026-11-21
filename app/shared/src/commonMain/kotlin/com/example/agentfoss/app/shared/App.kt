@@ -1,6 +1,7 @@
 package com.example.agentfoss.app.shared
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -13,6 +14,7 @@ import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import com.example.agentfoss.core.navigation.Navigator
 import com.example.agentfoss.core.navigation.navSavedStateConfiguration
+import com.example.agentfoss.core.navigation.rememberListDetailSceneStrategy
 import com.example.agentfoss.feature.characters.api.CharactersKey
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 
@@ -35,7 +37,9 @@ fun App(graph: AppGraphBase) {
             NavDisplay(
                 backStack = backStack,
                 onBack = navigator::back,
-                entryDecorators = listOf(
+                // Shows a list entry and a detail entry side by side when the window is wide enough, and one at a
+                // time when it isn't. The entries say which is which with their metadata.
+                sceneStrategies = listOf(rememberListDetailSceneStrategy(paneSeparator = PaneSeparator)),                entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     // Gives each entry its own ViewModels, and clears them when the entry leaves the back stack.
                     rememberViewModelStoreNavEntryDecorator(),
@@ -45,3 +49,6 @@ fun App(graph: AppGraphBase) {
         }
     }
 }
+
+/** The line between the list and the detail on a wide window. */
+private val PaneSeparator: @Composable () -> Unit = { VerticalDivider() }

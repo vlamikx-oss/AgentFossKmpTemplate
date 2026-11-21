@@ -17,6 +17,14 @@ internal class SelectedCharacterRemoteDataSource(
     @LiveSource live: () -> CharacterRemoteDataSource,
 ) : CharacterRemoteDataSource by if (buildInfo.offlineSample) FakeCharacterRemoteDataSource() else live()
 
-/** Marks the remote data source that calls the live API. Only [SelectedCharacterRemoteDataSource] asks for it. */
+/** The episode source the app uses, chosen the same way as [SelectedCharacterRemoteDataSource]. */
+@ContributesBinding(AppScope::class)
+@Inject
+internal class SelectedEpisodeRemoteDataSource(
+    buildInfo: BuildInfo,
+    @LiveSource live: () -> EpisodeRemoteDataSource,
+) : EpisodeRemoteDataSource by if (buildInfo.offlineSample) FakeEpisodeRemoteDataSource() else live()
+
+/** Marks a remote data source that calls the live API. Only the `Selected…RemoteDataSource` classes ask for one. */
 @Qualifier
 internal annotation class LiveSource

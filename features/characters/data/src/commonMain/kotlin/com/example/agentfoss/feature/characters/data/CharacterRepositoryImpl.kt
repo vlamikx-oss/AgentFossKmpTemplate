@@ -7,6 +7,8 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import com.example.agentfoss.core.database.AppDatabase
 import com.example.agentfoss.feature.characters.domain.Character
+import com.example.agentfoss.feature.characters.domain.CharacterDetail
+import com.example.agentfoss.feature.characters.domain.Episode
 import com.example.agentfoss.feature.characters.domain.CharacterRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -23,8 +25,13 @@ import kotlinx.coroutines.flow.map
 @Inject
 internal class CharacterRepositoryImpl(
     private val remote: CharacterRemoteDataSource,
+    private val episodeRemote: EpisodeRemoteDataSource,
     private val database: AppDatabase,
 ) : CharacterRepository {
+
+    override suspend fun character(id: String): Result<CharacterDetail> = remote.character(id)
+
+    override suspend fun episodes(ids: List<String>): Result<List<Episode>> = episodeRemote.episodes(ids)
 
     // `RemoteMediator` is experimental in Paging 3 (ADR-0014).
     @OptIn(ExperimentalPagingApi::class)

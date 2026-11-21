@@ -1,0 +1,19 @@
+query Character($id: ID!) {
+  character(id: $id) {
+    id
+    name
+    image
+    status
+    species
+    gender
+    origin {
+      name
+    }
+    location {
+      name
+    }
+    episode {
+      id
+    }
+  }
+}

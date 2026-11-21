@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.agentfoss.core.resources.generated.resources.Res
 import com.example.agentfoss.core.resources.generated.resources.load_failure_network
+import com.example.agentfoss.core.resources.generated.resources.load_failure_not_found
 import com.example.agentfoss.core.resources.generated.resources.load_failure_retry
 import com.example.agentfoss.core.resources.generated.resources.load_failure_server
 import com.example.agentfoss.core.resources.generated.resources.load_failure_unknown
@@ -51,5 +52,6 @@ private val LoadFailure.reason: StringResource
     get() = when (this) {
         LoadFailure.Network -> Res.string.load_failure_network
         LoadFailure.Server -> Res.string.load_failure_server
+        LoadFailure.NotFound -> Res.string.load_failure_not_found
         LoadFailure.Unknown -> Res.string.load_failure_unknown
     }

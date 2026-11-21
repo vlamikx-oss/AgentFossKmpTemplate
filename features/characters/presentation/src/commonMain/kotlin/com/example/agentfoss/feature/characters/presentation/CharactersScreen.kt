@@ -1,6 +1,7 @@
 package com.example.agentfoss.feature.characters.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,11 +34,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The characters list. It loads the next page by itself as the user scrolls near the end, and a retry repeats the
- * load that failed.
+ * load that failed. [onCharacterClick] gets the id of the character the user picked.
  */
 @Composable
 internal fun CharactersScreen(
     characters: LazyPagingItems<Character>,
+    onCharacterClick: (id: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier) { contentPadding ->
@@ -58,7 +60,8 @@ internal fun CharactersScreen(
                 Text(stringResource(Res.string.characters_empty), style = MaterialTheme.typography.bodyLarge)
             }
 
-            is CharacterListStatus.Content -> CharacterList(characters, status.nextPage, contentPadding)
+            is CharacterListStatus.Content ->
+                CharacterList(characters, status.nextPage, contentPadding, onCharacterClick)
         }
     }
 }
@@ -81,6 +84,7 @@ private fun CharacterList(
     characters: LazyPagingItems<Character>,
     nextPage: NextPageStatus,
     contentPadding: PaddingValues,
+    onCharacterClick: (id: String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -88,7 +92,7 @@ private fun CharacterList(
     ) {
         items(count = characters.itemCount, key = characters.itemKey { it.id }) { index ->
             // Reading an item tells Paging how far the user has scrolled. Placeholders are off, so it's never null.
-            characters[index]?.let { CharacterRow(it) }
+            characters[index]?.let { character -> CharacterRow(character, onClick = { onCharacterClick(character.id) }) }
         }
         when (nextPage) {
             NextPageStatus.Loading -> item(key = NEXT_PAGE_KEY) {
@@ -115,8 +119,9 @@ private fun CharacterList(
 private const val NEXT_PAGE_KEY = "next-page"
 
 @Composable
-private fun CharacterRow(character: Character) {
+private fun CharacterRow(character: Character, onClick: () -> Unit) {
     ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
         headlineContent = { Text(character.name) },
         leadingContent = {
             AsyncImage(

@@ -14,6 +14,10 @@ import kotlinx.serialization.modules.polymorphic
 @Serializable
 data object CharactersKey : NavKey
 
+/** One character's detail and its episodes. [id] is the character's id, as the API gives it. */
+@Serializable
+data class CharacterDetailKey(val id: String) : NavKey
+
 /** Registers this Feature's keys. A key that is missing here crashes the desktop app when it's opened. */
 @ContributesTo(AppScope::class)
 @BindingContainer
@@ -23,6 +27,7 @@ object CharactersNavKeySerializers {
     fun provideSerializers(): SerializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(CharactersKey::class, CharactersKey.serializer())
+            subclass(CharacterDetailKey::class, CharacterDetailKey.serializer())
         }
     }
 }

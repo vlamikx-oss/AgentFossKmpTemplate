@@ -11,10 +11,18 @@ import androidx.compose.runtime.Immutable
 internal data object CharactersState
 
 /**
- * What the user can do on the characters screen. Nothing reaches the ViewModel yet: retrying a failed page goes to
+ * What the user can do on the characters screen. Retrying a failed page doesn't reach the ViewModel: it goes to
  * Paging, which repeats the load that failed.
  */
-internal sealed interface CharactersEvent
+internal sealed interface CharactersEvent {
 
-/** What the characters screen is told to do once. Nothing yet. */
-internal sealed interface CharactersSideEffect
+    /** The user picked the character with [id]. */
+    data class CharacterClicked(val id: String) : CharactersEvent
+}
+
+/** What the characters screen is told to do once. */
+internal sealed interface CharactersSideEffect {
+
+    /** Show the detail of the character with [id]. */
+    data class OpenCharacter(val id: String) : CharactersSideEffect
+}
