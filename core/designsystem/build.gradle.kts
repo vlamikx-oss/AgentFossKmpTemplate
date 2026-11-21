@@ -16,5 +16,9 @@ kotlin {
             implementation(libs.kotlinx.collections.immutable)
             implementation(libs.materialkolor.core)
         }
+        androidMain.dependencies {
+            // `enableEdgeToEdge()`, which styles the system bars for the app's theme rather than the system's.
+            implementation(libs.androidx.activity.compose)
+        }
     }
 }

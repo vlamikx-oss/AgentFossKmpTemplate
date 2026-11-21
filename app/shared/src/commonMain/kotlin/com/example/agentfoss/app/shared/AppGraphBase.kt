@@ -2,6 +2,7 @@ package com.example.agentfoss.app.shared
 
 import coil3.SingletonImageLoader
 import com.example.agentfoss.core.navigation.EntryInstaller
+import com.example.agentfoss.feature.settings.domain.SettingsRepository
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import kotlinx.serialization.modules.SerializersModule
 
@@ -22,4 +23,7 @@ interface AppGraphBase : ViewModelGraph {
 
     /** Creates the image loader behind every `AsyncImage`. */
     val imageLoaderFactory: SingletonImageLoader.Factory
+
+    /** The settings the user picked, such as the theme the whole app is drawn in. */
+    val settingsRepository: SettingsRepository
 }

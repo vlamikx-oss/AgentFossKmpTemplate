@@ -1,0 +1,42 @@
+package com.example.agentfoss.feature.settings.presentation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.agentfoss.core.ui.mvi.ContractViewModel
+import com.example.agentfoss.feature.settings.domain.SettingsRepository
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+
+/**
+ * The settings, as they are kept. A pick shows once it has been written, so the screen never shows a theme the app
+ * won't have after a restart.
+ */
+@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
+@ViewModelKey
+@Inject
+internal class SettingsViewModel(
+    private val repository: SettingsRepository,
+) : ContractViewModel<SettingsState, SettingsEvent, Nothing>(SettingsState()) {
+
+    init {
+        repository.theme()
+            .onEach { theme -> updateState { copy(theme = theme) } }
+            .launchIn(viewModelScope)
+    }
+
+    override fun processEvent(event: SettingsEvent) {
+        when (event) {
+            is SettingsEvent.ThemePicked -> viewModelScope.launch {
+                repository.setTheme(event.theme).onFailure { error ->
+                    logger.w(error) { "Keeping the theme ${event.theme} failed." }
+                }
+            }
+        }
+    }
+}

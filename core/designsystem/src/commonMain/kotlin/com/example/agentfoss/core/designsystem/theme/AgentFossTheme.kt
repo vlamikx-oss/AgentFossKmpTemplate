@@ -22,6 +22,7 @@ fun AgentFossTheme(
     val dark = themeMode.isDark(systemDarkTheme())
     val dynamicScheme = if (dynamicColor) dynamicColorScheme(dark) else null
     val colorScheme = dynamicScheme ?: remember(dark) { seedColorScheme(SeedColor, dark) }
+    SystemBarsFor(dark)
     MaterialTheme(colorScheme = colorScheme) {
         CompositionLocalProvider(LocalSpacing provides Spacing(), content = content)
     }
@@ -38,6 +39,13 @@ object AgentFossTheme {
 /** Whether the system theme is dark, or null when the app can't read it. */
 @Composable
 internal expect fun systemDarkTheme(): Boolean?
+
+/**
+ * Makes the system's own bars, such as Android's status bar, readable on a [dark] or light app. Without it they would
+ * follow the system's theme, which isn't the app's when the user picked one.
+ */
+@Composable
+internal expect fun SystemBarsFor(dark: Boolean)
 
 /** The platform's own colours for [dark], or null where there are none. */
 @Composable

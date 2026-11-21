@@ -1,6 +1,12 @@
 package com.example.agentfoss.core.designsystem.theme
 
+import android.graphics.Color
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -11,6 +17,26 @@ import androidx.compose.ui.platform.LocalContext
 /** Android always knows its theme. */
 @Composable
 internal actual fun systemDarkTheme(): Boolean? = isSystemInDarkTheme()
+
+/**
+ * Draws the app edge to edge again, with the bars' icons and the 3-button navigation's scrim for the app's theme
+ * instead of the system's. The activity's own `enableEdgeToEdge()` runs before the theme is known.
+ */
+@Composable
+internal actual fun SystemBarsFor(dark: Boolean) {
+    val activity = LocalActivity.current as? ComponentActivity ?: return
+    DisposableEffect(activity, dark) {
+        activity.enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+            navigationBarStyle = SystemBarStyle.auto(LightScrim, DarkScrim) { dark },
+        )
+        onDispose {}
+    }
+}
+
+// The scrims `enableEdgeToEdge()` uses by default, which it doesn't make public.
+private val LightScrim = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DarkScrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
 /** The colours the system derives from the wallpaper, on Android 12 and later. */
 @Composable

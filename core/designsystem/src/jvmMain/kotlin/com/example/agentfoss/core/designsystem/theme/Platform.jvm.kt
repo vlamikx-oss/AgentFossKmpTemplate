@@ -20,6 +20,10 @@ internal fun SystemTheme.isDarkOrNull(): Boolean? = when (this) {
     SystemTheme.UNKNOWN -> null
 }
 
+/** The window's title bar belongs to the desktop, which draws it in its own theme. */
+@Composable
+internal actual fun SystemBarsFor(dark: Boolean) = Unit
+
 /** Desktop has no wallpaper colours to follow, so it always uses the seed scheme. */
 @Composable
 internal actual fun dynamicColorScheme(dark: Boolean): ColorScheme? = null

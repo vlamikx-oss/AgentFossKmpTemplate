@@ -1,0 +1,19 @@
+# 0057. Typed settings in `core:datastore`, and the theme in a `settings` Feature
+
+Status: proposed (2026-11-21), by ticket 09. It shapes `core:datastore` (ADR-0008), adds the `settings` Feature, and adds `activity-compose` to `core:designsystem`'s Android dependencies (§3).
+
+## Context
+Ticket 09 lets the user pick light, dark or the system's theme, and keeps the pick across restarts on Android and desktop. ADR-0008 chose DataStore Preferences and put the desktop file in the per-user config folder. It didn't say what `core:datastore` exposes, where the theme setting and its screen live, or how the theme reaches the design system. The rules of §3 constrain all three: `core:datastore` may not see the design system, a `domain` may not see Compose, and the design system may not see any Feature.
+
+## Decision
+- **One store, typed settings.** `core:datastore` gives the graph one `SettingsStore` over one Preferences file. Whoever keeps a setting declares a `Setting<T>`: a name, a default, and how the value is written as a string and read back. The store hands out `Flow<T>` and a `set` that returns a `Result` failing with `AppError.Unknown`.
+- **Stored names are a contract.** A setting is written under names of its own, never a Kotlin enum's names, so a rename can't lose what users picked. A string the app doesn't know, which a newer version could have written, reads as the default. So does a file that can't be read, and a corrupt file is replaced with an empty one, so the app always starts.
+- **The file.** On Android it is `files/datastore/settings.preferences_pb`, where DataStore's Android helpers put one too. On desktop it is `settings.preferences_pb` in `AppDirs.config`. `PlatformDataStoreBindings` (an `expect object`) only picks the path, the same seam as the database's (ADR-0053). The offline sample shares the file with the live app, because settings aren't sample data.
+- **The theme is a Feature.** `features:settings` has the four Layers. Its `domain` has `ThemeSetting` and `SettingsRepository`. Its Presentation layer has the settings screen, the second top-level destination after the characters. The Composition root reads the repository, maps `ThemeSetting` to the design system's `ThemeMode`, and draws nothing until the first read, so the app never shows in the wrong theme first.
+- **Android's system bars follow the app's theme.** `AgentFossTheme` calls `enableEdgeToEdge()` again with the app's light or dark, through `activity-compose` in `core:designsystem`'s Android source set. Otherwise a dark pick on a light phone leaves dark status-bar icons on a dark app.
+- **Tests** use `InMemorySettingsFile` from `core:testing`: a real DataStore file on Okio's `FakeFileSystem`, which a test can close and open again to stand for a restart.
+
+## Consequences
+- Ticket 24 keeps the window placement through the same store, with settings declared in `app:shared/jvmMain`. A number is written as a string until a setting needs another Preferences type.
+- `ThemeSetting` and `ThemeMode` are two enums with the same three values, and a fourth would need a line in the mapping. That is the price of keeping `domain` free of Compose.
+- Two desktop instances of the app would open the file twice. ADR-0050 has no single-instance handling, so this is accepted.

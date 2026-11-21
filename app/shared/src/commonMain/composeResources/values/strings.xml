@@ -2,4 +2,5 @@
 <resources>
     <!-- The labels of the top-level destinations in the navigation bar or rail. -->
     <string name="destination_characters">Characters</string>
+    <string name="destination_settings">Settings</string>
 </resources>

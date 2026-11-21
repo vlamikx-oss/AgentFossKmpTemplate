@@ -17,6 +17,8 @@ compose-material3 = "1.9.0"
 # `currentWindowAdaptiveInfo()`: the window size class, on Android and desktop alike.
 compose-material3-adaptive = "1.3.0"
 androidx-activity = "1.13.0"
+# Settings only, never blobs (ADR-0008).
+datastore = "1.3.0"
 # Apollo uses its own default engine, OkHttp. `com.apollographql.ktor:apollo-engine-ktor` would put it on the Ktor
 # client instead, but for Apollo 5 it only exists as 1.0.0-alpha.0. Revisit when it's stable (ADR-0031).
 apollo = "5.2.0"
@@ -34,6 +36,8 @@ lifecycle = "2.11.0"
 # `material-kolor-material3` need an alpha Material 3.
 materialkolor = "6.0.0"
 navigation3-runtime = "1.2.1"
+# DataStore reads and writes its file through Okio. Only tests name it, for the fake file system.
+okio = "3.18.2"
 navigation3-ui = "1.2.0"
 # Room 3's paging support builds on it (ADR-0054).
 paging = "3.5.3"
@@ -55,6 +59,8 @@ compose-material3-adaptive = { module = "org.jetbrains.compose.material3.adaptiv
 compose-material3-adaptive-navigation-suite = { module = "org.jetbrains.compose.material3:material3-adaptive-navigation-suite", version.ref = "compose-material3" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+# The Preferences DataStore without Android's `Context` extensions, so the same code runs on both targets (ADR-0008).
+datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastore" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlinx-collections-immutable" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
@@ -78,6 +84,8 @@ metrox-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-comp
 # The runtime comes from AndroidX, which publishes a desktop variant. The UI comes from JetBrains.
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3-runtime" }
 navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3-ui" }
+# A file system in memory, which keeps a test's settings file off the disk.
+okio-fakefilesystem = { module = "com.squareup.okio:okio-fakefilesystem", version.ref = "okio" }
 paging-common = { module = "androidx.paging:paging-common", version.ref = "paging" }
 paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
 # `asSnapshot`, which loads a `Flow<PagingData>` the way a scrolling list would. For tests only.
