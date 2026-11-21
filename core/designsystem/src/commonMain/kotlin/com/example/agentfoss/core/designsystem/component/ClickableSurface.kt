@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.example.agentfoss.core.designsystem.theme.StateLayer
 
 /**
  * A clickable area, such as a list row, that shows Material's state layers: a tint while hovered by a mouse, focused
@@ -49,14 +50,10 @@ fun ClickableSurface(
     }
 }
 
-/** Material's state layer opacities, as a style over [content] colour. */
+/** The [StateLayer] tints of [content] colour, as a style. */
 private fun stateLayerStyle(content: Color): Style = Style {
     background(Color.Transparent)
-    hovered { animate { background(content.copy(alpha = HOVERED_ALPHA)) } }
-    focused { animate { background(content.copy(alpha = FOCUSED_ALPHA)) } }
-    pressed { animate { background(content.copy(alpha = PRESSED_ALPHA)) } }
+    hovered { animate { background(content.copy(alpha = StateLayer.HOVERED_ALPHA)) } }
+    focused { animate { background(content.copy(alpha = StateLayer.FOCUSED_ALPHA)) } }
+    pressed { animate { background(content.copy(alpha = StateLayer.PRESSED_ALPHA)) } }
 }
-
-private const val HOVERED_ALPHA = 0.08f
-private const val FOCUSED_ALPHA = 0.10f
-private const val PRESSED_ALPHA = 0.10f

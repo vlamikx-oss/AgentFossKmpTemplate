@@ -1,10 +1,10 @@
 package com.example.agentfoss.core.designsystem.adaptive
 
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
 
 /** Where the app's top-level navigation goes. */
 enum class NavigationLayout {
@@ -16,18 +16,19 @@ enum class NavigationLayout {
 }
 
 /**
- * The narrowest window that gets a rail: Material's medium width, which an unfolded foldable, a tablet and most
- * desktop windows have. It matches where the list-detail scene starts showing two panes.
+ * The narrowest window that gets a rail: the lower bound of Material's medium width class, which an unfolded foldable,
+ * a tablet and most desktop windows have.
  */
-val MinRailWidth: Dp = 600.dp
+val MinRailWidth: Dp = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp
 
 /** The [NavigationLayout] for a window [windowWidth] wide. */
 fun navigationLayoutFor(windowWidth: Dp): NavigationLayout =
     if (windowWidth >= MinRailWidth) NavigationLayout.Rail else NavigationLayout.Bar
 
-/** The [NavigationLayout] for the current window. It changes as the window is resized, folded or rotated. */
+/**
+ * The [NavigationLayout] for the current window, from its window size class. It changes as the window is resized,
+ * folded or rotated.
+ */
 @Composable
-fun currentNavigationLayout(): NavigationLayout {
-    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    return navigationLayoutFor(windowWidth)
-}
+fun currentNavigationLayout(): NavigationLayout =
+    navigationLayoutFor(currentWindowAdaptiveInfoV2().windowSizeClass.minWidthDp.dp)

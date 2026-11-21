@@ -11,6 +11,8 @@ kotlin {
         commonMain.dependencies {
             // `api`, because the app chrome passes the scaffold's types through.
             api(libs.compose.material3.adaptive.navigation.suite)
+            // The window size class, which picks the navigation bar or rail.
+            implementation(libs.compose.material3.adaptive)
             implementation(libs.kotlinx.collections.immutable)
             implementation(libs.materialkolor.core)
         }
