@@ -27,9 +27,9 @@ import kotlin.test.assertTrue
 class ContextMenuTest {
 
     @Test
-    fun aRightClickOpensTheMenu() = runComposeUiTest {
+    fun aRightClickOpensTheMenuAndDoesNotClickTheRow() = runComposeUiTest {
         val picked = mutableListOf<String>()
-        setContent { RowWithMenu(onPick = { picked += it }) }
+        setContent { RowWithMenu(onPick = { picked += it }, onClick = { picked += "the row" }) }
 
         onNodeWithText("Row").performMouseInput { rightClick() }
         onNodeWithText("Copy").performSemanticsAction(SemanticsActions.OnClick)
@@ -84,10 +84,10 @@ class ContextMenuTest {
 }
 
 @androidx.compose.runtime.Composable
-private fun RowWithMenu(onPick: (String) -> Unit) {
+private fun RowWithMenu(onPick: (String) -> Unit, onClick: () -> Unit = {}) {
     AgentFossTheme(dynamicColor = false) {
         ClickableSurface(
-            onClick = {},
+            onClick = onClick,
             contextMenu = persistentListOf(
                 ContextMenuItem("Copy") { onPick("Copy") },
                 ContextMenuItem("Share") { onPick("Share") },

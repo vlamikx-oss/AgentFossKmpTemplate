@@ -149,15 +149,24 @@ private fun ContextMenu(
     }
 }
 
-/** Calls [open] with where a right click, or a two-finger click on a trackpad, pressed the element. */
+/**
+ * Calls [open] with where a right click, or a two-finger click on a trackpad, pressed the element.
+ *
+ * It takes the click in the initial pass, before the `clickable` inside it sees it: on Android, `clickable` takes a
+ * press of any mouse button as a click, so a right click would also open the row.
+ */
 private fun Modifier.openMenuOnSecondaryClick(open: (Offset) -> Unit): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Main)
-            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+            val press = awaitPointerEvent(PointerEventPass.Initial)
+            if (press.type != PointerEventType.Press || !press.buttons.isSecondaryPressed) continue
+            press.changes.forEach { it.consume() }
+            open(press.changes.first().position)
+            // The release of the same click, which the `clickable` mustn't see either.
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
                 event.changes.forEach { it.consume() }
-                open(event.changes.first().position)
-            }
+            } while (event.changes.any { it.pressed })
         }
     }
 }
