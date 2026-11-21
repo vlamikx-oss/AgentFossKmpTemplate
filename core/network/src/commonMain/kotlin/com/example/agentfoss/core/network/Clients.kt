@@ -52,9 +52,11 @@ fun HttpClientConfig<*>.configureFrom(config: NetworkConfig) {
         retryIf(config.maxRetries) { request, response ->
             request.method in idempotentMethods && response.status.value in SERVER_ERRORS
         }
-        // A timeout isn't retried: the user has already waited the whole timeout once.
+        // A timeout isn't retried: the user has already waited the whole timeout once. Nor is a request that never
+        // reached the server: without a connection the repository answers from its cache at once instead.
         retryOnExceptionIf(config.maxRetries) { request, cause ->
-            request.method in idempotentMethods && cause is IOException && !cause.isTimeout()
+            request.method in idempotentMethods && cause is IOException && !cause.isTimeout() &&
+                !cause.meansNoConnection()
         }
         delayMillis { retry -> config.retryDelay.inWholeMilliseconds shl (retry - 1).coerceAtLeast(0) }
     }
