@@ -48,33 +48,29 @@ abstract class CheckLocalesTask : DefaultTask() {
     @TaskAction
     fun check() {
         val root = rootDirectory.get().asFile
-        fun relative(file: File) = file.relativeTo(root).invariantSeparatorsPath
-
-        // Each locale with the folders that advertise it, and with the modules that translate it.
-        val advertised = androidValues.files
-            .mapNotNull { file -> localeOfValuesFolder(file.parentFile.name)?.let { it to relative(file.parentFile) } }
-            .groupBy({ it.first }, { it.second })
-        val translated = composeValues.files
-            .mapNotNull { file ->
-                localeOfValuesFolder(file.parentFile.name)?.let { it to relative(file).substringBefore("/src/") }
-            }
-            .groupBy({ it.first }, { it.second })
+        // Each locale with the files that hold it, relative to the root project.
+        fun byLocale(files: Set<File>) = files
+            .mapNotNull { file -> localeOfValuesFolder(file.parentFile.name)?.let { it to file.relativeTo(root) } }
+            .groupBy({ it.first }, { it.second.invariantSeparatorsPath })
+            .mapValues { (_, paths) -> paths.sorted().joinToString() }
+        val advertised = byLocale(androidValues.files)
+        val translated = byLocale(composeValues.files)
 
         val problems = buildList {
             for (locale in (translated.keys - advertised.keys).sorted()) {
-                val modules = translated.getValue(locale).distinct().sorted().joinToString()
                 add(
-                    "[AF-L10N-01] Locale '$locale' is translated in $modules, but Android doesn't advertise it. " +
-                        "Fix: add $ANDROID_APP_RES/values-${valuesQualifierOf(locale)}/strings.xml with app_name " +
-                        "translated, so the app offers the language, or delete the translation. Why: $ADR",
+                    "[AF-L10N-01] Locale '$locale' is translated, but Android doesn't advertise it, at " +
+                        "${translated.getValue(locale)}. Fix: add $ANDROID_APP_RES/values-${valuesQualifierOf(locale)}" +
+                        "/strings.xml with app_name translated, so the app offers the language, or delete the " +
+                        "translation. Why: $STRINGS_ADR",
                 )
             }
             for (locale in (advertised.keys - translated.keys).sorted()) {
-                val folders = advertised.getValue(locale).distinct().sorted().joinToString()
                 add(
-                    "[AF-L10N-01] Android advertises locale '$locale' ($folders), but no module's Compose resources " +
-                        "are translated into it. Fix: add src/commonMain/composeResources/" +
-                        "values-${valuesQualifierOf(locale)}/strings.xml to the modules, or delete $folders. Why: $ADR",
+                    "[AF-L10N-01] Android advertises locale '$locale', but no module's Compose resources are " +
+                        "translated into it, at ${advertised.getValue(locale)}. Fix: add src/commonMain/" +
+                        "composeResources/values-${valuesQualifierOf(locale)}/strings.xml to the modules, or delete " +
+                        "that folder. Why: $STRINGS_ADR",
                 )
             }
         }
@@ -82,9 +78,5 @@ abstract class CheckLocalesTask : DefaultTask() {
 
         val locales = advertised.keys.sorted().joinToString().ifEmpty { "the default language only" }
         report.get().asFile.writeText("Locales besides the default: $locales\n")
-    }
-
-    private companion object {
-        const val ADR = "docs/adr/0015-per-module-strings.md"
     }
 }

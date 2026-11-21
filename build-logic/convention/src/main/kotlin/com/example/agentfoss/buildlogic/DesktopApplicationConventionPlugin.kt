@@ -33,18 +33,17 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
                 if (offlineSample) jvmArgs += "-D$OFFLINE_SAMPLE_PROPERTY=true"
             }
         }
-        // `run` starts a debug build, which logs what it does. A packaged app never gets this property, so it logs
-        // warnings and errors only (ADR-0018).
-        // Gradle starts the app with its own locale (`-Duser.language` and `-Duser.country`), not the shell's, so `run`
-        // would stay English under a German system. A packaged app reads the system's. Pass the shell's on, so `run`
-        // shows the language a user would see (ADR-0015).
-        val shellLocale = messagesLocaleName { providers.environmentVariable(it).orNull }?.let(::jvmLocaleOf)
+        val shellLocaleName = MESSAGES_LOCALE_VARIABLES
+            .map { name -> providers.environmentVariable(name).filter(String::isNotEmpty) }
+            .reduce { first, next -> first.orElse(next) }
         tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
+            // `run` starts a debug build, which logs what it does. A packaged app never gets this property, so it logs
+            // warnings and errors only (ADR-0018).
             systemProperty("agentfoss.debug", true)
-            if (shellLocale != null) {
-                systemProperty("user.language", shellLocale.language)
-                systemProperty("user.country", shellLocale.country)
-            }
+            // Gradle starts the app with its own locale, not the shell's, so `run` would stay English under a German
+            // system. A packaged app reads the system's. Pass the shell's on, so `run` shows the language a user
+            // would see (ADR-0015).
+            jvmArgumentProviders += ShellLocaleArguments(shellLocaleName)
         }
 
         ciCheck("test")

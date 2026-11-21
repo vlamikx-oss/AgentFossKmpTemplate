@@ -13,7 +13,7 @@ internal fun localeOfValuesFolder(name: String): String? {
     val rest = qualifiers.drop(1).dropWhile { it.matches(MobileCode) }
     val language = rest.firstOrNull() ?: return null
     if (language.startsWith("b+")) return language.removePrefix("b+").replace('+', '-')
-    if (!language.matches(Language)) return null
+    if (!language.matches(Language) || language in NotLanguages) return null
     val region = rest.getOrNull(1)?.takeIf { it.matches(Region) }?.removePrefix("r")
     return if (region == null) language else "$language-$region"
 }
@@ -33,5 +33,5 @@ private val Language = Regex("""[a-z]{2,3}""")
 private val RegionCode = Regex("""[A-Z]{2}|\d{3}""")
 private val Region = Regex("""r([A-Z]{2}|\d{3})""")
 
-/** The Android resources of the app, relative to the root project. Their locales are the ones the app advertises. */
-internal const val ANDROID_APP_RES = "app/android/src/main/res"
+// The Android qualifiers that look like a language code but aren't one: the car UI mode.
+private val NotLanguages = setOf("car")

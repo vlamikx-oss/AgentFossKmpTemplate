@@ -14,7 +14,8 @@ internal data class HardcodedString(val line: Int, val text: String)
 internal fun findHardcodedStrings(source: String): List<HardcodedString> {
     val scan = KotlinScan(source).apply { run() }
     return scan.literals.mapNotNull { literal ->
-        val before = String(scan.code, 0, literal.start).takeLast(CONTEXT)
+        val from = maxOf(0, literal.start - CONTEXT)
+        val before = String(scan.code, from, literal.start - from)
         if (literal.shown.none(Char::isLetter) || !ShownArgument.containsMatchIn(before)) return@mapNotNull null
         HardcodedString(line = source.lineAt(literal.start), text = literal.text)
     }
@@ -51,6 +52,8 @@ private class KotlinScan(private val source: String) {
                 source.startsWith("\"\"\"", index) -> string(raw = true)
                 source[index] == '"' -> string(raw = false)
                 source[index] == '\'' -> charLiteral()
+                // A backticked name, such as a test's, may hold an apostrophe or a quote.
+                source[index] == '`' -> index = source.indexOf('`', index + 1).let { if (it < 0) source.length else it + 1 }
                 source[index] == '{' -> { depth++; index++ }
                 source[index] == '}' -> {
                     if (untilBrace && depth == 0) return
@@ -83,7 +86,10 @@ private class KotlinScan(private val source: String) {
     private fun charLiteral() {
         val start = index
         index++
-        while (index < source.length && source[index] != '\'') index += if (source[index] == '\\') 2 else 1
+        // A char literal never spans lines, so a stray apostrophe can't swallow the code after it.
+        while (index < source.length && source[index] != '\'' && source[index] != '\n') {
+            index += if (source[index] == '\\') 2 else 1
+        }
         index++
         blankFrom(start)
     }

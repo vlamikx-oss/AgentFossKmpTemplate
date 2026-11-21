@@ -76,6 +76,18 @@ class HardcodedStringsTest {
     }
 
     @Test
+    fun `reads past an apostrophe in a backticked name and char literals`() {
+        val source = """
+            fun `doesn't show it`() = Unit
+            val quote = '"'
+            val escaped = '\''
+            Text("Hello")
+        """.trimIndent()
+
+        assertEquals(listOf(HardcodedString(line = 4, text = "Hello")), findHardcodedStrings(source))
+    }
+
+    @Test
     fun `keeps counting lines after a raw string and a template with a nested string`() {
         val source = """
             val pattern = ${"\"\"\""}

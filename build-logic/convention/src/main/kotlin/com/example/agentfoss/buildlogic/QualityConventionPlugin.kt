@@ -2,6 +2,7 @@ package com.example.agentfoss.buildlogic
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.file.FileTree
 import org.gradle.kotlin.dsl.register
 
 /**
@@ -22,12 +23,7 @@ class QualityConventionPlugin : Plugin<Project> {
             androidValues.from(
                 layout.projectDirectory.dir(ANDROID_APP_RES).asFileTree.matching { include("values-*/**") },
             )
-            composeValues.from(
-                layout.projectDirectory.asFileTree.matching {
-                    include("**/src/main/composeResources/values-*/**", "**/src/*Main/composeResources/values-*/**")
-                    exclude("**/build/**", ".*/**", "build-logic/**")
-                },
-            )
+            composeValues.from(moduleMainFiles("composeResources/values-*/**"))
             report.set(layout.buildDirectory.file("reports/checkLocales.txt"))
         }
         ciCheck(checkLocales)
@@ -36,12 +32,7 @@ class QualityConventionPlugin : Plugin<Project> {
             group = "verification"
             description = "Checks that no user-facing string is typed into the code instead of the resources."
             rootDirectory.set(layout.projectDirectory)
-            sources.from(
-                layout.projectDirectory.asFileTree.matching {
-                    include("**/src/main/kotlin/**/*.kt", "**/src/*Main/kotlin/**/*.kt")
-                    exclude("**/build/**", ".*/**", "build-logic/**")
-                },
-            )
+            sources.from(moduleMainFiles("kotlin/**/*.kt"))
             report.set(layout.buildDirectory.file("reports/checkHardcodedStrings.txt"))
         }
         ciCheck(checkHardcodedStrings)
@@ -50,4 +41,16 @@ class QualityConventionPlugin : Plugin<Project> {
         val buildLogic = gradle.includedBuilds.find { it.name == "build-logic" }
         if (buildLogic != null) ciCheck(buildLogic.task(":convention:test"))
     }
+}
+
+/** Why the app's strings live in resources and how its locales are kept: the ADR the string checks cite. */
+internal const val STRINGS_ADR = "docs/adr/0015-per-module-strings.md"
+
+/**
+ * The files under [path] in every module's main source sets (`main`, `commonMain`, `androidMain`, `jvmMain` …), never
+ * a test's. Build output, hidden folders and `build-logic` are left out.
+ */
+private fun Project.moduleMainFiles(path: String): FileTree = layout.projectDirectory.asFileTree.matching {
+    include("**/src/main/$path", "**/src/*Main/$path")
+    exclude("**/build/**", ".*/**", "build-logic/**")
 }

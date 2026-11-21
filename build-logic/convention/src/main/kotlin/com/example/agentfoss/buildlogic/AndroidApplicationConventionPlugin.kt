@@ -36,7 +36,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 // The default language is in `res/resources.properties`.
                 generateLocaleConfig = true
                 // Libraries bring translations into many more languages. Only the app's own are worth packing.
-                localeFilters += listOf(DEFAULT_LOCALE) + appLocaleQualifiers()
+                localeFilters += listOf(defaultLanguage()) + appLocaleQualifiers()
             }
             buildTypes {
                 getByName("debug") {
@@ -55,12 +55,23 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
     }
 }
 
+/** The app's Android resources, relative to its module. Their locales are the ones the app advertises. */
+private const val MAIN_RES = "src/main/res"
+
+/** The Android app's resources, relative to the root project, for the checks that look across modules. */
+internal const val ANDROID_APP_RES = "app/android/$MAIN_RES"
+
 /** The language of the strings in the unqualified `values` folders, as `res/resources.properties` says. */
-private const val DEFAULT_LOCALE = "en"
+private fun Project.defaultLanguage(): String {
+    val file = layout.projectDirectory.dir(MAIN_RES).file("resources.properties")
+    val text = providers.fileContents(file).asText.get()
+    val locale = Properties().apply { load(text.reader()) }.getProperty("unqualifiedResLocale")
+    return checkNotNull(locale) { "$MAIN_RES/resources.properties must set unqualifiedResLocale." }.substringBefore('-')
+}
 
 /** The resource qualifiers of the locales the app's own `values-…` folders hold, such as `de` or `pt-rBR`. */
 private fun Project.appLocaleQualifiers(): List<String> =
-    layout.projectDirectory.dir("src/main/res").asFile.listFiles().orEmpty()
+    layout.projectDirectory.dir(MAIN_RES).asFile.listFiles().orEmpty()
         .mapNotNull { localeOfValuesFolder(it.name) }
         .distinct()
         .sorted()

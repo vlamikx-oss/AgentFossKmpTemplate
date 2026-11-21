@@ -40,14 +40,10 @@ abstract class CheckHardcodedStringsTask : DefaultTask() {
             findHardcodedStrings(file.readText()).map { found ->
                 "[AF-L10N-02] \"${found.text}\" is shown as it is at $path:${found.line}. " +
                     "Fix: add it to $strings (or core/resources if several modules show it) and show it with " +
-                    "stringResource(Res.string.<name>), so it can be translated. Why: $ADR"
+                    "stringResource(Res.string.<name>), so it can be translated. Why: $STRINGS_ADR"
             }
         }
         if (problems.isNotEmpty()) throw GradleException(problems.joinToString(separator = "\n"))
         report.get().asFile.writeText("Checked ${sources.files.size} files.\n")
-    }
-
-    private companion object {
-        const val ADR = "docs/adr/0015-per-module-strings.md"
     }
 }

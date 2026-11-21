@@ -31,7 +31,11 @@ class CheckLocalesTest {
 
         val output = checkLocales().buildAndFail().output
 
-        assertContains(output, "[AF-L10N-01] Locale 'de' is translated in features/characters/presentation")
+        assertContains(
+            output,
+            "[AF-L10N-01] Locale 'de' is translated, but Android doesn't advertise it, at " +
+                "features/characters/presentation/src/commonMain/composeResources/values-de/strings.xml.",
+        )
         assertContains(output, "Fix: add app/android/src/main/res/values-de/strings.xml")
     }
 
@@ -42,7 +46,12 @@ class CheckLocalesTest {
 
         val output = checkLocales().buildAndFail().output
 
-        assertContains(output, "[AF-L10N-01] Android advertises locale 'pt-BR' (app/android/src/main/res/values-pt-rBR)")
+        assertContains(
+            output,
+            "[AF-L10N-01] Android advertises locale 'pt-BR', but no module's Compose resources are translated into " +
+                "it, at app/android/src/main/res/values-pt-rBR/strings.xml.",
+        )
+        assertContains(output, "Fix: add src/commonMain/composeResources/values-pt-rBR/strings.xml")
     }
 
     @Test
