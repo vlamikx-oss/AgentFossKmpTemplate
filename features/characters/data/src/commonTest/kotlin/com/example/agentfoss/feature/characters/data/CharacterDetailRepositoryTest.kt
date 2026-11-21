@@ -2,7 +2,9 @@ package com.example.agentfoss.feature.characters.data
 
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.annotations.ApolloExperimental
+import com.apollographql.apollo.api.Error
 import com.apollographql.apollo.testing.QueueTestNetworkTransport
+import com.apollographql.apollo.testing.enqueueTestNetworkError
 import com.apollographql.apollo.testing.enqueueTestResponse
 import com.example.agentfoss.core.common.AppError
 import com.example.agentfoss.core.common.BuildInfo
@@ -87,7 +89,29 @@ class CharacterDetailRepositoryTest {
     }
 
     @Test
-    fun loadsTheEpisodesInOneRequestInTheOrderAskedFor() = runTest(dispatcher) {
+    fun failsTheCharacterWithANetworkErrorWhenItsRequestGetsNoAnswer() = runTest(dispatcher) {
+        apolloClient.enqueueTestNetworkError()
+
+        val failure = repository().character("2").exceptionOrNull()
+
+        assertIs<AppError.Network>(failure)
+    }
+
+    @Test
+    fun failsTheCharacterWithTheGraphQlErrorsWhenTheServerAnswersWithErrorsInsteadOfData() = runTest(dispatcher) {
+        apolloClient.enqueueTestResponse(
+            CharacterQuery(id = "2"),
+            data = null,
+            errors = listOf(Error.Builder("Too many requests").build()),
+        )
+
+        val failure = repository().character("2").exceptionOrNull()
+
+        assertEquals(listOf("Too many requests"), assertIs<AppError.GraphQl>(failure).errors)
+    }
+
+    @Test
+    fun loadsTheEpisodesInOneRequestInTheOrderAskedFor()= runTest(dispatcher) {
         val requests = mutableListOf<String>()
         val repository = repository { request ->
             requests += request.url.toString()

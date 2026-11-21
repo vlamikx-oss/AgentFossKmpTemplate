@@ -46,7 +46,7 @@ object ListDetailPanes {
 }
 
 /**
- * Shows a list entry and the detail entry on top of it side by side when the window is at least [MIN_TWO_PANE_WIDTH]
+ * Shows a list entry and the detail entry on top of it side by side when the window is at least [MinTwoPaneWidth]
  * wide, and one of them at a time when it isn't. Every other entry is left to the next strategy.
  *
  * It replaces Material 3 Adaptive's `ListDetailSceneStrategy` (spike S4, BLUEPRINT §14). On desktop, after the window
@@ -80,13 +80,13 @@ class ListDetailSceneStrategy<T : Any>(
 }
 
 /**
- * The [ListDetailSceneStrategy] for the current window: two panes once the window is at least [MIN_TWO_PANE_WIDTH]
+ * The [ListDetailSceneStrategy] for the current window: two panes once the window is at least [MinTwoPaneWidth]
  * wide. It changes as the window is resized, folded or unfolded.
  */
 @Composable
 fun <T : Any> rememberListDetailSceneStrategy(paneSeparator: @Composable () -> Unit = {}): ListDetailSceneStrategy<T> {
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val twoPanes = windowWidth >= MIN_TWO_PANE_WIDTH
+    val twoPanes = windowWidth >= MinTwoPaneWidth
     return remember(twoPanes, paneSeparator) { ListDetailSceneStrategy(twoPanes, paneSeparator) }
 }
 
@@ -94,7 +94,7 @@ fun <T : Any> rememberListDetailSceneStrategy(paneSeparator: @Composable () -> U
  * The narrowest window that shows two panes: Material's medium width, which an unfolded foldable and a tablet have, and
  * a phone in portrait doesn't.
  */
-val MIN_TWO_PANE_WIDTH: Dp = 600.dp
+val MinTwoPaneWidth: Dp = 600.dp
 
 /** The widest the list pane gets. It takes up to 40% of the width below that. */
 private val MaxListPaneWidth = 360.dp
@@ -132,7 +132,7 @@ private data class ListDetailScene<T : Any>(
             targetState = detail ?: list,
             contentKey = { it.contentKey },
             transitionSpec = {
-                if (targetState !== list) {
+                if (targetState.contentKey != list.contentKey) {
                     slideInHorizontally { it } togetherWith slideOutHorizontally { -it / SLIDE_PARALLAX }
                 } else {
                     slideInHorizontally { -it / SLIDE_PARALLAX } togetherWith slideOutHorizontally { it }

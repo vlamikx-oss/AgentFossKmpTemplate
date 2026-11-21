@@ -39,7 +39,8 @@ fun App(graph: AppGraphBase) {
                 onBack = navigator::back,
                 // Shows a list entry and a detail entry side by side when the window is wide enough, and one at a
                 // time when it isn't. The entries say which is which with their metadata.
-                sceneStrategies = listOf(rememberListDetailSceneStrategy(paneSeparator = PaneSeparator)),                entryDecorators = listOf(
+                sceneStrategies = listOf(rememberListDetailSceneStrategy(paneSeparator = PaneSeparator)),
+                entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     // Gives each entry its own ViewModels, and clears them when the entry leaves the back stack.
                     rememberViewModelStoreNavEntryDecorator(),

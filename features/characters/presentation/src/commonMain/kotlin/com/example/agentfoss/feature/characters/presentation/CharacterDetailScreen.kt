@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,17 +75,11 @@ internal fun CharacterDetailScreen(
         },
     ) { contentPadding ->
         when (val status = state.character) {
-            CharacterStatus.Loading -> Box(
-                modifier = Modifier.fillMaxSize().padding(contentPadding),
-                contentAlignment = Alignment.Center,
-            ) {
+            CharacterStatus.Loading -> Centered(contentPadding) {
                 CircularProgressIndicator()
             }
 
-            is CharacterStatus.Failed -> Box(
-                modifier = Modifier.fillMaxSize().padding(contentPadding),
-                contentAlignment = Alignment.Center,
-            ) {
+            is CharacterStatus.Failed -> Centered(contentPadding) {
                 LoadFailureMessage(
                     title = stringResource(Res.string.character_load_failed),
                     failure = status.failure,
@@ -101,6 +96,11 @@ internal fun CharacterDetailScreen(
             }
         }
     }
+}
+
+@Composable
+private fun Centered(contentPadding: PaddingValues, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) { content() }
 }
 
 /** What the detail pane shows next to the list before the user has picked a character. */

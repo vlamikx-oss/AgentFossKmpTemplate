@@ -8,8 +8,8 @@ import androidx.paging.map
 import com.example.agentfoss.core.database.AppDatabase
 import com.example.agentfoss.feature.characters.domain.Character
 import com.example.agentfoss.feature.characters.domain.CharacterDetail
-import com.example.agentfoss.feature.characters.domain.Episode
 import com.example.agentfoss.feature.characters.domain.CharacterRepository
+import com.example.agentfoss.feature.characters.domain.Episode
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
