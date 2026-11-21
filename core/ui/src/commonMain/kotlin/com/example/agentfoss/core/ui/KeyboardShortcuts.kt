@@ -67,7 +67,7 @@ fun shortcutLabel(shortcut: KeyboardShortcut): String = buildList {
 }.joinToString("+")
 
 /** The digit keys, which open the top-level destinations, in order. */
-private val DigitKeys = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
+internal val DigitKeys =listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
 
 /**
  * What is printed on each key that [AppShortcuts] uses. A shortcut on a key missing here can't be labelled, which
@@ -240,5 +240,11 @@ private fun KeyEvent.toShortcut(): KeyboardShortcut? =
     if (type != KeyEventType.KeyDown || isMetaPressed) {
         null
     } else {
-        KeyboardShortcut(key, ctrl = isCtrlPressed, shift = isShiftPressed, alt = isAltPressed)
+        KeyboardShortcut(shortcutKey(), ctrl = isCtrlPressed, shift = isShiftPressed, alt = isAltPressed)
     }
+
+/**
+ * The key a shortcut means by this event: the key at the event's place on the keyboard where the keyboard layout
+ * would name it otherwise, such as the digits of the number row.
+ */
+internal expect fun KeyEvent.shortcutKey(): Key
