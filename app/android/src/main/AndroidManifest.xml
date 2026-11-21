@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- A Googlebook or a Chromebook without a touchscreen can install the app: it works with a keyboard and a mouse. -->
+    <!-- A Googlebook or a Chromebook without a touchscreen can install the app: it works with a keyboard and a
+         mouse. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />

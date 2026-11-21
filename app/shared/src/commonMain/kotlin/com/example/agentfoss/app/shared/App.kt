@@ -80,19 +80,19 @@ fun App(graph: AppGraphBase, openedLink: NavKey? = null, newLinks: Flow<NavKey> 
             // Ctrl+1, Ctrl+2 and so on open the destinations, as their items in the bar or rail do. The screens add
             // their own shortcuts, such as back.
             val destinationShortcuts = remember(navigator) {
-                TopLevelDestinations.mapIndexedNotNull { index, destination ->
-                    AppShortcuts.destination(index)?.let { it to { navigator.replaceRoot(destination.key) } }
+                TopLevelDestinations.mapNotNull { destination ->
+                    destination.shortcut?.let { it to { navigator.replaceRoot(destination.key) } }
                 }.toMap()
             }
             KeyboardShortcutRoot(destinationShortcuts) {
                 // A bar on a narrow window, a rail on a wide one. Picking a destination makes it the only screen.
                 AdaptiveNavigationScaffold(
                     navigationItems = {
-                        TopLevelDestinations.forEachIndexed { index, destination ->
+                        TopLevelDestinations.forEach { destination ->
                             item(
                                 selected = backStack.firstOrNull() == destination.key,
                                 onClick = { navigator.replaceRoot(destination.key) },
-                                icon = { DestinationIcon(destination, AppShortcuts.destination(index)) },
+                                icon = { DestinationIcon(destination) },
                                 label = { Text(stringResource(destination.label)) },
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             )
@@ -127,16 +127,22 @@ fun App(graph: AppGraphBase, openedLink: NavKey? = null, newLinks: Flow<NavKey> 
     }
 }
 
-/** A screen the navigation bar or rail leads to. */
-internal class TopLevelDestination(val key: NavKey, val label: StringResource, val icon: DrawableResource)
+/** A screen the navigation bar or rail leads to, and the [shortcut] that opens it, if its position has one. */
+internal class TopLevelDestination(
+    val key: NavKey,
+    val label: StringResource,
+    val icon: DrawableResource,
+    val shortcut: KeyboardShortcut?,
+)
 
 /**
  * The icon of [destination] in the bar or rail. The label below it already names the destination, so the icon has no
- * description, and its tooltip is there to show the [shortcut].
+ * description, and its tooltip is there to show the destination's shortcut.
  */
 @Composable
-private fun DestinationIcon(destination: TopLevelDestination, shortcut: KeyboardShortcut?) {
+private fun DestinationIcon(destination: TopLevelDestination) {
     val icon = @Composable { Icon(painterResource(destination.icon), contentDescription = null) }
+    val shortcut = destination.shortcut
     if (shortcut == null) {
         icon()
     } else {
@@ -146,8 +152,18 @@ private fun DestinationIcon(destination: TopLevelDestination, shortcut: Keyboard
 
 /** The destinations in the navigation bar or rail, in order. The first is the screen the app opens on. */
 internal val TopLevelDestinations = listOf(
-    TopLevelDestination(CharactersKey, Res.string.destination_characters, Res.drawable.person),
-    TopLevelDestination(SettingsKey, Res.string.destination_settings, Res.drawable.settings),
+    TopLevelDestination(
+        CharactersKey,
+        Res.string.destination_characters,
+        Res.drawable.person,
+        AppShortcuts.destination(0),
+    ),
+    TopLevelDestination(
+        SettingsKey,
+        Res.string.destination_settings,
+        Res.drawable.settings,
+        AppShortcuts.destination(1),
+    ),
 )
 
 /** The design system's name for the theme the user picked. */

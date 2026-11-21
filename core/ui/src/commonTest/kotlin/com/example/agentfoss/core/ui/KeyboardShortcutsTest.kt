@@ -166,11 +166,17 @@ class KeyboardShortcutsTest {
     }
 
     @Test
-    fun everyShortcutHasALabel() {
-        assertEquals("Alt+←", AppShortcuts.Back.label)
-        assertEquals("Ctrl+R", AppShortcuts.Refresh.label)
-        assertEquals("Ctrl+1", AppShortcuts.destination(0)?.label)
-        assertEquals("Ctrl+9", AppShortcuts.destination(8)?.label)
+    fun everyShortcutHasALabel() = runComposeUiTest {
+        val labels = mutableListOf<String>()
+        setContent {
+            AppShortcuts.ScreenShortcuts.keys.forEach { labels += shortcutLabel(it) }
+            listOfNotNull(AppShortcuts.destination(0), AppShortcuts.destination(8)).forEach {
+                labels += shortcutLabel(it)
+            }
+        }
+        waitForIdle()
+
+        assertEquals(listOf("Alt+←", "Ctrl+R", "Ctrl+1", "Ctrl+9"), labels)
     }
 
     @Test

@@ -33,7 +33,13 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.InspectorInfo
 import com.example.agentfoss.core.resources.generated.resources.Res
+import com.example.agentfoss.core.resources.generated.resources.key_alt
+import com.example.agentfoss.core.resources.generated.resources.key_ctrl
+import com.example.agentfoss.core.resources.generated.resources.key_shift
+import com.example.agentfoss.core.resources.generated.resources.navigate_back
+import com.example.agentfoss.core.resources.generated.resources.refresh
 import com.example.agentfoss.core.resources.generated.resources.with_shortcut
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -46,24 +52,30 @@ data class KeyboardShortcut(
     val ctrl: Boolean = false,
     val shift: Boolean = false,
     val alt: Boolean = false,
-) {
-    /** How the shortcut is written for the user, such as "Ctrl+R", in a tooltip or a menu. */
-    val label: String
-        get() = buildList {
-            if (ctrl) add("Ctrl")
-            if (alt) add("Alt")
-            if (shift) add("Shift")
-            add(KeyLabels.getValue(key))
-        }.joinToString("+")
-}
-
-/** How the keys that [AppShortcuts] use are written. A shortcut with a key missing here has no label. */
-private val KeyLabels: Map<Key, String> = mapOf(
-    Key.One to "1", Key.Two to "2", Key.Three to "3", Key.Four to "4", Key.Five to "5",
-    Key.Six to "6", Key.Seven to "7", Key.Eight to "8", Key.Nine to "9",
-    Key.R to "R",
-    Key.DirectionLeft to "←",
 )
+
+/**
+ * How [shortcut] is written for the user, such as "Ctrl+R", in a tooltip or a menu. The names of the modifiers are
+ * translated, as they differ by language (German says "Strg"), and the key is written as it is printed on it.
+ */
+@Composable
+fun shortcutLabel(shortcut: KeyboardShortcut): String = buildList {
+    if (shortcut.ctrl) add(stringResource(Res.string.key_ctrl))
+    if (shortcut.alt) add(stringResource(Res.string.key_alt))
+    if (shortcut.shift) add(stringResource(Res.string.key_shift))
+    add(KeySymbols.getValue(shortcut.key))
+}.joinToString("+")
+
+/** The digit keys, which open the top-level destinations, in order. */
+private val DigitKeys = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
+
+/**
+ * What is printed on each key that [AppShortcuts] uses. A shortcut on a key missing here can't be labelled, which
+ * `KeyboardShortcutsTest` catches for every shortcut in [AppShortcuts].
+ */
+private val KeySymbols: Map<Key, String> =
+    DigitKeys.mapIndexed { index, key -> key to "${index + 1}" }.toMap() +
+        mapOf(Key.R to "R", Key.DirectionLeft to "←")
 
 /**
  * Every keyboard shortcut of the app, defined once here. The key handling, the tooltips that name a shortcut and the
@@ -82,17 +94,22 @@ object AppShortcuts {
 
     /** Ctrl+1 to Ctrl+9 open the top-level destinations, in the order the navigation bar or rail shows them. */
     fun destination(index: Int): KeyboardShortcut? =
-        DestinationKeys.getOrNull(index)?.let { KeyboardShortcut(it, ctrl = true) }
+        DigitKeys.getOrNull(index)?.let { KeyboardShortcut(it, ctrl = true) }
 
-    private val DestinationKeys = listOf(
-        Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine,
+    /**
+     * The shortcuts that screens add with [KeyboardShortcutAction], with the name of what each does, in the order a
+     * list of the app's shortcuts shows them. A new one goes here too, so the lists can't miss it.
+     */
+    val ScreenShortcuts: Map<KeyboardShortcut, StringResource> = mapOf(
+        Back to Res.string.navigate_back,
+        Refresh to Res.string.refresh,
     )
 }
 
 /** A control's [label] followed by its [shortcut], such as "Back (Alt+←)", for a tooltip. */
 @Composable
 fun withShortcut(label: String, shortcut: KeyboardShortcut): String =
-    stringResource(Res.string.with_shortcut, label, shortcut.label)
+    stringResource(Res.string.with_shortcut, label, shortcutLabel(shortcut))
 
 /**
  * The outermost element of the app, which runs the app-wide shortcuts in [actions], and the shortcuts that the screens
@@ -115,12 +132,16 @@ fun KeyboardShortcutRoot(
     val screenActions = remember { ScreenShortcutActions() }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+    // The screens' shortcuts come first, so a screen can take over an app-wide one while it is shown.
+    val actionFor = remember(screenActions, actions) {
+        { shortcut: KeyboardShortcut -> screenActions.actionFor(shortcut) ?: actions[shortcut] }
+    }
     Box(
         modifier = modifier
             .focusRequester(focusRequester)
             // Takes the focus back when the focused element leaves the screen, such as a row scrolled far away.
             .onFocusChanged { if (!it.hasFocus) focusRequester.requestFocus() }
-            .then(KeyboardShortcutsElement { shortcut -> screenActions.actionFor(shortcut) ?: actions[shortcut] })
+            .then(KeyboardShortcutsElement(actionFor))
             .focusTarget(),
     ) {
         CompositionLocalProvider(LocalScreenShortcutActions provides screenActions, content = content)
@@ -146,14 +167,16 @@ private val LocalScreenShortcutActions = staticCompositionLocalOf<ScreenShortcut
 
 /** The shortcuts the shown screens added, oldest first. */
 private class ScreenShortcutActions {
-    private class Added(val shortcut: KeyboardShortcut, val action: State<() -> Unit>)
+    /** One shortcut a screen added. Removing it takes back that addition and no other. */
+    class Added(val shortcut: KeyboardShortcut, val action: State<() -> Unit>)
 
     private val added = mutableStateListOf<Added>()
 
-    fun add(shortcut: KeyboardShortcut, action: State<() -> Unit>): Any = Added(shortcut, action).also { added += it }
+    fun add(shortcut: KeyboardShortcut, action: State<() -> Unit>): Added =
+        Added(shortcut, action).also { added += it }
 
-    fun remove(token: Any) {
-        added.remove(token)
+    fun remove(addition: Added) {
+        added.remove(addition)
     }
 
     fun actionFor(shortcut: KeyboardShortcut): (() -> Unit)? =
@@ -191,6 +214,9 @@ private class KeyboardShortcutsNode(var actionFor: (KeyboardShortcut) -> (() -> 
         if (event.type == KeyEventType.KeyUp) {
             return keysDown.remove(event.key)
         }
+        // Only the key held last repeats, so a press of another key means the user let go of the ones held before.
+        // Their releases may never have arrived, such as when the window lost the focus while they were down.
+        if (event.type == KeyEventType.KeyDown && event.key !in keysDown) keysDown.clear()
         val shortcut = event.toShortcut() ?: return false
         FocusDirections[shortcut]?.let { direction -> return currentValueOf(LocalFocusManager).moveFocus(direction) }
         val action = actionFor(shortcut) ?: return false

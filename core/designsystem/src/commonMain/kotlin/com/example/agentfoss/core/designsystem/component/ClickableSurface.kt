@@ -23,6 +23,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -69,9 +70,13 @@ fun ClickableSurface(
     val interactionSource = remember { MutableInteractionSource() }
     val styleState = rememberUpdatedStyleState(interactionSource) { it.isEnabled = enabled }
     val style = stateLayerStyle(MaterialTheme.colorScheme.onSurface)
-    // Where the menu opens, from the top start corner of the area. Null while it is closed.
+    // Where the menu opens, counted from the top start corner of the area, so from the right in a right-to-left
+    // layout. Null while it is closed.
     var menuPosition by remember { mutableStateOf<Offset?>(null) }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    val layoutDirection by rememberUpdatedState(LocalLayoutDirection.current)
+    // The keyboard and a long press have no point to open at, so the menu opens below the area, at its start.
+    val openBelow = { menuPosition = Offset(0f, size.height.toFloat()) }
     val hasMenu = enabled && contextMenu.isNotEmpty()
     Box(
         modifier = modifier
@@ -79,8 +84,11 @@ fun ClickableSurface(
             .then(
                 if (hasMenu) {
                     Modifier
-                        .openMenuOnSecondaryClick { menuPosition = it }
-                        .openMenuOnMenuKey { menuPosition = Offset.Zero }
+                        .openMenuOnSecondaryClick { click ->
+                            val fromStart = if (layoutDirection == LayoutDirection.Ltr) click.x else size.width - click.x
+                            menuPosition = Offset(fromStart, click.y)
+                        }
+                        .openMenuOnMenuKey(openBelow)
                         .semantics {
                             customActions = contextMenu.map { item ->
                                 CustomAccessibilityAction(item.label) { item.onClick(); true }
@@ -94,7 +102,7 @@ fun ClickableSurface(
                 interactionSource = interactionSource,
                 indication = ripple(),
                 enabled = enabled,
-                onLongClick = if (hasMenu) ({ menuPosition = Offset.Zero }) else null,
+                onLongClick = if (hasMenu) openBelow else null,
                 onClick = onClick,
             )
             .styleable(styleState, style),
@@ -123,10 +131,10 @@ private fun ContextMenu(
     onDismiss: () -> Unit,
 ) {
     // A menu is placed below its anchor, at the anchor's start, so the offset counts from the bottom start corner.
+    // `position` already counts from the start, in either layout direction.
     val offset = with(LocalDensity.current) {
         val from = position ?: Offset.Zero
-        val x = if (LocalLayoutDirection.current == LayoutDirection.Ltr) from.x else areaSize.width - from.x
-        DpOffset(x.toDp(), (from.y - areaSize.height).toDp())
+        DpOffset(from.x.toDp(), (from.y - areaSize.height).toDp())
     }
     DropdownMenu(expanded = position != null, onDismissRequest = onDismiss, offset = offset) {
         items.forEach { item ->

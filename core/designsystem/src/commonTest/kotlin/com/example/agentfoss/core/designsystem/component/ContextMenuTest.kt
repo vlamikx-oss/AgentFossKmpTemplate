@@ -20,6 +20,7 @@ import com.example.agentfoss.core.designsystem.theme.AgentFossTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The menu of a [ClickableSurface], opened by a mouse, a keyboard or a screen reader. */
 @OptIn(ExperimentalTestApi::class)
@@ -53,6 +54,21 @@ class ContextMenuTest {
         }
 
         assertEquals(listOf("Share"), picked)
+    }
+
+    @Test
+    fun aMenuOpenedFromTheKeyboardOpensBelowTheRow() = runComposeUiTest {
+        setContent { RowWithMenu(onPick = {}) }
+
+        onRoot().performKeyInput {
+            pressKey(Key.Tab)
+            withKeyDown(Key.ShiftLeft) { pressKey(Key.F10) }
+        }
+        waitUntilExactlyOneExists(hasText("Copy"))
+
+        val row = onNodeWithText("Row").fetchSemanticsNode().boundsInWindow
+        val firstItem = onNodeWithText("Copy").fetchSemanticsNode().boundsInWindow
+        assertTrue(firstItem.top >= row.bottom, "The menu starts at ${firstItem.top}, above the row's end ${row.bottom}")
     }
 
     @Test
