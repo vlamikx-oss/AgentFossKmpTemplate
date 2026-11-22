@@ -22,7 +22,9 @@ Each `[AF-ARCH-…]` failure cites an ADR, but the table of which module may dep
 | `core:common`, `core:model`, `core:di`, `core:resources` | no project module |
 | `core:testing` | any core module, from test source sets only |
 
+- `data` and `presentation` may also see `core:common` and `core:model`, which the blueprint's table left out. Their `domain` already gives them `core:common`, and the types a cross-feature contract shares live in `core:model` (ADR-0043), so forbidding either would only force workarounds.
 - No core module depends on a Feature or an app module.
+- A `domain` imports no Compose, Metro, Android, Ktor, Apollo or Room. The graph can't see libraries, so `:architecture-tests` checks the imports.
 - Everything a `data` Layer declares at the top level is `internal` or `private`. Metro's `generateContributionProviders` lets the graph see internal contributions, so other modules only see the `domain`'s interfaces.
 - `*Dto` types live in `data`, and ViewModels in `presentation`.
 - Only `data`, `core:*` and the Composition root import Apollo, Ktor or Room (ADR-0026).

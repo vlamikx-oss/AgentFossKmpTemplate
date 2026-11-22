@@ -20,6 +20,16 @@ internal object ProjectSources {
 
     /** The root project, for the files Konsist doesn't read, such as manifests and build scripts. */
     val rootDir: File = File(checkNotNull(System.getProperty("agentfoss.rootDir")) { "Run through Gradle." })
+
+    /** Every file under the root, outside build output, hidden folders and these tests, in a stable order. */
+    fun walk(): List<File> = rootDir.walkTopDown()
+        .onEnter { it.name != "build" && !it.name.startsWith(".") && it.name != "architecture-tests" }
+        .filter { it.isFile }
+        .sortedBy { it.path }
+        .toList()
+
+    /** A file from [walk] and a line of it, as `path/from/root:line`. */
+    fun where(file: File, line: Int): String = "${file.relativeTo(rootDir).invariantSeparatorsPath}:$line"
 }
 
 /** A test source set: `commonTest`, `jvmTest`, `androidHostTest`, `test` … */
@@ -29,10 +39,6 @@ internal val KoSourceSetProvider.isTest: Boolean
 /** `data` for a file of `features/characters/data`, or null outside a Feature. */
 internal val KoModuleProvider.layer: String?
     get() = moduleName.split('/').takeIf { it.size == 3 && it[0] == "features" }?.get(2)
-
-/** `characters` for a file of `features/characters/data`, or null outside a Feature. */
-internal val KoModuleProvider.feature: String?
-    get() = moduleName.split('/').takeIf { it.size == 3 && it[0] == "features" }?.get(1)
 
 /** Where a declaration is, as `path/from/root.kt:line`. */
 internal val <T> T.where: String where T : KoLocationProvider, T : KoPathProvider

@@ -82,14 +82,22 @@ import io.ktor.client.HttpClient
 internal fun selftestClient(): HttpClient = HttpClient()'
 expect AF-ARCH-13 "features/settings/presentation imports io.ktor.client.HttpClient"
 
+put features/settings/domain/$pkg/feature/settings/domain/SelftestCompose.kt \
+    'package com.example.agentfoss.feature.settings.domain
+
+import androidx.compose.runtime.Immutable'
+expect AF-ARCH-14 "features/settings/domain imports androidx.compose.runtime.Immutable"
+
 put features/settings/api/$pkg/feature/settings/api/SelftestKey.kt \
     'package com.example.agentfoss.feature.settings.api
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
+sealed interface SelftestKeys : NavKey
+
 @Serializable
-data object SelftestKey : NavKey'
+data object SelftestKey : SelftestKeys'
 expect AF-NAV-01 "NavKey SelftestKey isn't registered"
 
 put features/settings/presentation/$pkg/feature/settings/presentation/SelftestGrid.kt \

@@ -2,8 +2,11 @@ package com.example.agentfoss.buildlogic
 
 /**
  * Every rule a check enforces, with the ID its failure prints (ADR-0035). This is the one declaration of the rules:
- * `docs/RULES.md` is rendered from it (`generateRulesDoc`, checked by `checkRulesDoc`), the checks in `build-logic`
- * format their messages with it, and `:architecture-tests` gets a copy of it as generated code.
+ * `docs/RULES.md` is rendered from it (`generateRulesDoc`, checked by `checkRulesDoc`), and `:architecture-tests` gets
+ * a copy of it as generated code. The checks in `build-logic` print [message], except `checkLocales` and
+ * `checkHardcodedStrings`, which predate it and word their own lines but cite [why].
+ *
+ * A check whose violation has no line, such as a dependency between modules, names the file alone after "at".
  *
  * Adding a rule: add it here, make its check fail with [message], plant a violation of it in
  * `scripts/ci/selftest-rules.sh`, and run `./gradlew generateRulesDoc`.
@@ -104,7 +107,7 @@ internal enum class AgentRule(
     ARCH_12(
         "AF-ARCH-12",
         "A ViewModel is declared only in a Feature's `presentation`.",
-        "move it to the presentation Layer of the Feature whose screen it serves",
+        "move it to the Presentation layer of the Feature whose screen it serves",
         SOURCE_CHECK,
         "0011-one-viewmodel-per-entry.md",
     ),
@@ -114,6 +117,13 @@ internal enum class AgentRule(
         "move the code to the Feature's data and give the other Layers a domain type instead",
         SOURCE_CHECK,
         "0026-coil-image-loading.md",
+    ),
+    ARCH_14(
+        "AF-ARCH-14",
+        "A Feature's `domain` imports no Compose, Metro, Android, Ktor, Apollo or Room.",
+        "drop the import; a domain is pure Kotlin, and its data Layer binds its interfaces with Metro",
+        SOURCE_CHECK,
+        "0043-domain-independent-of-api.md",
     ),
     NAV_01(
         "AF-NAV-01",

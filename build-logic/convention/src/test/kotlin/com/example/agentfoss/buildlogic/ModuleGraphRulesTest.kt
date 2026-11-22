@@ -71,8 +71,8 @@ class ModuleGraphRulesTest {
     }
 
     @Test
-    fun `every rule is registered with module-graph-assert`() {
-        assertTrue(moduleGraphExpressions().isNotEmpty())
-        assertTrue(moduleGraphExpressions().all { " -X> " in it })
+    fun `module-graph-assert gets a well-formed expression for each of the nine graph rules`() {
+        assertEquals(14, moduleGraphExpressions().size)
+        assertTrue(moduleGraphExpressions().all { it.split(" -X> ").size == 2 })
     }
 }

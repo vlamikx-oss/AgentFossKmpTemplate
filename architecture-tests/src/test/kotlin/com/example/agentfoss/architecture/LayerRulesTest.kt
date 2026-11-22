@@ -40,7 +40,7 @@ class LayerRulesTest {
     }
 
     @Test
-    fun `a ViewModel is declared only in a presentation Layer`() {
+    fun `a ViewModel is declared only in a Presentation layer`() {
         val violations = ProjectSources.main.filter { it.layer != "presentation" }.flatMap { file ->
             file.classes()
                 .filter { it.isViewModel && !it.hasAbstractModifier }
@@ -51,6 +51,16 @@ class LayerRulesTest {
                         where = it.where,
                     )
                 }
+        }
+        assertNoViolations(violations)
+    }
+
+    @Test
+    fun `a domain imports no framework`() {
+        val violations = ProjectSources.files.filter { it.layer == "domain" }.flatMap { file ->
+            file.imports
+                .filter { import -> NotInADomain.any { import.name.startsWith(it) } }
+                .map { AgentRule.ARCH_14.message(what = "${file.moduleName} imports ${it.name}", where = it.where) }
         }
         assertNoViolations(violations)
     }
@@ -71,9 +81,24 @@ class LayerRulesTest {
     }
 }
 
+/** A domain is pure Kotlin. Plain libraries such as Paging's common module and kotlinx are fine. */
+private val NotInADomain = listOf(
+    "androidx.compose.",
+    "org.jetbrains.compose.",
+    "dev.zacsweers.metro",
+    "android.",
+    "io.ktor.",
+    "com.apollographql.",
+    "androidx.room.",
+    "androidx.room3.",
+)
+
 /** A class that extends AndroidX's `ViewModel` or the template's `ContractViewModel`. */
 internal val KoClassDeclaration.isViewModel: Boolean
-    get() = parents().any { it.name.substringBefore('<') in setOf("ViewModel", "ContractViewModel") }
+    get() = parentNames().any { it == "ViewModel" || it == CONTRACT_VIEW_MODEL }
+
+/** The template's ViewModel base, in `core:ui`. */
+internal const val CONTRACT_VIEW_MODEL = "ContractViewModel"
 
 private val KoFileDeclaration.maySeeTheDataStack: Boolean
     get() = layer == "data" || moduleName.startsWith("core/") || moduleName == "app/shared"

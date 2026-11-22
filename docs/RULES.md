@@ -97,7 +97,7 @@ A `*Dto` type is declared only in a Feature's `data`.
 
 A ViewModel is declared only in a Feature's `presentation`.
 
-- Fix: move it to the presentation Layer of the Feature whose screen it serves.
+- Fix: move it to the Presentation layer of the Feature whose screen it serves.
 - Checked by: `:architecture-tests:test` (Konsist).
 - Why: [adr/0011-one-viewmodel-per-entry.md](adr/0011-one-viewmodel-per-entry.md)
 
@@ -108,6 +108,14 @@ Apollo, Ktor and Room are imported only in a Feature's `data`, in `core:*` and i
 - Fix: move the code to the Feature's data and give the other Layers a domain type instead.
 - Checked by: `:architecture-tests:test` (Konsist).
 - Why: [adr/0026-coil-image-loading.md](adr/0026-coil-image-loading.md)
+
+## AF-ARCH-14
+
+A Feature's `domain` imports no Compose, Metro, Android, Ktor, Apollo or Room.
+
+- Fix: drop the import; a domain is pure Kotlin, and its data Layer binds its interfaces with Metro.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0043-domain-independent-of-api.md](adr/0043-domain-independent-of-api.md)
 
 ## AF-NAV-01
 

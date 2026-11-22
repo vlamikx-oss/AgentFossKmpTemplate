@@ -93,20 +93,16 @@ class CodeRulesTest {
 
     @Test
     fun `no manifest overrides a library's minSdk`() {
-        val violations = ProjectSources.rootDir.walkTopDown()
-            .onEnter { it.name != "build" && !it.name.startsWith(".") && it.name != "build-logic" }
+        val violations = ProjectSources.walk()
             .filter { it.name == "AndroidManifest.xml" && "/src/" in it.invariantSeparatorsPath }
-            .sortedBy { it.path }
             .flatMap { manifest ->
-                val path = manifest.relativeTo(ProjectSources.rootDir).invariantSeparatorsPath
                 manifest.readLines().withIndex().filter { "overrideLibrary" in it.value }.map { (index, _) ->
                     AgentRule.BUILD_02.message(
                         what = "the manifest uses tools:overrideLibrary, which lets the app call APIs its minSdk lacks",
-                        where = "$path:${index + 1}",
+                        where = ProjectSources.where(manifest, index + 1),
                     )
                 }
             }
-            .toList()
         assertNoViolations(violations)
     }
 }

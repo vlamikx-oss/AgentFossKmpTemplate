@@ -26,9 +26,7 @@ class UiRulesTest {
             ExperimentalApiFlag.findAll(text).map { match ->
                 AgentRule.UI_01.message(
                     what = "a compiler flag opts in to ${match.groupValues[1]}",
-                    where = "${file.relativeTo(
-                        ProjectSources.rootDir,
-                    ).invariantSeparatorsPath}:${text.lineAt(match.range.first)}",
+                    where = ProjectSources.where(file, text.lineAt(match.range.first)),
                 )
             }.toList()
         }
@@ -110,7 +108,7 @@ private fun KoFunctionDeclaration.collectorCount(): Int = CollectorCall.findAll(
 
 /** The third type argument of `ContractViewModel<State, Event, SideEffect>`, or null for any other class. */
 private fun KoClassDeclaration.sideEffectType(): String? = parents()
-    .firstOrNull { it.name.substringBefore('<') == "ContractViewModel" }
+    .firstOrNull { it.name.substringBefore('<') == CONTRACT_VIEW_MODEL }
     ?.text
     ?.substringAfter('<', missingDelimiterValue = "")
     ?.substringBeforeLast('>')
@@ -118,12 +116,12 @@ private fun KoClassDeclaration.sideEffectType(): String? = parents()
     ?.getOrNull(2)
     ?.trim()
 
-/** Every module's Gradle script, and the convention plugins that configure the modules. */
-private fun buildScripts(): List<File> = ProjectSources.rootDir.walkTopDown()
-    .onEnter { it.name != "build" && !it.name.startsWith(".") && it.name != "architecture-tests" }
-    .filter { file ->
-        file.name.endsWith(".gradle.kts") ||
-            (file.extension == "kt" && file.invariantSeparatorsPath.contains("/build-logic/convention/src/main/"))
-    }
-    .sortedBy { it.path }
-    .toList()
+/**
+ * Every module's Gradle script but the design system's, which may opt its own module in, and the convention plugins
+ * that configure the modules.
+ */
+private fun buildScripts(): List<File> = ProjectSources.walk().filter { file ->
+    val path = file.relativeTo(ProjectSources.rootDir).invariantSeparatorsPath
+    (file.name.endsWith(".gradle.kts") && path != "core/designsystem/build.gradle.kts") ||
+        (file.extension == "kt" && path.startsWith("build-logic/convention/src/main/"))
+}

@@ -130,8 +130,8 @@ roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose"
 # SQLite built into the app on both targets, so every device runs the same SQLite (ADR-0007).
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
-# detekt's rules for Compose code, on detekt's own classpath.
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
+# detekt's rules for Compose code, on detekt's own classpath.
 detekt-compose-rules = { module = "io.nlopez.compose.rules:detekt", version.ref = "compose-rules" }
 
 # Gradle plugins on the build-logic classpath.

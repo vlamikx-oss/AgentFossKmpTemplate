@@ -9,11 +9,9 @@
 set -eu
 
 log=$(mktemp)
-trap 'rm -f "$log"' EXIT
-cat "${1:--}" >"$log"
-
 explained=$(mktemp)
 trap 'rm -f "$log" "$explained"' EXIT
+cat "${1:--}" >"$log"
 
 # The checks' own messages, once each.
 grep -o '\[AF-[A-Z0-9]*-[0-9]*\].*' "$log" | sort -u >>"$explained" || true
