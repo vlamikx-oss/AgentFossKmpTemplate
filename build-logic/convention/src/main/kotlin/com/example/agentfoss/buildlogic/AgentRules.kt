@@ -206,6 +206,29 @@ internal enum class AgentRule(
         "`checkHardcodedStrings`",
         "0015-per-module-strings.md",
     ),
+    RELEASE_01(
+        "AF-RELEASE-01",
+        "`versionName` in `version.properties` is `MAJOR.MINOR.PATCH`, and `versionCode` is " +
+            "`MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`.",
+        "set versionCode in version.properties to the value the message computes",
+        RELEASE_CHECK,
+        VERSIONING_ADR,
+    ),
+    RELEASE_02(
+        "AF-RELEASE-02",
+        "A release builds a commit tagged `v<versionName>`.",
+        "tag the release commit v<versionName>, or fix versionName in version.properties to match the tag",
+        RELEASE_CHECK,
+        VERSIONING_ADR,
+    ),
+    RELEASE_03(
+        "AF-RELEASE-03",
+        "A release is signed: `SIGNING_STORE_FILE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and " +
+            "`SIGNING_KEY_PASSWORD` are set, and the keystore file exists.",
+        "export the missing variables, as docs/RELEASING.md describes",
+        RELEASE_CHECK,
+        "0020-forge-release-no-store-upload.md",
+    ),
     DOCS_01(
         "AF-DOCS-01",
         "`docs/RULES.md` matches the rules declared in `build-logic`.",
@@ -226,6 +249,8 @@ internal enum class AgentRule(
 private const val GRAPH_CHECK = "`assertModuleGraph` (module-graph-assert)"
 private const val SOURCE_CHECK = "`:architecture-tests:test` (Konsist)"
 private const val LAYERS_ADR = "0058-layer-dependency-rules.md"
+private const val RELEASE_CHECK = "`checkRelease` in `:app:android`, which `ciRelease` runs first"
+private const val VERSIONING_ADR = "0022-versioning.md"
 
 /** `docs/RULES.md`, the index of [AgentRule]. */
 internal const val RULES_DOC = "docs/RULES.md"

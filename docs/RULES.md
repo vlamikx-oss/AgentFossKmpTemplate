@@ -205,6 +205,30 @@ No user-facing text is typed into a module's main Kotlin code.
 - Checked by: `checkHardcodedStrings`.
 - Why: [adr/0015-per-module-strings.md](adr/0015-per-module-strings.md)
 
+## AF-RELEASE-01
+
+`versionName` in `version.properties` is `MAJOR.MINOR.PATCH`, and `versionCode` is `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`.
+
+- Fix: set versionCode in version.properties to the value the message computes.
+- Checked by: `checkRelease` in `:app:android`, which `ciRelease` runs first.
+- Why: [adr/0022-versioning.md](adr/0022-versioning.md)
+
+## AF-RELEASE-02
+
+A release builds a commit tagged `v<versionName>`.
+
+- Fix: tag the release commit v<versionName>, or fix versionName in version.properties to match the tag.
+- Checked by: `checkRelease` in `:app:android`, which `ciRelease` runs first.
+- Why: [adr/0022-versioning.md](adr/0022-versioning.md)
+
+## AF-RELEASE-03
+
+A release is signed: `SIGNING_STORE_FILE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD` are set, and the keystore file exists.
+
+- Fix: export the missing variables, as docs/RELEASING.md describes.
+- Checked by: `checkRelease` in `:app:android`, which `ciRelease` runs first.
+- Why: [adr/0020-forge-release-no-store-upload.md](adr/0020-forge-release-no-store-upload.md)
+
 ## AF-DOCS-01
 
 `docs/RULES.md` matches the rules declared in `build-logic`.

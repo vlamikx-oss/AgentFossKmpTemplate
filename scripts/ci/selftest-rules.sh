@@ -169,6 +169,13 @@ internal fun SelftestText() {
 }'
 expect AF-L10N-02 "SelftestText.kt"
 
+# checkRelease runs with RELEASE_TAG=v9.9.9 and no signing variables (below).
+sed 's/^versionCode=.*/versionCode=1001/' "$work/version.properties" >"$work/version.tmp"
+mv "$work/version.tmp" "$work/version.properties"
+expect AF-RELEASE-01 "versionCode 1001 doesn't match versionName"
+expect AF-RELEASE-02 "tag v9.9.9 doesn't match versionName"
+expect AF-RELEASE-03 "SIGNING_STORE_FILE, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD aren't set"
+
 printf 'A rule written by hand.\n' >>"$work/docs/RULES.md"
 expect AF-DOCS-01 "docs/RULES.md doesn't match"
 
@@ -184,9 +191,10 @@ done
 # --- Run the checks ---------------------------------------------------------------------------------------------------
 log="$work/selftest.log"
 echo "Running the checks in $work …"
-if (cd "$work" && ./gradlew --continue --console=plain \
+if (cd "$work" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
+    RELEASE_TAG=v9.9.9 ./gradlew --continue --console=plain \
     :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings checkRulesDoc \
-    :app:android:checkMinSdkFloor) >"$log" 2>&1; then
+    :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
     echo "FAIL  the build passed with every rule broken"
     exit 1
 fi

@@ -49,11 +49,13 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 targetCompatibility = JavaVersion.toVersion(jvmTargetVersion)
             }
             lint { configureLint() }
+            configureReleaseSigning(this)
         }
         configureJvmToolchain()
         configureModuleChecks()
 
         ciCheck("compileDebugKotlin", "lintDebug", registerCheckMinSdkFloor())
+        registerCiRelease(version.getProperty("versionName"), version.getProperty("versionCode"))
     }
 }
 
@@ -78,10 +80,3 @@ private fun Project.appLocaleQualifiers(): List<String> =
         .distinct()
         .sorted()
         .map(::valuesQualifierOf)
-
-/** The version literals in the root `version.properties` (ADR-0022). */
-private fun Project.versionProperties(): Properties {
-    val file = isolated.rootProject.projectDirectory.file("version.properties")
-    val text = providers.fileContents(file).asText.get()
-    return Properties().apply { load(text.reader()) }
-}
