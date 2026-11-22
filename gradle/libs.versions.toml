@@ -4,9 +4,9 @@
 android-compileSdk = "37"
 android-minSdk = "26"
 android-targetSdk = "37"
-# The JDK that runs the compilers, and the bytecode they produce (ADR-0005).
+# The JDK that runs the compilers, and the bytecode they produce. D8 and R8 take bytecode 25 (spike S12, ADR-0005).
 jdk-toolchain = "25"
-jvm-target = "21"
+jvm-target = "25"
 
 agp = "9.5.1"
 # Kotlin, Metro and the Compose compiler plugin move together.
@@ -17,6 +17,12 @@ compose-material3 = "1.9.0"
 # `currentWindowAdaptiveInfo()`: the window size class, on Android and desktop alike.
 compose-material3-adaptive = "1.3.0"
 androidx-activity = "1.13.0"
+# The baseline profile plugin and the Macrobenchmark library that `:baselineprofile` runs move together.
+androidx-benchmark = "1.5.0"
+# Installs the app's baseline profile on devices whose Play Store doesn't (ADR-0034).
+androidx-profileinstaller = "1.4.1"
+androidx-test-ext-junit = "1.3.0"
+androidx-test-uiautomator = "2.4.1"
 # Roborazzi brings Espresso 3.5, which can't start on Android 15 and later. The screenshot tests run on the newest.
 androidx-test-espresso = "3.7.0"
 # Settings only, never blobs (ADR-0008).
@@ -67,6 +73,10 @@ konsist = "0.18.1"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
+androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "androidx-benchmark" }
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "androidx-profileinstaller" }
+androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-ext-junit" }
+androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "androidx-test-uiautomator" }
 # Replaces the Espresso that Roborazzi brings, for the screenshot tests' accessibility checks.
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidx-test-espresso" }
 apollo-runtime = { module = "com.apollographql.apollo:apollo-runtime", version.ref = "apollo" }
@@ -136,6 +146,8 @@ detekt-compose-rules = { module = "io.nlopez.compose.rules:detekt", version.ref 
 
 # Gradle plugins on the build-logic classpath.
 gradlePlugin-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+# Generates the baseline and startup profiles in `:baselineprofile` and packs them into `:app:android` (ADR-0034).
+gradlePlugin-baselineProfile = { module = "androidx.benchmark:benchmark-baseline-profile-gradle-plugin", version.ref = "androidx-benchmark" }
 gradlePlugin-apollo = { module = "com.apollographql.apollo:apollo-gradle-plugin", version.ref = "apollo" }
 gradlePlugin-compose = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose-multiplatform" }
 gradlePlugin-composeCompiler = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }

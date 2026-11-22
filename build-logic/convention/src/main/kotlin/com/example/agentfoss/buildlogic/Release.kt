@@ -3,6 +3,7 @@ package com.example.agentfoss.buildlogic
 import com.android.build.api.dsl.ApplicationExtension
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.Exec
 import org.gradle.kotlin.dsl.register
 import java.util.Properties
 
@@ -38,7 +39,8 @@ private fun Project.signingVariable(name: String): String? =
 
 /**
  * Registers `checkRelease` and `ciRelease`, which runs it and then builds the signed universal APK and the AAB. When
- * `ciRelease` was asked for, the release build waits for the check, so a wrong version never gets as far as R8.
+ * `ciRelease` was asked for, the release build waits for the check, so a wrong version never gets as far as R8. With
+ * `-Pagentfoss.reproducible=true`, `ciRelease` also builds the APK a second time and compares the two (ADR-0034).
  */
 internal fun Project.registerCiRelease(versionName: String, versionCode: String) {
     val check = tasks.register<CheckReleaseTask>("checkRelease") {
@@ -50,10 +52,21 @@ internal fun Project.registerCiRelease(versionName: String, versionCode: String)
         missingSigningVariables.set(SIGNING_VARIABLES.filter { signingVariable(it) == null })
         signingVariable(SIGNING_STORE_FILE)?.let { storeFile.set(file(it).absolutePath) }
     }
-    tasks.register(CI_RELEASE) {
+    val ciRelease = tasks.register(CI_RELEASE) {
         group = "build"
         description = "Checks the release, then builds the signed universal APK and the AAB."
         dependsOn(check, "assembleRelease", "bundleRelease")
+    }
+    if (reproducibleBuild) {
+        val compare = tasks.register<Exec>("checkReproducibleRelease") {
+            group = "verification"
+            description = "Builds the release APK again in a copy of the source tree and compares the two."
+            dependsOn("assembleRelease")
+            val script = isolated.rootProject.projectDirectory.file("scripts/ci/reproducible-compare.sh").asFile
+            val apk = layout.buildDirectory.file("outputs/apk/release/android-release.apk").get().asFile
+            commandLine(script.absolutePath, apk.absolutePath)
+        }
+        ciRelease.configure { dependsOn(compare) }
     }
     if (runsTask(CI_RELEASE)) {
         tasks.named { it == "preReleaseBuild" }.configureEach { dependsOn(check) }

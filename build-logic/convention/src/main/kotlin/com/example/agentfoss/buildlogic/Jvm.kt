@@ -36,8 +36,8 @@ internal fun Project.configureJvmToolchain() {
 }
 
 /**
- * Keeps plain-JVM code to the JDK API of the bytecode target. Without this, code compiled on the JDK 25 toolchain
- * could call an API that the JDK 21 a user runs doesn't have. Android compilations see the Android SDK instead.
+ * Keeps plain-JVM code to the JDK API of the bytecode target. Without this, code compiled on a newer toolchain could
+ * call an API that the JDK a user runs doesn't have. Android compilations see the Android SDK instead.
  */
 internal fun KotlinJvmCompilerOptions.restrictJdkApiTo(jvmTarget: String) {
     freeCompilerArgs.add("-Xjdk-release=$jvmTarget")

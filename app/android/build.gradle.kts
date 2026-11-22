@@ -21,4 +21,8 @@ dependencies {
     // `enableDeviceTraits()`, which the Application calls before any composition.
     implementation(project(":core:designsystem"))
     implementation(libs.androidx.activity.compose)
+    // Compiles the baseline profile on devices whose app store doesn't, such as F-Droid installs (ADR-0034).
+    implementation(libs.androidx.profileinstaller)
+    // Where `generateBaselineProfile` gets the profiles from.
+    baselineProfile(project(":baselineprofile"))
 }

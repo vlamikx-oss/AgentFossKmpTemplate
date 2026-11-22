@@ -43,6 +43,16 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     // Lets a debug build sit next to the release build on one device.
                     applicationIdSuffix = ".debug"
                 }
+                getByName("release") {
+                    // R8 in full mode, with the libraries' own keep rules and none of ours (ADR-0038). The minified
+                    // smoke test catches a rule that is missing.
+                    isMinifyEnabled = true
+                    isShrinkResources = true
+                    proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+                    // AGP records the checkout's git state in the APK, which differs between a clone, a worktree and
+                    // a source archive of the same commit. The APK has to depend on the source alone (ADR-0034).
+                    vcsInfo.include = false
+                }
             }
             compileOptions {
                 sourceCompatibility = JavaVersion.toVersion(jvmTargetVersion)
@@ -56,6 +66,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             lint { configureLint() }
             configureReleaseSigning(this)
         }
+        configureBaselineProfileConsumer()
         configureJvmToolchain()
         configureModuleChecks()
 

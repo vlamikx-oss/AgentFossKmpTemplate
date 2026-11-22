@@ -45,6 +45,9 @@ include(":app:shared")
 include(":app:android")
 include(":app:desktop")
 
+// Generates the Android app's baseline and startup profiles on a device (ADR-0034).
+include(":baselineprofile")
+
 // The source rules (Konsist). The Layer rules over the module graph are in the root project (ADR-0036).
 include(":architecture-tests")
 

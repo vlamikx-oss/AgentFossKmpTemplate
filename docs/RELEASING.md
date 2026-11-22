@@ -31,6 +31,52 @@ The outputs:
 - `app/android/build/outputs/apk/release/android-release.apk`: universal, every ABI, no splits;
 - `app/android/build/outputs/bundle/release/android-release.aab`.
 
+## Baseline profile
+
+The release APK carries a baseline profile, which tells Android which classes and methods to compile ahead of time,
+so the app starts and scrolls faster from its first run (ADR-0034). `:baselineprofile` generates it by running the app
+through a typical session: start, open a character, go back, scroll the list.
+
+The profile is committed in `app/android/src/release/generated/baselineProfiles/`, and a release build only reads it,
+so building never needs a device. Regenerate it when the app's start or main screens change a lot:
+
+```sh
+# With an emulator or device on Android 13 (API 33) or later connected:
+./gradlew :app:android:generateBaselineProfile
+```
+
+Review the diff and commit both files. `startup-prof.txt` is written too, but dex layout optimization is off, so only
+`baseline-prof.txt` changes the APK.
+
+To see what the profile is worth, measure a cold start with and without it on a real device (Macrobenchmark refuses an
+emulator unless you add
+`-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR`):
+
+```sh
+./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest
+```
+
+## Reproducible builds
+
+F-Droid builds the APK again from source and publishes yours only if the two are byte-identical. The ART profile
+compiled into the APK (`assets/dexopt/baseline.prof`) is known not to be identical between machines, so
+`-Pagentfoss.reproducible=true` builds without it: every `*ArtProfile*` task is skipped, and its output from an
+earlier build is deleted. An APK built this way works the same; it just starts without the profile until Android has
+profiled it on the device (ADR-0034).
+
+`./gradlew ciRelease -Pagentfoss.reproducible=true` builds the signed APK, then runs
+`scripts/ci/reproducible-compare.sh`. The script copies the source tree to another folder, builds the APK there again
+without Gradle's build cache, and checks with `apksigcopier compare` that the signature of the first fits the second.
+It needs `apksigcopier` (`pip install apksigcopier`) and `apksigner` from the Android build tools. When they differ,
+it keeps the second build and names the `diffoscope` command that shows where.
+
+Release builds leave out AGP's `META-INF/version-control-info.textproto`: it records how the source was checked out
+(a clone, a worktree, an archive), not what it contains.
+
+**JDK.** The APK is built the same on any JDK 25, including a Linux distribution's own OpenJDK 25 such as Debian's
+`openjdk-25-jdk-headless`, which F-Droid's build server uses. Gradle and the compilers both run on it; no vendor is
+pinned (ADR-0005).
+
 ## Signing
 
 The release is signed with the keystore these environment variables name. Nothing about signing is committed.
