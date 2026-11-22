@@ -3,7 +3,6 @@ package com.example.agentfoss.buildlogic
 import com.android.build.api.dsl.ApplicationExtension
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
-import org.gradle.api.tasks.Exec
 import org.gradle.kotlin.dsl.register
 import java.util.Properties
 
@@ -34,7 +33,7 @@ internal fun Project.configureReleaseSigning(android: ApplicationExtension) {
     android.buildTypes.getByName("release").signingConfig = release
 }
 
-private fun Project.signingVariable(name: String): String? =
+internal fun Project.signingVariable(name: String): String? =
     providers.environmentVariable(name).orNull?.takeIf(String::isNotBlank)
 
 /**
@@ -58,14 +57,7 @@ internal fun Project.registerCiRelease(versionName: String, versionCode: String)
         dependsOn(check, "assembleRelease", "bundleRelease")
     }
     if (reproducibleBuild) {
-        val compare = tasks.register<Exec>("checkReproducibleRelease") {
-            group = "verification"
-            description = "Builds the release APK again in a copy of the source tree and compares the two."
-            dependsOn("assembleRelease")
-            val script = isolated.rootProject.projectDirectory.file("scripts/ci/reproducible-compare.sh").asFile
-            val apk = layout.buildDirectory.file("outputs/apk/release/android-release.apk").get().asFile
-            commandLine(script.absolutePath, apk.absolutePath)
-        }
+        val compare = registerCheckReproducibleRelease(signed = SIGNING_VARIABLES.all { signingVariable(it) != null })
         ciRelease.configure { dependsOn(compare) }
     }
     if (runsTask(CI_RELEASE)) {

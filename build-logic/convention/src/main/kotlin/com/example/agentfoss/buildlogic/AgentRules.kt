@@ -229,6 +229,14 @@ internal enum class AgentRule(
         RELEASE_CHECK,
         "0020-forge-release-no-store-upload.md",
     ),
+    RELEASE_04(
+        "AF-RELEASE-04",
+        "Two release builds with `-Pagentfoss.reproducible=true` give the same APK, byte for byte.",
+        "find the difference with diffoscope and keep it out of the APK, such as a time stamp or an absolute path",
+        "`checkReproducibleRelease` in `:app:android` (`scripts/ci/reproducible-compare.sh`), which " +
+            "`ciRelease -Pagentfoss.reproducible=true` runs",
+        "0034-reproducible-builds.md",
+    ),
     DOCS_01(
         "AF-DOCS-01",
         "`docs/RULES.md` matches the rules declared in `build-logic`.",

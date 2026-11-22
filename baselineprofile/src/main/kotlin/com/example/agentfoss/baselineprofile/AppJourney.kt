@@ -14,11 +14,17 @@ private const val TIMEOUT_MS = 15_000L
 /** The first character of the sample API, live or offline. Its name is data, so it reads the same in every language. */
 private const val FIRST_CHARACTER = "Rick Sanchez"
 
-/** Starts the app and waits for the characters list. */
+/** How many times the list is flung down, each loading more characters. */
+private const val FLINGS = 3
+
+/** The share of the screen width kept clear at the list's edges, so a fling starts inside the list: one fifth. */
+private const val GESTURE_MARGIN_FRACTION = 5
+
+/** Starts the app from the home screen and waits for the characters list. */
 internal fun MacrobenchmarkScope.startAndWaitForCharacters() {
     pressHome()
     startActivityAndWait()
-    device.wait(Until.hasObject(By.text(FIRST_CHARACTER)), TIMEOUT_MS)
+    waitForFirstCharacter()
 }
 
 /**
@@ -31,10 +37,9 @@ internal fun MacrobenchmarkScope.browseCharacters() {
         character.click()
         device.waitForIdle()
         device.pressBack()
-        device.wait(Until.hasObject(By.text(FIRST_CHARACTER)), TIMEOUT_MS)
+        waitForFirstCharacter()
     }
     device.findObject(By.scrollable(true))?.let { list ->
-        // Stops a fling from going on after the gesture, so the next one starts from rest.
         list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_FRACTION)
         repeat(FLINGS) {
             list.fling(Direction.DOWN)
@@ -43,5 +48,6 @@ internal fun MacrobenchmarkScope.browseCharacters() {
     }
 }
 
-private const val GESTURE_MARGIN_FRACTION = 5
-private const val FLINGS = 3
+private fun MacrobenchmarkScope.waitForFirstCharacter() {
+    device.wait(Until.hasObject(By.text(FIRST_CHARACTER)), TIMEOUT_MS)
+}

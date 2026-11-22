@@ -229,6 +229,14 @@ A release is signed: `SIGNING_STORE_FILE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KE
 - Checked by: `checkRelease` in `:app:android`, which `ciRelease` runs first.
 - Why: [adr/0020-forge-release-no-store-upload.md](adr/0020-forge-release-no-store-upload.md)
 
+## AF-RELEASE-04
+
+Two release builds with `-Pagentfoss.reproducible=true` give the same APK, byte for byte.
+
+- Fix: find the difference with diffoscope and keep it out of the APK, such as a time stamp or an absolute path.
+- Checked by: `checkReproducibleRelease` in `:app:android` (`scripts/ci/reproducible-compare.sh`), which `ciRelease -Pagentfoss.reproducible=true` runs.
+- Why: [adr/0034-reproducible-builds.md](adr/0034-reproducible-builds.md)
+
 ## AF-DOCS-01
 
 `docs/RULES.md` matches the rules declared in `build-logic`.

@@ -1,59 +1,79 @@
 #!/bin/sh
 # Checks that the release APK is reproducible (ADR-0034): builds it a second time, in a copy of the source tree at
-# another path and without Gradle's build cache, and compares it with the signed APK given, the way F-Droid verifies a
-# release. `./gradlew ciRelease -Pagentfoss.reproducible=true` runs it.
+# another path and without Gradle's build cache, and compares it with the APK given, the way F-Droid verifies a
+# release. `./gradlew ciRelease -Pagentfoss.reproducible=true` runs it through `checkReproducibleRelease`.
 #
-#   scripts/ci/reproducible-compare.sh <signed release APK>
+#   scripts/ci/reproducible-compare.sh <release APK>
 #
-# Needs apksigcopier (pip install apksigcopier) and apksigner, which the newest Android build tools provide when it
-# isn't on the PATH already. Exits 0 when the APKs match.
+# A signed APK is compared with apksigcopier (pip install apksigcopier), which checks that its signature fits the
+# second, unsigned build. An unsigned APK is compared byte for byte. Both need apksigner, from the Android build tools
+# when it isn't on the PATH. Fails with [AF-RELEASE-04] when the APKs differ, and keeps the second build to look at.
 set -eu
 
 if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
-    echo "usage: $0 <signed release APK>" >&2
+    echo "usage: $0 <release APK>, built with -Pagentfoss.reproducible=true" >&2
     exit 2
 fi
 first=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 root=$(cd "$(dirname "$0")/../.." && pwd)
 
-if ! command -v apksigcopier >/dev/null 2>&1; then
-    echo "reproducible-compare: apksigcopier is missing. Install it: pip install apksigcopier" >&2
-    exit 1
-fi
 if ! command -v apksigner >/dev/null 2>&1; then
-    sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
-    tools=$(ls -d "$sdk"/build-tools/*/ 2>/dev/null | sort -V | tail -n 1)
-    if [ -z "$sdk" ] || [ ! -x "${tools}apksigner" ]; then
+    tools=
+    # The build tools' folders are named by version; the glob lists them oldest first.
+    for dir in "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"/build-tools/*/; do
+        [ -x "${dir}apksigner" ] && tools=${dir%/}
+    done
+    if [ -z "$tools" ]; then
         echo "reproducible-compare: apksigner is missing. Set ANDROID_HOME or put the build tools on the PATH." >&2
         exit 1
     fi
-    PATH="${tools%/}:$PATH"
+    PATH="$tools:$PATH"
     export PATH
+fi
+signed=false
+apksigner verify "$first" >/dev/null 2>&1 && signed=true
+if [ "$signed" = true ] && ! command -v apksigcopier >/dev/null 2>&1; then
+    echo "reproducible-compare: apksigcopier is missing. Install it: pip install apksigcopier" >&2
+    exit 1
 fi
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/agentfoss-reproducible.XXXXXX")
-trap 'rm -rf "$work"' EXIT
 copy="$work/source"
 mkdir "$copy"
+# Only a match deletes the copy; after a failure it is kept to look at.
+keep() { echo "reproducible-compare: the second build is kept in $copy" >&2; }
+trap keep EXIT
 
-# The files Git tracks and the new ones it doesn't ignore: the source as it is now, without any build output.
-(cd "$root" && git ls-files -z --cached --others --exclude-standard) | (cd "$root" && xargs -0 cp --parents -t "$copy")
+# The tracked and new files, as a commit of the working tree would hold them, without any build output. Outside a
+# git checkout, such as a source archive, everything but the build folders.
+if (cd "$root" && git rev-parse --is-inside-work-tree >/dev/null 2>&1); then
+    (cd "$root" && git ls-files -z --cached --others --exclude-standard) |
+        (cd "$root" && xargs -0 tar -cf - --) | tar -xf - -C "$copy"
+else
+    (cd "$root" && tar -cf - --exclude=./build --exclude='*/build' --exclude=./.gradle --exclude=./.kotlin .) |
+        tar -xf - -C "$copy"
+fi
 # The SDK path, which Git ignores, when ANDROID_HOME doesn't give it.
 [ -f "$root/local.properties" ] && cp "$root/local.properties" "$copy/"
 
 echo "reproducible-compare: building the release again in $copy"
-# Unsigned: the compare copies the first APK's signature onto it. The second build mustn't see the first one's outputs
-# or its build cache, and it doesn't need the signing secrets.
-(cd "$copy" && env -u SIGNING_STORE_FILE -u SIGNING_STORE_PASSWORD -u SIGNING_KEY_ALIAS -u SIGNING_KEY_PASSWORD \
+# Unsigned, and without the signing secrets: a signed first APK lends its signature for the compare.
+(cd "$copy" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
     ./gradlew --no-build-cache --no-configuration-cache -Pagentfoss.reproducible=true :app:android:assembleRelease)
-
 second="$copy/app/android/build/outputs/apk/release/android-release-unsigned.apk"
-if apksigcopier compare --unsigned "$first" "$second"; then
-    echo "reproducible-compare: the APKs match."
+
+if [ "$signed" = true ]; then
+    apksigcopier compare --unsigned "$first" "$second" && same=true || same=false
 else
-    echo "reproducible-compare: the APKs differ. Compare them with diffoscope:" >&2
-    echo "  diffoscope '$first' '$second'" >&2
-    trap - EXIT
-    echo "The second build is kept in $copy" >&2
-    exit 1
+    cmp -s "$first" "$second" && same=true || same=false
 fi
+if [ "$same" = true ]; then
+    trap - EXIT
+    rm -rf "$work"
+    echo "reproducible-compare: the APKs match."
+    exit 0
+fi
+echo "[AF-RELEASE-04] a second build of the release APK differs from the first, at $second." \
+    "Fix: diffoscope '$first' '$second' shows where; keep that difference, such as a time stamp or an absolute" \
+    "path, out of the APK. Why: docs/adr/0034-reproducible-builds.md" >&2
+exit 1

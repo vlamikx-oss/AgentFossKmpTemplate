@@ -32,7 +32,6 @@ class StartupBenchmark {
         compilationMode = compilationMode,
         startupMode = StartupMode.COLD,
         iterations = ITERATIONS,
-        setupBlock = { pressHome() },
     ) {
         startAndWaitForCharacters()
     }

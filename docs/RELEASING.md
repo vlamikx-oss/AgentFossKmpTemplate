@@ -64,11 +64,13 @@ compiled into the APK (`assets/dexopt/baseline.prof`) is known not to be identic
 earlier build is deleted. An APK built this way works the same; it just starts without the profile until Android has
 profiled it on the device (ADR-0034).
 
-`./gradlew ciRelease -Pagentfoss.reproducible=true` builds the signed APK, then runs
-`scripts/ci/reproducible-compare.sh`. The script copies the source tree to another folder, builds the APK there again
-without Gradle's build cache, and checks with `apksigcopier compare` that the signature of the first fits the second.
-It needs `apksigcopier` (`pip install apksigcopier`) and `apksigner` from the Android build tools. When they differ,
-it keeps the second build and names the `diffoscope` command that shows where.
+`./gradlew ciRelease -Pagentfoss.reproducible=true` builds the signed APK, then runs `checkReproducibleRelease`
+(`scripts/ci/reproducible-compare.sh`). The script copies the source tree to another folder, builds the APK there
+again without Gradle's build cache, and checks with `apksigcopier compare` that the signature of the first fits the
+second. It needs `apksigcopier` (`pip install apksigcopier`) and `apksigner` from the Android build tools. Without the
+signing variables, `./gradlew :app:android:checkReproducibleRelease -Pagentfoss.reproducible=true` compares two
+unsigned builds byte for byte instead, with no keys and no apksigcopier. When the APKs differ, it fails with
+`[AF-RELEASE-04]`, keeps the second build and names the `diffoscope` command that shows where.
 
 Release builds leave out AGP's `META-INF/version-control-info.textproto`: it records how the source was checked out
 (a clone, a worktree, an archive), not what it contains.

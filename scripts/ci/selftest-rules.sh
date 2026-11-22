@@ -9,7 +9,9 @@ set -eu
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/selftest-rules.XXXXXX")
-cleanup() { if [ "${KEEP:-0}" = 1 ]; then echo "Kept $work"; else rm -rf "$work"; fi; }
+cleanup() {
+    if [ "${KEEP:-0}" = 1 ]; then echo "Kept $work and $work-reproducible"; else rm -rf "$work" "$work-reproducible"; fi
+}
 trap cleanup EXIT
 
 # The tracked and new files, as a commit of the working tree would hold them.
@@ -176,6 +178,17 @@ expect AF-RELEASE-01 "versionCode 1001 doesn't match versionName"
 expect AF-RELEASE-02 "tag v9.9.9 doesn't match versionName"
 expect AF-RELEASE-03 "SIGNING_STORE_FILE, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD aren't set"
 
+# checkReproducibleRelease builds the APK, which the plants above break, so it runs in a clean copy of its own (below),
+# with a version name that changes on every build. R8 can't strip it: it is in the manifest.
+repro="$work-reproducible"
+mkdir "$repro"
+(cd "$repo" && git ls-files -z --cached --others --exclude-standard) |
+    (cd "$repo" && xargs -0 tar -cf - --) | tar -xf - -C "$repro"
+[ -f "$repo/local.properties" ] && cp "$repo/local.properties" "$repro/"
+printf '\nandroid { defaultConfig { versionNameSuffix = "-" + System.nanoTime() } }\n' \
+    >>"$repro/app/android/build.gradle.kts"
+expect AF-RELEASE-04 "a second build of the release APK differs"
+
 printf 'A rule written by hand.\n' >>"$work/docs/RULES.md"
 expect AF-DOCS-01 "docs/RULES.md doesn't match"
 
@@ -196,6 +209,13 @@ if (cd "$work" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_AL
     :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings checkRulesDoc \
     :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
     echo "FAIL  the build passed with every rule broken"
+    exit 1
+fi
+echo "Building the release twice in $repro …"
+# The compare keeps its second build when the APKs differ; TMPDIR puts it in the first copy, which cleanup deletes.
+if (cd "$repro" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
+    TMPDIR="$work" ./gradlew --console=plain -Pagentfoss.reproducible=true :app:android:checkReproducibleRelease) >>"$log" 2>&1; then
+    echo "FAIL  the release was reproducible with a time stamp in it"
     exit 1
 fi
 
