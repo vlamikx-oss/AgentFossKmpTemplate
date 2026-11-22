@@ -3,6 +3,11 @@
 .kotlin/
 build/
 
+# Release signing keys, which come from the environment (docs/RELEASING.md)
+*.jks
+*.keystore
+*.p12
+
 # Machine-specific files
 local.properties
 .idea/

@@ -22,4 +22,8 @@ internal fun Project.ciCheck(vararg checks: Any) {
 
 /** Whether this build was started to run `ciCheck`, in one module or in all of them. */
 internal val Project.runsCiCheck: Boolean
-    get() = gradle.startParameter.taskNames.any { it.substringAfterLast(':') == CI_CHECK }
+    get() = runsTask(CI_CHECK)
+
+/** Whether this build was started to run the task [name], in one module or in all of them. */
+internal fun Project.runsTask(name: String): Boolean =
+    gradle.startParameter.taskNames.any { it.substringAfterLast(':') == name }

@@ -48,6 +48,11 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 sourceCompatibility = JavaVersion.toVersion(jvmTargetVersion)
                 targetCompatibility = JavaVersion.toVersion(jvmTargetVersion)
             }
+            dependenciesInfo {
+                // The dependency block is encrypted with a Google key; F-Droid and IzzyOnDroid reject it (ADR-0034).
+                includeInApk = false
+                includeInBundle = false
+            }
             lint { configureLint() }
             configureReleaseSigning(this)
         }

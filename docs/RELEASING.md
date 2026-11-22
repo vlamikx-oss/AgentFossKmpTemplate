@@ -58,9 +58,10 @@ or upload that cache.
 
 ## Changelogs
 
-`cliff.toml` maps the commit types to Keep a Changelog sections: `feat` to Added, `perf` and other breaking changes to
-Changed, `revert` to Removed, `fix` to Fixed and `fix(security)` to Security. A breaking change (`feat!:` or a
-`BREAKING CHANGE:` footer) is marked. Docs, tests, CI, build, chores and dependency updates (the `deps` scope) are left
+`cliff.toml` maps the commit types to Keep a Changelog sections: `feat` to Added, `perf` to Changed, `revert` to
+Removed, `fix` to Fixed and `fix(security)` to Security. A breaking change (`!` after the type, or a
+`BREAKING CHANGE:` footer) stays in its type's section, marked **Breaking**; one of a type that is otherwise left out,
+such as `refactor!:`, goes to Changed. Docs, tests, CI, build, chores and dependency updates (the `deps` scope) are left
 out. Only the first line of a commit message is used, so write it for users.
 
 ## Store metadata

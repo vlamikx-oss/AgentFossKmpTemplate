@@ -99,22 +99,13 @@ internal fun releaseTagViolation(tags: List<String>, versionName: String): Strin
         )
     }
     val sorted = tags.sorted()
-    val single = sorted.singleOrNull()
-    val what = if (single != null) {
-        "tag $single doesn't match versionName $versionName"
-    } else {
-        "tags ${sorted.joinToString()} don't match versionName $versionName"
-    }
-    val name = if (single !=
-        null
-    ) {
-        "versionName=${single.removePrefix("v")}"
-    } else {
-        "versionName to the version of one tag"
+    val (what, newVersionName) = when (val single = sorted.singleOrNull()) {
+        null -> "tags ${sorted.joinToString()} don't match" to "versionName to the version of one tag"
+        else -> "tag $single doesn't match" to "versionName=${single.removePrefix("v")}"
     }
     return AgentRule.RELEASE_02.message(
-        what = what,
+        what = "$what versionName $versionName",
         where = VERSION_PROPERTIES,
-        fix = "set $name and its versionCode in $VERSION_PROPERTIES, or tag the release commit $expected",
+        fix = "set $newVersionName and its versionCode in $VERSION_PROPERTIES, or tag the release commit $expected",
     )
 }
