@@ -45,6 +45,9 @@ include(":app:shared")
 include(":app:android")
 include(":app:desktop")
 
+// The source rules (Konsist). The Layer rules over the module graph are in the root project (ADR-0036).
+include(":architecture-tests")
+
 include(":core:common")
 include(":core:database")
 include(":core:datastore")

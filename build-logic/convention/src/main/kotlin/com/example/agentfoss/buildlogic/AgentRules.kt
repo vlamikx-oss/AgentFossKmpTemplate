@@ -1,0 +1,248 @@
+package com.example.agentfoss.buildlogic
+
+/**
+ * Every rule a check enforces, with the ID its failure prints (ADR-0035). This is the one declaration of the rules:
+ * `docs/RULES.md` is rendered from it (`generateRulesDoc`, checked by `checkRulesDoc`), the checks in `build-logic`
+ * format their messages with it, and `:architecture-tests` gets a copy of it as generated code.
+ *
+ * Adding a rule: add it here, make its check fail with [message], plant a violation of it in
+ * `scripts/ci/selftest-rules.sh`, and run `./gradlew generateRulesDoc`.
+ */
+internal enum class AgentRule(
+    val id: String,
+    /** What must hold, as one sentence. */
+    val rule: String,
+    /** The usual repair. A check may print a more exact one for the case it found. */
+    val fix: String,
+    /** The task or test that fails when the rule is broken. */
+    val checkedBy: String,
+    adr: String,
+) {
+    ARCH_01(
+        "AF-ARCH-01",
+        "A Feature's `domain` doesn't depend on any `api`, its own included.",
+        "remove the dependency; move the types both need to a core module such as core:model",
+        GRAPH_CHECK,
+        "0043-domain-independent-of-api.md",
+    ),
+    ARCH_02(
+        "AF-ARCH-02",
+        "A Feature's `domain` depends only on `core:common` and `core:model`.",
+        "remove the dependency; a domain is pure Kotlin and declares interfaces that its data Layer implements",
+        GRAPH_CHECK,
+        LAYERS_ADR,
+    ),
+    ARCH_03(
+        "AF-ARCH-03",
+        "A Feature's `api` depends only on `core:navigation` and `core:model`.",
+        "remove the dependency; an api holds only NavKeys, their SerializersModule and cross-feature contracts",
+        GRAPH_CHECK,
+        "0013-feature-api-modules.md",
+    ),
+    ARCH_04(
+        "AF-ARCH-04",
+        "A Feature's `data` depends only on its own `domain` and `api`, `core:network`, `core:database`, " +
+            "`core:datastore`, `core:di`, `core:common` and `core:model`.",
+        "remove the dependency; reach another Feature through the contract in its api, never through its data",
+        GRAPH_CHECK,
+        LAYERS_ADR,
+    ),
+    ARCH_05(
+        "AF-ARCH-05",
+        "A Feature's `presentation` depends only on its own `domain` and `api`, other Features' `api`, " +
+            "`core:designsystem`, `core:ui`, `core:resources`, `core:navigation`, `core:di`, `core:common` and " +
+            "`core:model`.",
+        "remove the dependency; call the domain's interfaces, and navigate to another Feature with a NavKey from " +
+            "its api",
+        GRAPH_CHECK,
+        LAYERS_ADR,
+    ),
+    ARCH_06(
+        "AF-ARCH-06",
+        "No core module depends on a Feature or an app module.",
+        "remove the dependency; core serves every Feature, so move the code the core module needs into it",
+        GRAPH_CHECK,
+        "0013-feature-api-modules.md",
+    ),
+    ARCH_07(
+        "AF-ARCH-07",
+        "A core module depends only on the core modules its row of the Layer table allows.",
+        "remove the dependency, or move the code to a core module that may see both",
+        GRAPH_CHECK,
+        LAYERS_ADR,
+    ),
+    ARCH_08(
+        "AF-ARCH-08",
+        "`app:android` depends only on `app:shared` and `core:designsystem`; `app:desktop` only on `app:shared`, " +
+            "`core:designsystem` and `core:common`.",
+        "remove the dependency; app:shared is the Composition root, the one module that sees the Features",
+        GRAPH_CHECK,
+        LAYERS_ADR,
+    ),
+    ARCH_09(
+        "AF-ARCH-09",
+        "No main source set depends on `core:testing`.",
+        "depend on core:testing from a test source set (commonTest, jvmTest, androidHostTest) instead",
+        GRAPH_CHECK,
+        LAYERS_ADR,
+    ),
+    ARCH_10(
+        "AF-ARCH-10",
+        "Every top-level declaration in a Feature's `data` is `internal` or `private`.",
+        "make it internal; the graph still sees an internal @ContributesBinding, and other modules use the " +
+            "domain's interface",
+        SOURCE_CHECK,
+        LAYERS_ADR,
+    ),
+    ARCH_11(
+        "AF-ARCH-11",
+        "A `*Dto` type is declared only in a Feature's `data`.",
+        "move it to the Feature's data and map it to a domain model there",
+        SOURCE_CHECK,
+        LAYERS_ADR,
+    ),
+    ARCH_12(
+        "AF-ARCH-12",
+        "A ViewModel is declared only in a Feature's `presentation`.",
+        "move it to the presentation Layer of the Feature whose screen it serves",
+        SOURCE_CHECK,
+        "0011-one-viewmodel-per-entry.md",
+    ),
+    ARCH_13(
+        "AF-ARCH-13",
+        "Apollo, Ktor and Room are imported only in a Feature's `data`, in `core:*` and in the Composition root.",
+        "move the code to the Feature's data and give the other Layers a domain type instead",
+        SOURCE_CHECK,
+        "0026-coil-image-loading.md",
+    ),
+    NAV_01(
+        "AF-NAV-01",
+        "Every `NavKey` is registered with `subclass(…)` in its `api`'s `SerializersModule`.",
+        "add subclass(Key::class, Key.serializer()) to the polymorphic(NavKey::class) block of the Feature's api",
+        SOURCE_CHECK,
+        "0042-portable-common-code.md",
+    ),
+    UI_01(
+        "AF-UI-01",
+        "Only `core:designsystem` opts in to `ExperimentalFoundationStyleApi`, `ExperimentalMediaQueryApi`, " +
+            "`ExperimentalGridApi` and `ExperimentalFlexBoxApi`.",
+        "remove the opt-in and use, or add, a core:designsystem component that wraps the experimental API",
+        SOURCE_CHECK,
+        "0014-experimental-api-containment.md",
+    ),
+    UI_02(
+        "AF-UI-02",
+        "A ViewModel's side effects are collected exactly once, by `CollectSideEffects` in its `XxxRoute`; a " +
+            "ViewModel whose side effect type is `Nothing` has no collector.",
+        "keep the one viewModel.sideEffects.CollectSideEffects { … } in the ViewModel's XxxRoute and delete the " +
+            "others",
+        SOURCE_CHECK,
+        "0011-one-viewmodel-per-entry.md",
+    ),
+    DOMAIN_01(
+        "AF-DOMAIN-01",
+        "A `*UseCase` lives in a Feature's `domain`, has one public function, `operator fun invoke`, and imports " +
+            "no framework.",
+        "move it to the domain, keep invoke as its only public function, and drop the framework import",
+        SOURCE_CHECK,
+        "0012-use-cases-when-needed.md",
+    ),
+    COROUTINE_01(
+        "AF-COROUTINE-01",
+        "No `runCatching` in a `suspend` function or in a `launch` or `async` block.",
+        "use runSuspendCatching from core:common, which rethrows a CancellationException",
+        SOURCE_CHECK,
+        "0059-no-runcatching-in-suspending-code.md",
+    ),
+    DB_01(
+        "AF-DB-01",
+        "`PlatformDatabaseBindings` is the only hand-written `actual` in `core:database`.",
+        "move the platform code into PlatformDatabaseBindings, or into the module that needs it",
+        SOURCE_CHECK,
+        "0053-database-platform-seam.md",
+    ),
+    TEST_01(
+        "AF-TEST-01",
+        "No test imports a mocking library.",
+        "write a fake of the interface (core:testing holds the shared ones) and pass it in",
+        SOURCE_CHECK,
+        "0042-portable-common-code.md",
+    ),
+    BUILD_01(
+        "AF-BUILD-01",
+        "`android-minSdk` in the catalog is at least the minSdk of every library the app uses.",
+        "raise android-minSdk in gradle/libs.versions.toml to the minSdk the message names, in the same change",
+        "`checkMinSdkFloor` in `:app:android`; `scripts/ci/explain-failure.sh` maps the manifest merger's error",
+        "0004-derived-minsdk.md",
+    ),
+    BUILD_02(
+        "AF-BUILD-02",
+        "No manifest uses `tools:overrideLibrary`.",
+        "delete the attribute and raise android-minSdk in gradle/libs.versions.toml to what the library needs",
+        SOURCE_CHECK,
+        "0004-derived-minsdk.md",
+    ),
+    L10N_01(
+        "AF-L10N-01",
+        "The locales Android advertises are exactly the locales the modules' Compose resources are translated into.",
+        "add the missing values-<locale> folder on the side that lacks it, or delete the other one",
+        "`checkLocales`",
+        "0015-per-module-strings.md",
+    ),
+    L10N_02(
+        "AF-L10N-02",
+        "No user-facing text is typed into a module's main Kotlin code.",
+        "move the text to the module's composeResources/values/strings.xml and read it with stringResource",
+        "`checkHardcodedStrings`",
+        "0015-per-module-strings.md",
+    ),
+    DOCS_01(
+        "AF-DOCS-01",
+        "`docs/RULES.md` matches the rules declared in `build-logic`.",
+        "run ./gradlew generateRulesDoc and commit docs/RULES.md",
+        "`checkRulesDoc`",
+        "0035-agent-rule-ids.md",
+    ),
+    ;
+
+    /** The ADR that explains the rule, relative to the root project. */
+    val why: String = "docs/adr/$adr"
+
+    /** The failure line: `[ID] what, at where. Fix: … . Why: docs/adr/….md`. */
+    fun message(what: String, where: String, fix: String = this.fix): String =
+        "[$id] $what, at $where. Fix: $fix. Why: $why"
+}
+
+private const val GRAPH_CHECK = "`assertModuleGraph` (module-graph-assert)"
+private const val SOURCE_CHECK = "`:architecture-tests:test` (Konsist)"
+private const val LAYERS_ADR = "0058-layer-dependency-rules.md"
+
+/** `docs/RULES.md`, the index of [AgentRule]. */
+internal const val RULES_DOC = "docs/RULES.md"
+
+/** The text of [RULES_DOC]: one section per rule, in declaration order. */
+internal fun renderRulesDoc(): String = buildString {
+    appendLine("# Rules")
+    appendLine()
+    appendLine("Every rule a check enforces. A failure prints the rule's ID, where it broke, the fix and the ADR.")
+    appendLine()
+    appendLine(
+        "Generated from `build-logic/convention/src/main/kotlin/com/example/agentfoss/buildlogic/AgentRules.kt` by " +
+            "`./gradlew generateRulesDoc`. Don't edit it by hand: `checkRulesDoc` fails when it is stale " +
+            "(`[AF-DOCS-01]`).",
+    )
+    appendLine(
+        "Third-party errors that can't print an ID are mapped to one by " +
+            "`scripts/ci/explain-failure.sh <build log>`.",
+    )
+    for (rule in AgentRule.entries) {
+        appendLine()
+        appendLine("## ${rule.id}")
+        appendLine()
+        appendLine(rule.rule)
+        appendLine()
+        appendLine("- Fix: ${rule.fix}.")
+        appendLine("- Checked by: ${rule.checkedBy}.")
+        appendLine("- Why: [${rule.why.removePrefix("docs/")}](${rule.why.removePrefix("docs/")})")
+    }
+}

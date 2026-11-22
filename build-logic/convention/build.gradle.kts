@@ -55,5 +55,6 @@ gradlePlugin {
         convention("agentfoss.android.application", "AndroidApplicationConventionPlugin")
         convention("agentfoss.desktop.application", "DesktopApplicationConventionPlugin")
         convention("agentfoss.quality", "QualityConventionPlugin")
+        convention("agentfoss.architecture.tests", "ArchitectureTestsConventionPlugin")
     }
 }

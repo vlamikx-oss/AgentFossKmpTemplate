@@ -53,7 +53,7 @@ abstract class CheckMinSdkFloorTask : DefaultTask() {
             DependencyMinSdk(coordinates, minSdk)
         }
         val violation = minSdkFloorViolation(catalogMinSdk.get(), requirements)
-        if (violation != null) throw GradleException("$violation\nWhy: $MIN_SDK_ADR")
+        if (violation != null) throw GradleException(violation)
 
         val highest = requirements.maxOfOrNull { it.minSdk } ?: 1
         report.get().asFile.writeText(
@@ -61,9 +61,6 @@ abstract class CheckMinSdkFloorTask : DefaultTask() {
         )
     }
 }
-
-/** Why minSdk is derived from the dependencies: the ADR `[AF-BUILD-01]` cites. */
-private const val MIN_SDK_ADR = "docs/adr/0004-derived-minsdk.md"
 
 /** The artifact type of a library's extracted manifest, which AGP registers a transform for. */
 private val ARTIFACT_TYPE = Attribute.of("artifactType", String::class.java)

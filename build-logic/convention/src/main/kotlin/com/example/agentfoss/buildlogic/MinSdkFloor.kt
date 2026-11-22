@@ -23,6 +23,8 @@ internal fun minSdkOfManifest(manifest: String): Int? {
     return usesSdk.getAttributeNS(ANDROID_NAMESPACE, "minSdkVersion").toIntOrNull()
 }
 
+private const val CATALOG = "gradle/libs.versions.toml"
+
 private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
 
 /**
@@ -36,6 +38,10 @@ internal fun minSdkFloorViolation(catalogMinSdk: Int, requirements: List<Depende
         .maxByOrNull { it.minSdk }
         ?.takeIf { it.minSdk > catalogMinSdk }
         ?: return null
-    return "[AF-BUILD-01] raise android-minSdk in gradle/libs.versions.toml from $catalogMinSdk to ${highest.minSdk} " +
-        "(required by ${highest.coordinates})"
+    return AgentRule.BUILD_01.message(
+        what = "android-minSdk $catalogMinSdk is below the minSdk ${highest.minSdk} that ${highest.coordinates} needs",
+        where = CATALOG,
+        fix = "raise android-minSdk in $CATALOG from $catalogMinSdk to ${highest.minSdk} " +
+            "(required by ${highest.coordinates})",
+    )
 }

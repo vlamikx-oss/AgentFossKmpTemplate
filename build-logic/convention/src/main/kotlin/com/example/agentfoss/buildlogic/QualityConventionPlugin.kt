@@ -14,6 +14,7 @@ import org.gradle.kotlin.dsl.register
  * - `koverVerifyCoverage`: the tests run 70% of the lines of every Feature's `domain`, `data` and ViewModels.
  * - `assertModuleGraph`: no module depends on one the Layer rules forbid.
  * - `buildHealth`: the dependency advice of every module, as a report.
+ * - `checkRulesDoc` (`[AF-DOCS-01]`): `docs/RULES.md` lists the rules of [AgentRule]; `generateRulesDoc` rewrites it.
  * - The tests of these checks, in `build-logic`.
  *
  * Each module's own checks (detekt, Android Lint, `checkMinSdkFloor`) come from its convention plugin.
@@ -47,6 +48,7 @@ class QualityConventionPlugin : Plugin<Project> {
         configureCoverageGate()
         configureDependencyHealth()
         configureModuleGraphRules()
+        registerRulesDocTasks()
 
         // The checks' own tests live in the included build that holds the checks.
         val buildLogic = gradle.includedBuilds.find { it.name == "build-logic" }
@@ -55,7 +57,7 @@ class QualityConventionPlugin : Plugin<Project> {
 }
 
 /** Why the app's strings live in resources and how its locales are kept: the ADR the string checks cite. */
-internal const val STRINGS_ADR = "docs/adr/0015-per-module-strings.md"
+internal val STRINGS_ADR = AgentRule.L10N_01.why
 
 /**
  * The files under [path] in every module's main source sets (`main`, `commonMain`, `androidMain`, `jvmMain` …), never

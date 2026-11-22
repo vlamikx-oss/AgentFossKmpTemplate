@@ -14,8 +14,9 @@ class MinSdkFloorTest {
         )
 
         assertEquals(
-            "[AF-BUILD-01] raise android-minSdk in gradle/libs.versions.toml from 21 to 24 " +
-                "(required by androidx.compose.ui:ui-android:1.12.2)",
+            "[AF-BUILD-01] android-minSdk 21 is below the minSdk 24 that androidx.compose.ui:ui-android:1.12.2 " +
+                "needs, at gradle/libs.versions.toml. Fix: raise android-minSdk in gradle/libs.versions.toml from " +
+                "21 to 24 (required by androidx.compose.ui:ui-android:1.12.2). Why: docs/adr/0004-derived-minsdk.md",
             minSdkFloorViolation(catalogMinSdk = 21, requirements),
         )
     }
@@ -62,8 +63,9 @@ class MinSdkFloorTest {
         )
 
         assertEquals(
-            "[AF-BUILD-01] raise android-minSdk in gradle/libs.versions.toml from 23 to 24 " +
-                "(required by androidx.activity:activity:1.13.0)",
+            "[AF-BUILD-01] android-minSdk 23 is below the minSdk 24 that androidx.activity:activity:1.13.0 needs, " +
+                "at gradle/libs.versions.toml. Fix: raise android-minSdk in gradle/libs.versions.toml from 23 to 24 " +
+                "(required by androidx.activity:activity:1.13.0). Why: docs/adr/0004-derived-minsdk.md",
             minSdkFloorViolation(catalogMinSdk = 23, requirements),
         )
     }

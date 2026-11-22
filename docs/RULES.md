@@ -1,0 +1,206 @@
+# Rules
+
+Every rule a check enforces. A failure prints the rule's ID, where it broke, the fix and the ADR.
+
+Generated from `build-logic/convention/src/main/kotlin/com/example/agentfoss/buildlogic/AgentRules.kt` by `./gradlew generateRulesDoc`. Don't edit it by hand: `checkRulesDoc` fails when it is stale (`[AF-DOCS-01]`).
+Third-party errors that can't print an ID are mapped to one by `scripts/ci/explain-failure.sh <build log>`.
+
+## AF-ARCH-01
+
+A Feature's `domain` doesn't depend on any `api`, its own included.
+
+- Fix: remove the dependency; move the types both need to a core module such as core:model.
+- Checked by: `assertModuleGraph` (module-graph-assert).
+- Why: [adr/0043-domain-independent-of-api.md](adr/0043-domain-independent-of-api.md)
+
+## AF-ARCH-02
+
+A Feature's `domain` depends only on `core:common` and `core:model`.
+
+- Fix: remove the dependency; a domain is pure Kotlin and declares interfaces that its data Layer implements.
+- Checked by: `assertModuleGraph` (module-graph-assert).
+- Why: [adr/0058-layer-dependency-rules.md](adr/0058-layer-dependency-rules.md)
+
+## AF-ARCH-03
+
+A Feature's `api` depends only on `core:navigation` and `core:model`.
+
+- Fix: remove the dependency; an api holds only NavKeys, their SerializersModule and cross-feature contracts.
+- Checked by: `assertModuleGraph` (module-graph-assert).
+- Why: [adr/0013-feature-api-modules.md](adr/0013-feature-api-modules.md)
+
+## AF-ARCH-04
+
+A Feature's `data` depends only on its own `domain` and `api`, `core:network`, `core:database`, `core:datastore`, `core:di`, `core:common` and `core:model`.
+
+- Fix: remove the dependency; reach another Feature through the contract in its api, never through its data.
+- Checked by: `assertModuleGraph` (module-graph-assert).
+- Why: [adr/0058-layer-dependency-rules.md](adr/0058-layer-dependency-rules.md)
+
+## AF-ARCH-05
+
+A Feature's `presentation` depends only on its own `domain` and `api`, other Features' `api`, `core:designsystem`, `core:ui`, `core:resources`, `core:navigation`, `core:di`, `core:common` and `core:model`.
+
+- Fix: remove the dependency; call the domain's interfaces, and navigate to another Feature with a NavKey from its api.
+- Checked by: `assertModuleGraph` (module-graph-assert).
+- Why: [adr/0058-layer-dependency-rules.md](adr/0058-layer-dependency-rules.md)
+
+## AF-ARCH-06
+
+No core module depends on a Feature or an app module.
+
+- Fix: remove the dependency; core serves every Feature, so move the code the core module needs into it.
+- Checked by: `assertModuleGraph` (module-graph-assert).
+- Why: [adr/0013-feature-api-modules.md](adr/0013-feature-api-modules.md)
+
+## AF-ARCH-07
+
+A core module depends only on the core modules its row of the Layer table allows.
+
+- Fix: remove the dependency, or move the code to a core module that may see both.
+- Checked by: `assertModuleGraph` (module-graph-assert).
+- Why: [adr/0058-layer-dependency-rules.md](adr/0058-layer-dependency-rules.md)
+
+## AF-ARCH-08
+
+`app:android` depends only on `app:shared` and `core:designsystem`; `app:desktop` only on `app:shared`, `core:designsystem` and `core:common`.
+
+- Fix: remove the dependency; app:shared is the Composition root, the one module that sees the Features.
+- Checked by: `assertModuleGraph` (module-graph-assert).
+- Why: [adr/0058-layer-dependency-rules.md](adr/0058-layer-dependency-rules.md)
+
+## AF-ARCH-09
+
+No main source set depends on `core:testing`.
+
+- Fix: depend on core:testing from a test source set (commonTest, jvmTest, androidHostTest) instead.
+- Checked by: `assertModuleGraph` (module-graph-assert).
+- Why: [adr/0058-layer-dependency-rules.md](adr/0058-layer-dependency-rules.md)
+
+## AF-ARCH-10
+
+Every top-level declaration in a Feature's `data` is `internal` or `private`.
+
+- Fix: make it internal; the graph still sees an internal @ContributesBinding, and other modules use the domain's interface.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0058-layer-dependency-rules.md](adr/0058-layer-dependency-rules.md)
+
+## AF-ARCH-11
+
+A `*Dto` type is declared only in a Feature's `data`.
+
+- Fix: move it to the Feature's data and map it to a domain model there.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0058-layer-dependency-rules.md](adr/0058-layer-dependency-rules.md)
+
+## AF-ARCH-12
+
+A ViewModel is declared only in a Feature's `presentation`.
+
+- Fix: move it to the presentation Layer of the Feature whose screen it serves.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0011-one-viewmodel-per-entry.md](adr/0011-one-viewmodel-per-entry.md)
+
+## AF-ARCH-13
+
+Apollo, Ktor and Room are imported only in a Feature's `data`, in `core:*` and in the Composition root.
+
+- Fix: move the code to the Feature's data and give the other Layers a domain type instead.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0026-coil-image-loading.md](adr/0026-coil-image-loading.md)
+
+## AF-NAV-01
+
+Every `NavKey` is registered with `subclass(…)` in its `api`'s `SerializersModule`.
+
+- Fix: add subclass(Key::class, Key.serializer()) to the polymorphic(NavKey::class) block of the Feature's api.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0042-portable-common-code.md](adr/0042-portable-common-code.md)
+
+## AF-UI-01
+
+Only `core:designsystem` opts in to `ExperimentalFoundationStyleApi`, `ExperimentalMediaQueryApi`, `ExperimentalGridApi` and `ExperimentalFlexBoxApi`.
+
+- Fix: remove the opt-in and use, or add, a core:designsystem component that wraps the experimental API.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0014-experimental-api-containment.md](adr/0014-experimental-api-containment.md)
+
+## AF-UI-02
+
+A ViewModel's side effects are collected exactly once, by `CollectSideEffects` in its `XxxRoute`; a ViewModel whose side effect type is `Nothing` has no collector.
+
+- Fix: keep the one viewModel.sideEffects.CollectSideEffects { … } in the ViewModel's XxxRoute and delete the others.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0011-one-viewmodel-per-entry.md](adr/0011-one-viewmodel-per-entry.md)
+
+## AF-DOMAIN-01
+
+A `*UseCase` lives in a Feature's `domain`, has one public function, `operator fun invoke`, and imports no framework.
+
+- Fix: move it to the domain, keep invoke as its only public function, and drop the framework import.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0012-use-cases-when-needed.md](adr/0012-use-cases-when-needed.md)
+
+## AF-COROUTINE-01
+
+No `runCatching` in a `suspend` function or in a `launch` or `async` block.
+
+- Fix: use runSuspendCatching from core:common, which rethrows a CancellationException.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0059-no-runcatching-in-suspending-code.md](adr/0059-no-runcatching-in-suspending-code.md)
+
+## AF-DB-01
+
+`PlatformDatabaseBindings` is the only hand-written `actual` in `core:database`.
+
+- Fix: move the platform code into PlatformDatabaseBindings, or into the module that needs it.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0053-database-platform-seam.md](adr/0053-database-platform-seam.md)
+
+## AF-TEST-01
+
+No test imports a mocking library.
+
+- Fix: write a fake of the interface (core:testing holds the shared ones) and pass it in.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0042-portable-common-code.md](adr/0042-portable-common-code.md)
+
+## AF-BUILD-01
+
+`android-minSdk` in the catalog is at least the minSdk of every library the app uses.
+
+- Fix: raise android-minSdk in gradle/libs.versions.toml to the minSdk the message names, in the same change.
+- Checked by: `checkMinSdkFloor` in `:app:android`; `scripts/ci/explain-failure.sh` maps the manifest merger's error.
+- Why: [adr/0004-derived-minsdk.md](adr/0004-derived-minsdk.md)
+
+## AF-BUILD-02
+
+No manifest uses `tools:overrideLibrary`.
+
+- Fix: delete the attribute and raise android-minSdk in gradle/libs.versions.toml to what the library needs.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0004-derived-minsdk.md](adr/0004-derived-minsdk.md)
+
+## AF-L10N-01
+
+The locales Android advertises are exactly the locales the modules' Compose resources are translated into.
+
+- Fix: add the missing values-<locale> folder on the side that lacks it, or delete the other one.
+- Checked by: `checkLocales`.
+- Why: [adr/0015-per-module-strings.md](adr/0015-per-module-strings.md)
+
+## AF-L10N-02
+
+No user-facing text is typed into a module's main Kotlin code.
+
+- Fix: move the text to the module's composeResources/values/strings.xml and read it with stringResource.
+- Checked by: `checkHardcodedStrings`.
+- Why: [adr/0015-per-module-strings.md](adr/0015-per-module-strings.md)
+
+## AF-DOCS-01
+
+`docs/RULES.md` matches the rules declared in `build-logic`.
+
+- Fix: run ./gradlew generateRulesDoc and commit docs/RULES.md.
+- Checked by: `checkRulesDoc`.
+- Why: [adr/0035-agent-rule-ids.md](adr/0035-agent-rule-ids.md)

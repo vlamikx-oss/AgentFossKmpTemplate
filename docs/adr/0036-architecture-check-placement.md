@@ -20,3 +20,8 @@ module-graph-assert isn't Isolated-Projects-safe, which is acceptable since Isol
   - it calls the desktop app's Compose runtime unused, though the app can't start without it.
 
   `buildHealth` is in `ciCheck` and fails on nothing. Retry the spike when DAGP documents Android-KMP support.
+
+## Amendment (2026-11-22): how ticket 15 built the checks
+- **module-graph-assert prints `[AF-ARCH-…]`.** Its own message can't carry an ID, so `build-logic` wraps the assertion of its tasks just before they run. The wrapper matches each edge with the plugin's own parser and fails with one `[AF-ARCH-…]` line per edge; the plugin's assertion still runs when the wrapper finds nothing. It also reads `androidMainApi`, `jvmMainApi`, and the app modules' `api` and `implementation`, so a dependency of `app:android` or `app:desktop` counts too.
+- **`:architecture-tests` reads text, not compiled code.** Konsist 0.18.1 parses with Kotlin 2.4.21's compiler, so it reads this code. The tests declare every module's Kotlin files, manifests and build scripts, and the convention plugins, as inputs, so Gradle runs them again after a source change. They print their failures with a copy of `build-logic`'s rule declarations, generated at build time.
+- **`scripts/ci/selftest-rules.sh`** plants one violation of every rule in `docs/RULES.md` in a copy of the repository and expects each rule's own ID. It is too slow for `ciCheck`, so CI runs it as its own step (ticket 19).

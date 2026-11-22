@@ -1,0 +1,213 @@
+#!/bin/sh
+# Proves that every rule in docs/RULES.md still fails (ADR-0035): plants one violation of each in a copy of the
+# repository, runs the checks there, and expects each rule's own `[AF-…]` line, naming the planted violation.
+#
+#   scripts/ci/selftest-rules.sh
+#
+# The working tree isn't touched. KEEP=1 keeps the copy and its build log for a look afterwards.
+set -eu
+
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+work=$(mktemp -d "${TMPDIR:-/tmp}/selftest-rules.XXXXXX")
+cleanup() { if [ "${KEEP:-0}" = 1 ]; then echo "Kept $work"; else rm -rf "$work"; fi; }
+trap cleanup EXIT
+
+# The tracked and new files, as a commit of the working tree would hold them.
+(cd "$repo" && git ls-files -z --cached --others --exclude-standard) |
+    (cd "$repo" && xargs -0 tar -cf - --) | tar -xf - -C "$work"
+[ -f "$repo/local.properties" ] && cp "$repo/local.properties" "$work/"
+
+expectations="$work/.selftest-expectations"
+: >"$expectations"
+# expect <rule ID> <text its line must contain>
+expect() { printf '%s\t%s\n' "$1" "$2" >>"$expectations"; }
+
+# put <path> <contents>: writes a new file into the copy.
+put() { mkdir -p "$(dirname "$work/$1")"; printf '%s\n' "$2" >"$work/$1"; }
+
+# depend <module> <source set> <dependency>: adds a project dependency to a KMP module's build script.
+depend() {
+    printf '\nkotlin { sourceSets { %s.dependencies { implementation(project("%s")) } } }\n' "$2" "$3" \
+        >>"$work/$(printf '%s' "$1" | sed 's/^://; s/:/\//g')/build.gradle.kts"
+}
+
+pkg=src/commonMain/kotlin/com/example/agentfoss
+
+# --- The Layer rules over the module graph ----------------------------------------------------------------------------
+depend :features:characters:domain commonMain :features:characters:api
+expect AF-ARCH-01 ":features:characters:domain depends on :features:characters:api"
+depend :features:settings:domain commonMain :core:network
+expect AF-ARCH-02 ":features:settings:domain depends on :core:network"
+depend :features:settings:api commonMain :core:ui
+expect AF-ARCH-03 ":features:settings:api depends on :core:ui"
+depend :features:characters:data commonMain :features:settings:data
+expect AF-ARCH-04 ":features:characters:data depends on :features:settings:data"
+depend :features:settings:presentation commonMain :features:settings:data
+expect AF-ARCH-05 ":features:settings:presentation depends on :features:settings:data"
+depend :core:testing commonMain :features:settings:domain
+expect AF-ARCH-06 ":core:testing depends on :features:settings:domain"
+depend :core:common commonMain :core:resources
+expect AF-ARCH-07 ":core:common depends on :core:resources"
+printf '\ndependencies { implementation(project(":features:settings:api")) }\n' >>"$work/app/desktop/build.gradle.kts"
+expect AF-ARCH-08 ":app:desktop depends on :features:settings:api"
+depend :features:settings:data jvmMain :core:testing
+expect AF-ARCH-09 ":features:settings:data depends on :core:testing"
+
+# --- The source rules -------------------------------------------------------------------------------------------------
+put features/settings/data/$pkg/feature/settings/data/SelftestPublic.kt \
+    'package com.example.agentfoss.feature.settings.data
+
+class SelftestPublicThing'
+expect AF-ARCH-10 "class SelftestPublicThing in a data Layer isn't internal"
+
+put features/settings/domain/$pkg/feature/settings/domain/SelftestDto.kt \
+    'package com.example.agentfoss.feature.settings.domain
+
+data class SelftestDto(val id: String)'
+expect AF-ARCH-11 "SelftestDto is declared in features/settings/domain"
+
+put features/settings/domain/$pkg/feature/settings/domain/SelftestViewModel.kt \
+    'package com.example.agentfoss.feature.settings.domain
+
+import androidx.lifecycle.ViewModel
+
+class SelftestViewModel : ViewModel()'
+expect AF-ARCH-12 "ViewModel SelftestViewModel is declared in features/settings/domain"
+
+put features/settings/presentation/$pkg/feature/settings/presentation/SelftestKtor.kt \
+    'package com.example.agentfoss.feature.settings.presentation
+
+import io.ktor.client.HttpClient
+
+internal fun selftestClient(): HttpClient = HttpClient()'
+expect AF-ARCH-13 "features/settings/presentation imports io.ktor.client.HttpClient"
+
+put features/settings/api/$pkg/feature/settings/api/SelftestKey.kt \
+    'package com.example.agentfoss.feature.settings.api
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object SelftestKey : NavKey'
+expect AF-NAV-01 "NavKey SelftestKey isn't registered"
+
+put features/settings/presentation/$pkg/feature/settings/presentation/SelftestGrid.kt \
+    '@file:OptIn(ExperimentalGridApi::class)
+
+package com.example.agentfoss.feature.settings.presentation'
+expect AF-UI-01 "features/settings/presentation uses ExperimentalGridApi"
+
+put features/settings/presentation/$pkg/feature/settings/presentation/SelftestSideEffects.kt \
+    'package com.example.agentfoss.feature.settings.presentation
+
+internal class SelftestSideEffectsViewModel :
+    ContractViewModel<SettingsState, SettingsEvent, SettingsEvent>(SettingsState())
+
+@Composable
+internal fun SelftestSideEffectsRoute(viewModel: SelftestSideEffectsViewModel) {
+    viewModel.sideEffects.CollectSideEffects { }
+    viewModel.sideEffects.CollectSideEffects { }
+}'
+expect AF-UI-02 "SelftestSideEffectsRoute collects the side effects of SelftestSideEffectsViewModel 2 times"
+
+put features/settings/domain/$pkg/feature/settings/domain/SelftestUseCase.kt \
+    'package com.example.agentfoss.feature.settings.domain
+
+class SelftestUseCase {
+    fun run() = Unit
+}'
+expect AF-DOMAIN-01 "SelftestUseCase's public functions are run, not one operator fun invoke"
+
+put features/settings/data/$pkg/feature/settings/data/SelftestCoroutine.kt \
+    'package com.example.agentfoss.feature.settings.data
+
+internal suspend fun selftestLoad(): Result<Int> = runCatching { 1 }'
+expect AF-COROUTINE-01 "runCatching in suspend fun selftestLoad"
+
+put core/database/src/jvmMain/kotlin/com/example/agentfoss/core/database/SelftestActual.jvm.kt \
+    'package com.example.agentfoss.core.database
+
+actual fun selftestPlatformName(): String = "jvm"'
+expect AF-DB-01 "actual selftestPlatformName in core:database"
+
+put features/settings/data/src/commonTest/kotlin/com/example/agentfoss/feature/settings/data/SelftestMockTest.kt \
+    'package com.example.agentfoss.feature.settings.data
+
+import io.mockk.mockk'
+expect AF-TEST-01 "features/settings/data imports io.mockk.mockk"
+
+# In a source set nothing builds, so the manifest merger of the second run doesn't read it.
+put features/settings/presentation/src/selftestMain/AndroidManifest.xml \
+    '<manifest xmlns:tools="http://schemas.android.com/tools">
+    <uses-sdk tools:overrideLibrary="androidx.datastore.core" />
+</manifest>'
+expect AF-BUILD-02 "features/settings/presentation/src/selftestMain/AndroidManifest.xml:2"
+
+# --- The rules checked by build-logic tasks ---------------------------------------------------------------------------
+sed 's/^android-minSdk = .*/android-minSdk = "23"/' "$work/gradle/libs.versions.toml" >"$work/catalog.tmp"
+mv "$work/catalog.tmp" "$work/gradle/libs.versions.toml"
+expect AF-BUILD-01 "android-minSdk 23 is below the minSdk"
+
+put features/settings/presentation/src/commonMain/composeResources/values-eo/strings.xml '<resources />'
+expect AF-L10N-01 "Locale 'eo' is translated"
+
+put features/settings/presentation/$pkg/feature/settings/presentation/SelftestText.kt \
+    'package com.example.agentfoss.feature.settings.presentation
+
+@Composable
+internal fun SelftestText() {
+    Text("Planted by the self-test")
+}'
+expect AF-L10N-02 "SelftestText.kt"
+
+printf 'A rule written by hand.\n' >>"$work/docs/RULES.md"
+expect AF-DOCS-01 "docs/RULES.md doesn't match"
+
+# --- Every rule has a plant -------------------------------------------------------------------------------------------
+status=0
+for id in $(sed -n 's/^## \(AF-[A-Z0-9]*-[0-9]*\)$/\1/p' "$repo/docs/RULES.md"); do
+    if ! cut -f1 "$expectations" | grep -qx "$id"; then
+        echo "MISSING PLANT  $id: add a violation of it to scripts/ci/selftest-rules.sh"
+        status=1
+    fi
+done
+
+# --- Run the checks ---------------------------------------------------------------------------------------------------
+log="$work/selftest.log"
+echo "Running the checks in $work …"
+if (cd "$work" && ./gradlew --continue --console=plain \
+    :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings checkRulesDoc \
+    :app:android:checkMinSdkFloor) >"$log" 2>&1; then
+    echo "FAIL  the build passed with every rule broken"
+    exit 1
+fi
+
+while IFS="$(printf '\t')" read -r id marker; do
+    if grep -F "[$id]" "$log" | grep -qF "$marker"; then
+        echo "ok    $id"
+    else
+        echo "FAIL  $id: no [$id] line containing: $marker"
+        status=1
+    fi
+done <"$expectations"
+
+# --- The failure explainer turns the manifest merger's minSdk error into AF-BUILD-01 -----------------------------------
+merger_log="$work/selftest-merger.log"
+(cd "$work" && ./gradlew --console=plain :app:android:processDebugMainManifest -x :app:android:checkMinSdkFloor) \
+    >"$merger_log" 2>&1 || true
+# The merger names the library it met first, checkMinSdkFloor the first by name, so the library is left out.
+any_library() { sed 's/that [^ ]* needs/that <library> needs/; s/(required by [^)]*)/(required by <library>)/'; }
+own=$(grep -o '\[AF-BUILD-01\].*' "$log" | head -n 1 | any_library)
+explained=$("$repo/scripts/ci/explain-failure.sh" "$merger_log" | grep -F '[AF-BUILD-01]' | head -n 1 | any_library || true)
+if grep -q 'uses-sdk:minSdkVersion 23 cannot be smaller' "$merger_log" && [ -n "$own" ] && [ "$explained" = "$own" ]; then
+    echo "ok    explain-failure.sh maps the manifest merger's minSdk error to the line checkMinSdkFloor prints"
+else
+    echo "FAIL  explain-failure.sh: expected the line checkMinSdkFloor prints, got: ${explained:-nothing}"
+    status=1
+fi
+
+if [ "$status" -ne 0 ]; then
+    echo "Some rules didn't fail as expected. The build log is $log (run with KEEP=1 to keep it)."
+fi
+exit "$status"
