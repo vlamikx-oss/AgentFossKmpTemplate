@@ -237,6 +237,14 @@ Two release builds with `-Pagentfoss.reproducible=true` give the same APK, byte 
 - Checked by: `checkReproducibleRelease` in `:app:android` (`scripts/ci/reproducible-compare.sh`), which `ciRelease -Pagentfoss.reproducible=true` runs.
 - Why: [adr/0034-reproducible-builds.md](adr/0034-reproducible-builds.md)
 
+## AF-RELEASE-05
+
+The minified release APK passes the Maestro smoke flow `.maestro/smoke.yaml` against the live API.
+
+- Fix: retrace the device's crash with the release's R8 mapping and add the keep rule that is missing, best by updating the library that should ship it.
+- Checked by: `ciSmoke` in `:app:android` (`scripts/ci/android-smoke.sh`), on a connected device or emulator.
+- Why: [adr/0060-minified-smoke-test.md](adr/0060-minified-smoke-test.md)
+
 ## AF-DOCS-01
 
 `docs/RULES.md` matches the rules declared in `build-logic`.

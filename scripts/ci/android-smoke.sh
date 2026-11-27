@@ -1,50 +1,54 @@
 #!/bin/sh
-# The Android smoke test (ADR-0060): installs the minified release APK on the connected device or emulator and runs
-# the Maestro flow .maestro/smoke.yaml on it. It fails when R8 removed something that serialization or the dependency
-# graph needs, which no test on the JVM can see. `./gradlew ciSmoke` builds the APK and runs it.
+# The Android smoke test: installs the minified release APK on the connected device or emulator and runs the Maestro
+# flow .maestro/smoke.yaml on it, failing with [AF-RELEASE-05]. `./gradlew ciSmoke` builds the APK and runs it; why it
+# works this way: docs/adr/0060-minified-smoke-test.md. How to run it: docs/RELEASING.md.
 #
-#   scripts/ci/android-smoke.sh <release APK, or the folder that holds it> <work folder>
+#   scripts/ci/android-smoke.sh <release APK folder, with output-metadata.json> <R8 mapping file> <work folder>
 #
-# An unsigned APK, as a build without the SIGNING_* variables makes, is signed in a copy with a throwaway key that is
-# kept in the work folder, so no secret is needed. The work folder also gets Maestro's JUnit report, its screenshots
-# and logs, and the device's crash log after a failure.
-#
-# Needs: adb and apksigner (from ANDROID_HOME when they aren't on the PATH), keytool (from the JDK), and Maestro
-# (from ~/.maestro/bin when it isn't on the PATH; docs/RELEASING.md says which version). With more than one device
-# connected, ANDROID_SERIAL picks one. A failed flow is run once more (SMOKE_ATTEMPTS, default 2), since it calls the
-# live API. Maestro's analytics are turned off (ADR-0018).
+# ANDROID_SERIAL picks one of several devices; SMOKE_ATTEMPTS (default 2) is how often a failed flow is run.
 set -eu
 
-if [ "$#" -ne 2 ] || [ ! -e "$1" ]; then
-    echo "usage: $0 <release APK, or the folder that holds it> <work folder>" >&2
+if [ "$#" -ne 3 ] || [ ! -d "$1" ]; then
+    echo "usage: $0 <release APK folder, with output-metadata.json> <R8 mapping file> <work folder>" >&2
     exit 2
 fi
 root=$(cd "$(dirname "$0")/../.." && pwd)
 flow="$root/.maestro/smoke.yaml"
-apk=$1
-if [ -d "$apk" ]; then
-    apk=$(find "$apk" -maxdepth 1 -name '*.apk' | head -n 1)
-    [ -n "$apk" ] || { echo "android-smoke: there is no APK in $1." >&2; exit 2; }
-fi
-work=$2
+mapping=$2
+work=$3
 mkdir -p "$work"
 app_id=$(sed -n 's/^appId: *//p' "$flow")
 
-sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
-if ! command -v adb >/dev/null 2>&1 && [ -x "$sdk/platform-tools/adb" ]; then
-    PATH="$sdk/platform-tools:$PATH"
+attempts=${SMOKE_ATTEMPTS:-2}
+case "$attempts" in
+    '' | *[!0-9]* | 0*)
+        echo "android-smoke: SMOKE_ATTEMPTS is '$attempts'; set it to a positive whole number, such as 2." >&2
+        exit 2
+        ;;
+esac
+
+# The APK the variant built, as AGP lists it, never an older file that happens to lie in the folder.
+metadata="$1/output-metadata.json"
+if [ ! -f "$metadata" ]; then
+    echo "android-smoke: $metadata is missing; build the APK with ./gradlew :app:android:assembleRelease." >&2
+    exit 2
 fi
-if ! command -v apksigner >/dev/null 2>&1; then
-    # The build tools' folders are named by version; the glob lists them oldest first.
-    for dir in "$sdk"/build-tools/*/; do
-        [ -x "${dir}apksigner" ] && tools=${dir%/}
-    done
-    [ -n "${tools:-}" ] && PATH="$tools:$PATH"
+outputs=$(sed -n 's/.*"outputFile": *"\([^"]*\)".*/\1/p' "$metadata")
+if [ -z "$outputs" ] || [ "$(printf '%s\n' "$outputs" | wc -l)" -ne 1 ]; then
+    echo "android-smoke: $metadata lists $(printf '%s' "$outputs" | grep -c . || true) APKs; the smoke test" \
+        "installs exactly one, the universal APK." >&2
+    exit 2
 fi
+apk="$1/$outputs"
+[ -f "$apk" ] || { echo "android-smoke: $apk, which $metadata lists, is missing." >&2; exit 2; }
+
+. "$root/scripts/ci/android-sdk.sh"
+put_adb_on_path || true
+put_apksigner_on_path || true
 if ! command -v maestro >/dev/null 2>&1 && [ -x "$HOME/.maestro/bin/maestro" ]; then
     PATH="$HOME/.maestro/bin:$PATH"
+    export PATH
 fi
-export PATH
 for tool in adb apksigner keytool maestro; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "android-smoke: $tool is missing. Set ANDROID_HOME, install a JDK or Maestro, or put it on the PATH." >&2
@@ -52,11 +56,13 @@ for tool in adb apksigner keytool maestro; do
     fi
 done
 
+# An unsigned APK, from a build without the SIGNING_* variables, is signed in a copy with a throwaway key.
+key_name="CN=AgentFoss smoke test"
 if ! apksigner verify "$apk" >/dev/null 2>&1; then
     key="$work/smoke-key.p12"
     if [ ! -f "$key" ]; then
         keytool -genkeypair -storetype PKCS12 -keystore "$key" -storepass smoketest -alias smoke -keyalg RSA \
-            -keysize 2048 -validity 3650 -dname "CN=AgentFoss smoke test" >/dev/null 2>&1
+            -keysize 2048 -validity 3650 -dname "$key_name" >/dev/null
     fi
     signed="$work/$(basename "$apk" .apk)-smoke.apk"
     apksigner sign --ks "$key" --ks-pass pass:smoketest --out "$signed" "$apk"
@@ -64,20 +70,46 @@ if ! apksigner verify "$apk" >/dev/null 2>&1; then
     apk=$signed
 fi
 
+# Whether the copy of the app on the device was signed by a smoke test's throwaway key, this one or an earlier one.
+installed_by_smoke() {
+    installed=$(adb shell pm path "$app_id" 2>/dev/null | sed -n 's/^package://p' | head -n 1 | tr -d '\r')
+    [ -n "$installed" ] || return 1
+    adb pull "$installed" "$work/installed.apk" >/dev/null 2>&1 || return 1
+    apksigner verify --print-certs "$work/installed.apk" 2>/dev/null | grep -qF "$key_name"
+}
+
 echo "android-smoke: installing $apk"
-if ! adb install -r "$apk"; then
-    echo "android-smoke: the APK could not be installed. If $app_id is already installed with another key, such as" \
-        "a release from elsewhere, remove it first: adb uninstall $app_id" >&2
-    exit 1
+if ! output=$(adb install -r "$apk" 2>&1); then
+    case "$output" in
+        *INSTALL_FAILED_UPDATE_INCOMPATIBLE*)
+            if installed_by_smoke; then
+                # A key from an earlier smoke test, before a clean. The flow clears the app's data anyway.
+                echo "android-smoke: $app_id is installed with an earlier smoke test's key, which a clean replaced;" \
+                    "reinstalling it."
+                if ! adb uninstall "$app_id" >/dev/null || ! adb install "$apk"; then
+                    echo "android-smoke: adb could not reinstall $apk; its message is above." >&2
+                    exit 1
+                fi
+            else
+                printf '%s\n' "$output" >&2
+                echo "android-smoke: $app_id is installed with another key than the smoke test's, such as a" \
+                    "release from elsewhere. Removing it deletes its data; if that is fine: adb uninstall $app_id" >&2
+                exit 1
+            fi
+            ;;
+        *)
+            printf '%s\n' "$output" >&2
+            echo "android-smoke: adb could not install $apk; its message is above." >&2
+            exit 1
+            ;;
+    esac
 fi
+rm -f "$work/installed.apk"
 
 adb logcat -b crash -c >/dev/null 2>&1 || true
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 device=
 [ -n "${ANDROID_SERIAL:-}" ] && device="--device=$ANDROID_SERIAL"
-# A second attempt rides out a hiccup of the live API, such as a 5xx. R8 breaks the app the same way every time, so a
-# missing keep rule still fails both.
-attempts=${SMOKE_ATTEMPTS:-2}
 attempt=1
 while :; do
     rm -rf "$work/maestro/attempt-$attempt"
@@ -92,9 +124,9 @@ while :; do
     echo "android-smoke: the flow failed; trying again (attempt $attempt of $attempts)." >&2
 done
 adb logcat -b crash -d >"$work/crash.log" 2>&1 || true
-echo "android-smoke: the minified app failed the smoke flow. Look at the screenshots in $work/maestro and the crash" \
-    "in $work/crash.log; retrace it with the R8 mapping in app/android/build/outputs/mapping/release/mapping.txt." \
-    "A class that R8 renamed or removed needs a keep rule, best from the library that owns it. If the screenshots" \
-    "show the API failing instead, run it on the bundled sample: ./gradlew ciSmoke -Pagentfoss.sample.offline=true." \
+echo "[AF-RELEASE-05] the minified release app failed the smoke flow (attempts: $attempts), at .maestro/smoke.yaml" \
+    "(screenshots and Maestro's log in $work/maestro, the device's crash log in $work/crash.log)." \
+    "Fix: retrace the crash with the R8 mapping $mapping and add the keep rule that is missing, best by updating" \
+    "the library that should ship it; if the screenshots show the API failing instead, run it again." \
     "Why: docs/adr/0060-minified-smoke-test.md" >&2
 exit 1

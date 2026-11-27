@@ -24,6 +24,8 @@ class RulesDocTest {
         assertContains(doc, "## AF-ARCH-01\n")
         assertContains(doc, "## AF-COROUTINE-01\n")
         assertContains(doc, "- Why: [adr/0043-domain-independent-of-api.md](adr/0043-domain-independent-of-api.md)")
+        assertContains(doc, "## AF-RELEASE-05\n")
+        assertContains(doc, "- Why: [adr/0060-minified-smoke-test.md](adr/0060-minified-smoke-test.md)")
         assertEquals(TaskOutcome.SUCCESS, gradle("checkRulesDoc").build().task(":checkRulesDoc")?.outcome)
     }
 

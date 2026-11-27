@@ -17,18 +17,10 @@ fi
 first=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 root=$(cd "$(dirname "$0")/../.." && pwd)
 
-if ! command -v apksigner >/dev/null 2>&1; then
-    tools=
-    # The build tools' folders are named by version; the glob lists them oldest first.
-    for dir in "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"/build-tools/*/; do
-        [ -x "${dir}apksigner" ] && tools=${dir%/}
-    done
-    if [ -z "$tools" ]; then
-        echo "reproducible-compare: apksigner is missing. Set ANDROID_HOME or put the build tools on the PATH." >&2
-        exit 1
-    fi
-    PATH="$tools:$PATH"
-    export PATH
+. "$root/scripts/ci/android-sdk.sh"
+if ! put_apksigner_on_path; then
+    echo "reproducible-compare: apksigner is missing. Set ANDROID_HOME or put the build tools on the PATH." >&2
+    exit 1
 fi
 signed=false
 apksigner verify "$first" >/dev/null 2>&1 && signed=true

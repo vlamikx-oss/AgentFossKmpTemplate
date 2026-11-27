@@ -189,6 +189,18 @@ printf '\nandroid { defaultConfig { versionNameSuffix = "-" + System.nanoTime() 
     >>"$repro/app/android/build.gradle.kts"
 expect AF-RELEASE-04 "a second build of the release APK differs"
 
+# The smoke test needs a device to find a missing keep rule, so its plant is a flow that fails: android-smoke.sh runs
+# with stand-ins for adb, apksigner and maestro, the last of which fails (ADR-0060). It proves the message.
+smoke="$work/.selftest-smoke"
+mkdir -p "$smoke/bin" "$smoke/apk"
+printf '#!/bin/sh\nexit 0\n' >"$smoke/bin/adb"
+printf '#!/bin/sh\nexit 0\n' >"$smoke/bin/apksigner"
+printf '#!/bin/sh\nexit 1\n' >"$smoke/bin/maestro"
+chmod +x "$smoke/bin/adb" "$smoke/bin/apksigner" "$smoke/bin/maestro"
+printf '{ "elements": [ { "outputFile": "android-release.apk" } ] }\n' >"$smoke/apk/output-metadata.json"
+: >"$smoke/apk/android-release.apk"
+expect AF-RELEASE-05 "the minified release app failed the smoke flow"
+
 printf 'A rule written by hand.\n' >>"$work/docs/RULES.md"
 expect AF-DOCS-01 "docs/RULES.md doesn't match"
 
@@ -216,6 +228,13 @@ echo "Building the release twice in $repro …"
 if (cd "$repro" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
     TMPDIR="$work" ./gradlew --console=plain -Pagentfoss.reproducible=true :app:android:checkReproducibleRelease) >>"$log" 2>&1; then
     echo "FAIL  the release was reproducible with a time stamp in it"
+    exit 1
+fi
+
+echo "Running the smoke test against a flow that fails …"
+if PATH="$smoke/bin:$PATH" SMOKE_ATTEMPTS=1 "$work/scripts/ci/android-smoke.sh" "$smoke/apk" "$smoke/mapping.txt" \
+    "$smoke/work" >>"$log" 2>&1; then
+    echo "FAIL  the smoke test passed with a flow that fails"
     exit 1
 fi
 

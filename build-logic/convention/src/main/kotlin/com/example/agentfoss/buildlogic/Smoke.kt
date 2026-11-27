@@ -12,11 +12,9 @@ import org.gradle.process.CommandLineArgumentProvider
 private const val CI_SMOKE = "ciSmoke"
 
 /**
- * Registers `ciSmoke`, which runs `.maestro/smoke.yaml` on the release APK, on the one connected device or emulator,
- * through `scripts/ci/android-smoke.sh` (ADR-0060). It is the APK `assembleRelease` builds, so R8 shrank it exactly as
- * it shrinks a release. Without the `SIGNING_*` variables that APK is unsigned, and the script signs a copy of it with a
- * throwaway key, so the smoke test needs no secrets. It needs a device and Maestro, so `ciCheck` doesn't run it.
- * `-Pagentfoss.sample.offline=true` runs it on the bundled sample instead of the live API.
+ * Registers `ciSmoke`, which runs `.maestro/smoke.yaml` on the release APK `assembleRelease` builds, on the connected
+ * device or emulator, through `scripts/ci/android-smoke.sh`. It needs a device, so `ciCheck` doesn't run it. Why it
+ * works this way: ADR-0060.
  */
 internal fun Project.registerCiSmoke() {
     val workDir = layout.buildDirectory.dir("smoke")
@@ -30,11 +28,14 @@ internal fun Project.registerCiSmoke() {
     val components = extensions.getByType<ApplicationAndroidComponentsExtension>()
     components.onVariants(components.selector().withBuildType("release")) { variant ->
         val apks = variant.artifacts.get(SingleArtifact.APK)
+        val mapping = variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE)
         tasks.named<Exec>(CI_SMOKE) {
             // The folder is the packaging task's output, so the release APK is built first.
             inputs.dir(apks).withPropertyName("apks")
+            // R8's mapping, which the failure names for retracing the crash.
+            inputs.file(mapping).withPropertyName("mapping")
             argumentProviders += CommandLineArgumentProvider {
-                listOf(apks.get().asFile.absolutePath, workDir.get().asFile.absolutePath)
+                listOf(apks, mapping, workDir).map { it.get().asFile.absolutePath }
             }
         }
     }

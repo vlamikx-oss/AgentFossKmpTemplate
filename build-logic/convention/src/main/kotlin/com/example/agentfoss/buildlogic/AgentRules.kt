@@ -237,6 +237,14 @@ internal enum class AgentRule(
             "`ciRelease -Pagentfoss.reproducible=true` runs",
         "0034-reproducible-builds.md",
     ),
+    RELEASE_05(
+        "AF-RELEASE-05",
+        "The minified release APK passes the Maestro smoke flow `.maestro/smoke.yaml` against the live API.",
+        "retrace the device's crash with the release's R8 mapping and add the keep rule that is missing, best by " +
+            "updating the library that should ship it",
+        "`ciSmoke` in `:app:android` (`scripts/ci/android-smoke.sh`), on a connected device or emulator",
+        "0060-minified-smoke-test.md",
+    ),
     DOCS_01(
         "AF-DOCS-01",
         "`docs/RULES.md` matches the rules declared in `build-logic`.",

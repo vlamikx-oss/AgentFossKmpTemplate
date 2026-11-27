@@ -92,14 +92,17 @@ and his episodes (ADR-0060).
 
 It builds the release APK, signs an unsigned one in a copy with a throwaway key (no secrets needed), installs it, and
 runs `.maestro/smoke.yaml` through `scripts/ci/android-smoke.sh`. The report, screenshots and logs go to
-`app/android/build/smoke/`. A failure there with the debug build passing usually means a missing keep rule: retrace
-the crash with `app/android/build/outputs/mapping/release/mapping.txt`, and prefer a newer library that ships the rule
-over a rule of our own.
+`app/android/build/smoke/`. A failure prints `[AF-RELEASE-05]`; with the debug build passing it usually means a missing
+keep rule: retrace the crash with `app/android/build/outputs/mapping/release/mapping.txt`, and prefer a newer library
+that ships the rule over a rule of our own.
 
 The flow runs against the live API, because the bundled sample skips Apollo, the REST call and their JSON parsing.
 A failed flow runs once more (`SMOKE_ATTEMPTS`, default 2) to ride out a failing request; a missing keep rule fails
-both attempts. While the API is down, `./gradlew ciSmoke -Pagentfoss.sample.offline=true` runs it on the sample. If a
-copy of the app signed with another key is installed, remove it first: `adb uninstall com.example.agentfoss`.
+both attempts. CI always runs it against the live API. To narrow a failure down on your own machine,
+`./gradlew ciSmoke -Pagentfoss.sample.offline=true` runs the flow on the bundled sample, which skips the network: a
+failure there is outside the network code; a pass leaves the API or a rule for its parsing, which the screenshots tell
+apart. A copy installed with an earlier smoke key, as after a `clean`, is reinstalled; a copy signed with any other
+key has to be removed first: `adb uninstall com.example.agentfoss`.
 
 **Maestro.** The smoke test is checked with Maestro CLI 2.12.1. Install it from its GitHub release, not with a piped
 script: download `maestro.zip` from <https://github.com/mobile-dev-inc/maestro/releases/tag/cli-2.12.1>, compare it
