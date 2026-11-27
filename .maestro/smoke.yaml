@@ -1,0 +1,26 @@
+# The Android smoke test (ADR-0060): the main flow on the minified release APK, which fails when R8 removed something
+# that serialization or the dependency graph needs. `./gradlew ciSmoke` builds the APK and runs this flow on the
+# connected device or emulator, through scripts/ci/android-smoke.sh. It runs against the live API: the bundled sample
+# skips Apollo, the REST call and their JSON parsing, which is where a missing keep rule shows.
+#
+# The selectors are the sample's data, not UI strings, so the flow passes in any device language. They hold for the
+# bundled sample (-Pagentfoss.sample.offline=true) too. Maestro matches text as a regular expression over the whole
+# text, hence the escaped brackets. The app ID is the release's; a debug build has the suffix `.debug`.
+appId: com.example.agentfoss
+---
+- launchApp:
+    clearState: true
+# The list: the first page came through Apollo and was stored in Room.
+- extendedWaitUntil:
+    visible: "Rick Sanchez"
+    timeout: 30000
+- tapOn: "Rick Sanchez"
+# The detail: the character from Apollo, then the episodes from the REST API, which kotlinx.serialization reads.
+- extendedWaitUntil:
+    visible: "Earth \\(C-137\\)"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Pilot"
+    timeout: 30000
+# Kept with the report, so a passing run shows what it saw too.
+- takeScreenshot: detail

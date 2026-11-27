@@ -79,6 +79,33 @@ Release builds leave out AGP's `META-INF/version-control-info.textproto`: it rec
 `openjdk-25-jdk-headless`, which F-Droid's build server uses. Gradle and the compilers both run on it; no vendor is
 pinned (ADR-0005).
 
+## Smoke test
+
+R8 shrinks and renames the release, using the libraries' own keep rules and none of ours (ADR-0038). A rule that is
+missing only shows when the minified app runs, so `ciSmoke` runs the main flow on it: the list, Rick Sanchez's detail
+and his episodes (ADR-0060).
+
+```sh
+# With one emulator or device connected (ANDROID_SERIAL picks one of several), and Maestro installed:
+./gradlew ciSmoke
+```
+
+It builds the release APK, signs an unsigned one in a copy with a throwaway key (no secrets needed), installs it, and
+runs `.maestro/smoke.yaml` through `scripts/ci/android-smoke.sh`. The report, screenshots and logs go to
+`app/android/build/smoke/`. A failure there with the debug build passing usually means a missing keep rule: retrace
+the crash with `app/android/build/outputs/mapping/release/mapping.txt`, and prefer a newer library that ships the rule
+over a rule of our own.
+
+The flow runs against the live API, because the bundled sample skips Apollo, the REST call and their JSON parsing.
+A failed flow runs once more (`SMOKE_ATTEMPTS`, default 2) to ride out a failing request; a missing keep rule fails
+both attempts. While the API is down, `./gradlew ciSmoke -Pagentfoss.sample.offline=true` runs it on the sample. If a
+copy of the app signed with another key is installed, remove it first: `adb uninstall com.example.agentfoss`.
+
+**Maestro.** The smoke test is checked with Maestro CLI 2.12.1. Install it from its GitHub release, not with a piped
+script: download `maestro.zip` from <https://github.com/mobile-dev-inc/maestro/releases/tag/cli-2.12.1>, compare it
+with the release's `checksums_sha256.txt`, and unpack it so that `~/.maestro/bin/maestro` exists. It runs on Java 17
+or later. The script turns Maestro's analytics off (ADR-0018).
+
 ## Signing
 
 The release is signed with the keystore these environment variables name. Nothing about signing is committed.

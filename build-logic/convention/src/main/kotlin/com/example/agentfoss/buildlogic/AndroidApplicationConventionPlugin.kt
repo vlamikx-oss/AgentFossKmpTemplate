@@ -45,7 +45,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 }
                 getByName("release") {
                     // R8 in full mode, with the libraries' own keep rules and none of ours (ADR-0038). The minified
-                    // smoke test catches a rule that is missing.
+                    // smoke test, `ciSmoke`, catches a rule that is missing (ADR-0060).
                     isMinifyEnabled = true
                     isShrinkResources = true
                     proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -72,6 +72,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 
         ciCheck("compileDebugKotlin", "lintDebug", registerCheckMinSdkFloor())
         registerCiRelease(version.getProperty("versionName"), version.getProperty("versionCode"))
+        registerCiSmoke()
     }
 }
 

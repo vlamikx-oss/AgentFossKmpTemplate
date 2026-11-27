@@ -1,6 +1,6 @@
 # 0038. R8, accessibility, updates and coverage
 
-Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0047 and ADR-0048
+Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0047 and ADR-0048, and 2026-11-27 by ADR-0060
 
 ## Context
 Production apps need minify safety, accessibility and quality gates. Play-only APIs conflict with FOSS.
