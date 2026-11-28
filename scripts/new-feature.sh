@@ -56,6 +56,12 @@ done
 printf '%s\n' "$feature" | grep -Eq '^[a-z][a-z0-9]{0,19}$' ||
     die "The Feature name '$feature' isn't lowercase letters and digits, starting with a letter, at most 20" \
         "characters. Fix: name it like 'profile' or 'orders'; it becomes :features:$feature and part of the package."
+# Kotlin's hard keywords can't be a package segment.
+case " as break class continue do else false for fun if in interface is null object package return super this throw
+true try typealias typeof val var when while " in
+    *" $feature "*) die "The Feature name '$feature' is a Kotlin keyword, which can't be part of a package. Fix: pick" \
+        "another name, such as '${feature}s'." ;;
+esac
 Feature=$(printf '%s' "$feature" | cut -c1 | tr '[:lower:]' '[:upper:]')$(printf '%s' "$feature" | cut -c2-)
 
 screen_given=false
@@ -67,12 +73,14 @@ printf '%s\n' "$screen" | grep -Eq '^[A-Z][A-Za-z0-9]{0,23}$' ||
 
 # OrderDetail: the deep link /order-detail, the strings order_detail_…, the title "Order Detail".
 link=$(printf '%s' "$screen" | sed 's/\([a-z0-9]\)\([A-Z]\)/\1-\2/g' | tr '[:upper:]' '[:lower:]')
-key=$(printf '%s' "$link" | tr '-' '_')
+string_prefix=$(printf '%s' "$link" | tr '-' '_')
 title=$(printf '%s' "$screen" | sed 's/\([a-z0-9]\)\([A-Z]\)/\1 \2/g')
 
 project_ext=build-logic/convention/src/main/kotlin/com/example/agentfoss/buildlogic/ProjectExt.kt
-[ -f "$project_ext" ] || project_ext=$(grep -rl 'const val BASE_PACKAGE' build-logic --include=ProjectExt.kt | head -n 1)
-package=$(sed -n 's/^internal const val BASE_PACKAGE = "\(.*\)"$/\1/p' "$project_ext")
+[ -f "$project_ext" ] ||
+    project_ext=$(grep -rl 'const val BASE_PACKAGE' build-logic --include=ProjectExt.kt 2>/dev/null | head -n 1 || true)
+package=
+[ -z "$project_ext" ] || package=$(sed -n 's/^internal const val BASE_PACKAGE = "\(.*\)"$/\1/p' "$project_ext")
 [ -n "$package" ] || die "BASE_PACKAGE wasn't found in build-logic's ProjectExt.kt. Fix: restore the line" \
     "internal const val BASE_PACKAGE = \"<package>\" there."
 package_dir=$(printf '%s' "$package" | tr '.' '/')
@@ -92,7 +100,7 @@ trap 'rm -rf "$work"' EXIT
 plan=$work/plan
 
 substitute() {
-    sed -e "s/__screen_key__/$key/g" \
+    sed -e "s/__screen_key__/$string_prefix/g" \
         -e "s/__screen_link__/$link/g" \
         -e "s/__Screen_title__/$title/g" \
         -e "s/__Screen__/$screen/g" \
@@ -118,9 +126,9 @@ destination() {
 }
 
 : >"$plan"
-for set in $mode common; do
-    for template in $(cd "$templates/$set" && find . -type f | sed 's|^\./||' | sort); do
-        printf '%s %s\n' "$templates/$set/$template" "$(destination "$template")" >>"$plan"
+for template_set in $mode common; do
+    for template in $(cd "$templates/$template_set" && find . -type f | sed 's|^\./||' | sort); do
+        printf '%s %s\n' "$templates/$template_set/$template" "$(destination "$template")" >>"$plan"
     done
 done
 
@@ -183,11 +191,12 @@ if [ "$mode" = feature ]; then
     } >>settings.gradle.kts
     echo "Registered the four modules in settings.gradle.kts"
 
-    # After the last Feature the Composition root depends on, or at the top of its common dependencies.
+    # In the common dependencies of the Composition root: after the last Feature there, or at the top of the block.
     awk -v feature="$feature" '
         { lines[NR] = $0 }
-        /implementation\(project\(":features:/ { last = NR }
-        /commonMain\.dependencies \{/ && !block { block = NR }
+        inside && /^[ \t]*\}/ && match($0, /[^ \t]/) == close_at { inside = 0 }
+        inside && /implementation\(project\(":features:/ { last = NR }
+        /commonMain\.dependencies \{/ && !block { block = NR; inside = 1; close_at = match($0, /[^ \t]/) }
         END {
             after = last ? last : block
             indent = last ? lines[last] : lines[block] "    "
@@ -207,7 +216,9 @@ fi
 # --- Format, and record the screen's goldens --------------------------------------------------------------------------
 # ktlint orders the imports for the base package and wraps lines for the names' lengths.
 ./gradlew --quiet spotlessApply ":features:$feature:presentation:recordRoborazziAndroidHostTest" \
-    --tests "*.${screen}ScreenshotTest"
+    --tests "*.${screen}ScreenshotTest" ||
+    die "The files are written, but formatting them or recording the goldens failed (above). Fix: correct what" \
+        "Gradle reports and run the same Gradle command again, or undo the run with git restore and git clean."
 
 cat <<EOF
 
