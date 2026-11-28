@@ -71,7 +71,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         configureModuleChecks()
 
         ciCheck("compileDebugKotlin", "lintDebug", registerCheckMinSdkFloor())
-        registerCiRelease(version.getProperty("versionName"), version.getProperty("versionCode"))
+        registerCiAssemble()
+        registerCiRelease(BASE_PACKAGE, version.getProperty("versionName"), version.getProperty("versionCode"))
         registerCiSmoke()
     }
 }

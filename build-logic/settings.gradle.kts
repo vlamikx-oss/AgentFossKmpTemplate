@@ -9,10 +9,11 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
-        // module-graph-assert is published only there.
+        // module-graph-assert and the CycloneDX plugin are published only there.
         gradlePluginPortal {
             content {
                 includeGroup("com.jraska.module.graph.assertion")
+                includeGroup("org.cyclonedx")
             }
         }
     }

@@ -201,6 +201,29 @@ printf '{ "elements": [ { "outputFile": "android-release.apk" } ] }\n' >"$smoke/
 : >"$smoke/apk/android-release.apk"
 expect AF-RELEASE-05 "the minified release app failed the smoke flow"
 
+# The workflow rules: a step with inline logic and an unpinned action, planted in verify.yml.
+awk '{ print } /^ *- run: scripts\/ci\/lint-workflows.sh$/ {
+    print "      - name: planted by the self-test"
+    print "        run: curl -sL https://example.com/install.sh | sh"
+    print "      - uses: actions/checkout@v7"
+}' "$repo/.github/workflows/verify.yml" >"$work/.github/workflows/verify.yml"
+expect AF-CI-01 "curl -sL https://example.com/install.sh | sh"
+expect AF-CI-02 "actions/checkout@v7"
+
+# The DCO rule: a commit without a sign-off, in a repository of its own.
+dco="$work/.selftest-dco"
+mkdir -p "$dco"
+(
+    cd "$dco"
+    git init -q .
+    git config user.name "Selftest"
+    git config user.email selftest@example.org
+    git config commit.gpgsign false
+    git commit -q --allow-empty -s -m "feat: signed off"
+    git commit -q --allow-empty -m "feat: planted without a sign-off"
+)
+expect AF-CI-03 "\"feat: planted without a sign-off\" has no Signed-off-by"
+
 printf 'A rule written by hand.\n' >>"$work/docs/RULES.md"
 expect AF-DOCS-01 "docs/RULES.md doesn't match"
 
@@ -235,6 +258,16 @@ echo "Running the smoke test against a flow that fails …"
 if PATH="$smoke/bin:$PATH" SMOKE_ATTEMPTS=1 "$work/scripts/ci/android-smoke.sh" "$smoke/apk" "$smoke/mapping.txt" \
     "$smoke/work" >>"$log" 2>&1; then
     echo "FAIL  the smoke test passed with a flow that fails"
+    exit 1
+fi
+
+echo "Linting the workflows and checking the sign-offs …"
+if (cd "$work" && scripts/ci/lint-workflows.sh) >>"$log" 2>&1; then
+    echo "FAIL  the workflow linter passed a step with inline logic"
+    exit 1
+fi
+if (cd "$dco" && "$work/scripts/ci/check-dco.sh" HEAD~1 HEAD) >>"$log" 2>&1; then
+    echo "FAIL  the DCO check passed a commit without a sign-off"
     exit 1
 fi
 

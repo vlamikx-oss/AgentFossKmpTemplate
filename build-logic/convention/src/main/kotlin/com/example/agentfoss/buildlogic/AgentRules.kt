@@ -245,6 +245,30 @@ internal enum class AgentRule(
         "`ciSmoke` in `:app:android` (`scripts/ci/android-smoke.sh`), on a connected device or emulator",
         "0060-minified-smoke-test.md",
     ),
+    CI_01(
+        "AF-CI-01",
+        "A workflow's `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew ci…` or " +
+            "`scripts/ci/<name>.sh`, with no shell syntax and no `\${{ }}` expression.",
+        "move the logic into a ci* Gradle task or a scripts/ci script, and pass values to it in the step's env block",
+        WORKFLOW_CHECK,
+        CI_ADR,
+    ),
+    CI_02(
+        "AF-CI-02",
+        "A workflow sets top-level `permissions:`, and every `uses:` names an allowlisted action pinned by its full " +
+            "commit SHA.",
+        "pin the action as owner/repo@<40-character commit SHA> # vX.Y.Z, or add it to the allowlist in " +
+            "scripts/ci/lint-workflows.sh after reviewing it",
+        WORKFLOW_CHECK,
+        "0023-supply-chain.md",
+    ),
+    CI_03(
+        "AF-CI-03",
+        "Every commit carries a `Signed-off-by:` line with its author's address (DCO).",
+        "sign the commits off with git rebase --signoff <base branch>, then force-push the branch",
+        "`scripts/ci/check-dco.sh`, in `verify`",
+        "0002-dco-and-ai-disclosure.md",
+    ),
     DOCS_01(
         "AF-DOCS-01",
         "`docs/RULES.md` matches the rules declared in `build-logic`.",
@@ -267,6 +291,8 @@ private const val SOURCE_CHECK = "`:architecture-tests:test` (Konsist)"
 private const val LAYERS_ADR = "0058-layer-dependency-rules.md"
 private const val RELEASE_CHECK = "`checkRelease` in `:app:android`, which `ciRelease` runs first"
 private const val VERSIONING_ADR = "0022-versioning.md"
+private const val WORKFLOW_CHECK = "`scripts/ci/lint-workflows.sh`, in `verify`"
+private const val CI_ADR = "0019-github-actions-only.md"
 
 /** `docs/RULES.md`, the index of [AgentRule]. */
 internal const val RULES_DOC = "docs/RULES.md"

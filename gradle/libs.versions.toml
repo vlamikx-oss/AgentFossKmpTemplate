@@ -68,6 +68,8 @@ ktlint = "1.8.0"
 kover = "0.9.11"
 dependency-analysis = "3.20.4"
 module-graph-assert = "2.9.1"
+# The release SBOM (ADR-0023). Published only on the Gradle plugin portal.
+cyclonedx = "3.6.1"
 # The source rules of `:architecture-tests` (ADR-0036). It parses with its own Kotlin compiler, which must read ours.
 konsist = "0.18.1"
 
@@ -151,6 +153,7 @@ gradlePlugin-baselineProfile = { module = "androidx.benchmark:benchmark-baseline
 gradlePlugin-apollo = { module = "com.apollographql.apollo:apollo-gradle-plugin", version.ref = "apollo" }
 gradlePlugin-compose = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose-multiplatform" }
 gradlePlugin-composeCompiler = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+gradlePlugin-cyclonedx = { module = "org.cyclonedx:cyclonedx-gradle-plugin", version.ref = "cyclonedx" }
 gradlePlugin-dependencyAnalysis = { module = "com.autonomousapps:dependency-analysis-gradle-plugin", version.ref = "dependency-analysis" }
 gradlePlugin-detekt = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }
 gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }

@@ -1,0 +1,69 @@
+// Dependency updates by the Renovate GitHub app (ADR-0029). `scripts/ci/check-renovate.sh` validates this file in
+// `verify`. The app itself is installed by the repository's owner (docs/CI.md).
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  // config:recommended keeps to stable versions and turns the Dependency Dashboard on. The GitHub Actions are pinned
+  // by commit SHA (ADR-0023), and Renovate moves the SHA and its version comment together.
+  extends: ['config:recommended', 'helpers:pinGitHubActionDigests'],
+  dependencyDashboard: true,
+  // Every commit is signed off for the DCO check (ADR-0002), as the app's own address: scripts/ci/check-dco.sh
+  // compares the sign-off with the commit's author.
+  commitBody: 'Signed-off-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>',
+  packageRules: [
+    // Low-risk updates land unattended once `verify` is green. The branch protection of `main` makes `verify`'s jobs
+    // required checks, so platform automerge waits for them (docs/CI.md).
+    {
+      matchUpdateTypes: ['minor', 'patch', 'pin', 'digest'],
+      automerge: true,
+    },
+    // Toolchain parts that only work together are updated in one pull request each.
+    {
+      groupName: 'kotlin',
+      matchPackageNames: [
+        '/^org\\.jetbrains\\.kotlin[.:]/',
+        '/^com\\.google\\.devtools\\.ksp[.:]/',
+        '/^dev\\.zacsweers\\.metro[.:]/',
+      ],
+    },
+    {
+      groupName: 'agp',
+      matchPackageNames: ['/^com\\.android\\.tools\\.build:/', '/^com\\.android\\.(application|library)$/'],
+    },
+    {
+      groupName: 'compose-multiplatform',
+      matchPackageNames: ['/^org\\.jetbrains\\.compose[.:]/'],
+    },
+    {
+      groupName: 'androidx-room',
+      matchPackageNames: ['/^androidx\\.room3?[.:]/', '/^androidx\\.sqlite:/'],
+    },
+    // The coupled groups get a human review even for a patch: a build can pass while the toolchain misbehaves.
+    {
+      matchPackageNames: [
+        '/^org\\.jetbrains\\.kotlin[.:]/',
+        '/^com\\.google\\.devtools\\.ksp[.:]/',
+        '/^dev\\.zacsweers\\.metro[.:]/',
+        '/^com\\.android\\.tools\\.build:/',
+        '/^com\\.android\\.(application|library)$/',
+        '/^org\\.jetbrains\\.compose[.:]/',
+      ],
+      automerge: false,
+    },
+    // So does anything still on a pre-release, such as detekt 2.0 (ADR-0017). Majors are never automerged: the first
+    // rule leaves them out.
+    {
+      matchCurrentVersion: '/-/',
+      automerge: false,
+    },
+  ],
+  // The tools CI downloads besides Gradle: the `# renovate:` comment above each version in the CI scripts.
+  customManagers: [
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^scripts/ci/[^/]+\\.sh$/'],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( extractVersion=(?<extractVersion>\\S+))?\\n[a-z_]+_version=(?<currentValue>\\S+)',
+      ],
+    },
+  ],
+}

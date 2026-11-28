@@ -245,6 +245,30 @@ The minified release APK passes the Maestro smoke flow `.maestro/smoke.yaml` aga
 - Checked by: `ciSmoke` in `:app:android` (`scripts/ci/android-smoke.sh`), on a connected device or emulator.
 - Why: [adr/0060-minified-smoke-test.md](adr/0060-minified-smoke-test.md)
 
+## AF-CI-01
+
+A workflow's `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew ci…` or `scripts/ci/<name>.sh`, with no shell syntax and no `${{ }}` expression.
+
+- Fix: move the logic into a ci* Gradle task or a scripts/ci script, and pass values to it in the step's env block.
+- Checked by: `scripts/ci/lint-workflows.sh`, in `verify`.
+- Why: [adr/0019-github-actions-only.md](adr/0019-github-actions-only.md)
+
+## AF-CI-02
+
+A workflow sets top-level `permissions:`, and every `uses:` names an allowlisted action pinned by its full commit SHA.
+
+- Fix: pin the action as owner/repo@<40-character commit SHA> # vX.Y.Z, or add it to the allowlist in scripts/ci/lint-workflows.sh after reviewing it.
+- Checked by: `scripts/ci/lint-workflows.sh`, in `verify`.
+- Why: [adr/0023-supply-chain.md](adr/0023-supply-chain.md)
+
+## AF-CI-03
+
+Every commit carries a `Signed-off-by:` line with its author's address (DCO).
+
+- Fix: sign the commits off with git rebase --signoff <base branch>, then force-push the branch.
+- Checked by: `scripts/ci/check-dco.sh`, in `verify`.
+- Why: [adr/0002-dco-and-ai-disclosure.md](adr/0002-dco-and-ai-disclosure.md)
+
 ## AF-DOCS-01
 
 `docs/RULES.md` matches the rules declared in `build-logic`.

@@ -1,19 +1,21 @@
 # Releasing
 
-A release is a signed universal APK and an AAB, built by `./gradlew ciRelease` from a commit tagged `v<versionName>`.
-Releases go to GitHub Releases only, with no store upload (ADR-0020).
+A release is a signed universal APK, an AAB and a CycloneDX SBOM, built by `./gradlew ciRelease` from a commit tagged
+`v<versionName>`. Releases go to GitHub Releases only, with no store upload (ADR-0020).
 
 ## Cutting a release
 
 1. Bump the literals in `version.properties` (ADR-0022). `versionCode` is `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`:
    `1.4.2` is `1004002`. Gradle computes nothing, so both lines change by hand.
-2. Write the changelogs: `scripts/ci/changelog.sh` (needs [git-cliff](https://git-cliff.org/docs/installation)). It
+2. Write the changelogs: `scripts/ci/changelog.sh` (needs git-cliff: `scripts/ci/install-tool.sh git-cliff`). It
    writes `CHANGELOG.md` and `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` from the Conventional
    Commits since the last tag. Read the store file: the stores show at most 500 characters, so the script keeps the
    first lines that fit. Shorten or reword it by hand if you like; it's a plain file.
 3. Commit with `chore(release): <versionName>` (git-cliff leaves this commit out), and tag it `v<versionName>`.
 4. Try it locally with the signing variables set: `./gradlew ciRelease`.
-5. Push the commit and the tag.
+5. Push the commit and the tag. The tag starts `.github/workflows/release.yml`, which runs `ciRelease` with the
+   signing secrets, attests the files' build provenance, and creates the GitHub Release with git-cliff's notes for the
+   version (`scripts/ci/publish-release.sh`). docs/CI.md lists the secrets it needs.
 
 `ciRelease` runs `checkRelease` first, and nothing is built when it fails. It prints one line per problem:
 
@@ -26,10 +28,15 @@ The release tag is, first found first: `RELEASE_TAG`, the tag a GitHub Actions r
 (`GITHUB_REF_TYPE=tag`, `GITHUB_REF_NAME`), or the `v…` tags on HEAD. Set `RELEASE_TAG=v<versionName>` to try a
 release before tagging.
 
-The outputs:
+The outputs, in `build/release/android/`, which the release workflow publishes as they are:
 
-- `app/android/build/outputs/apk/release/android-release.apk`: universal, every ABI, no splits;
-- `app/android/build/outputs/bundle/release/android-release.aab`.
+- `<applicationId>-<versionName>.apk`: universal, every ABI, no splits;
+- `<applicationId>-<versionName>.aab`;
+- `<applicationId>-<versionName>.cdx.json`: the CycloneDX SBOM of what the APK holds, the release runtime classpath
+  (`cyclonedxDirectBom`, ADR-0023).
+
+`./gradlew ciAssemble`, which `verify` runs on every pull request, builds only the release APK, unsigned without the
+signing variables.
 
 ## Baseline profile
 
@@ -105,8 +112,10 @@ apart. A copy installed with an earlier smoke key, as after a `clean`, is reinst
 key has to be removed first: `adb uninstall com.example.agentfoss`.
 
 **Maestro.** The smoke test is checked with Maestro CLI 2.12.1. Install it from its GitHub release, not with a piped
-script: download `maestro.zip` from <https://github.com/mobile-dev-inc/maestro/releases/tag/cli-2.12.1>, compare it
-with the release's `checksums_sha256.txt`, and unpack it so that `~/.maestro/bin/maestro` exists. It runs on Java 17
+script: `scripts/ci/install-tool.sh maestro` downloads `maestro.zip`, compares it with the release's
+`checksums_sha256.txt`, unpacks it and prints the folder to put on the PATH, as the `smoke` job of `verify` does. By
+hand: download it from <https://github.com/mobile-dev-inc/maestro/releases/tag/cli-2.12.1>, compare it, and unpack
+it so that `~/.maestro/bin/maestro` exists. It runs on Java 17
 or later. The script turns Maestro's analytics off (ADR-0018).
 
 ## Signing
@@ -122,6 +131,9 @@ The release is signed with the keystore these environment variables name. Nothin
 
 Without all four, `assembleRelease` still builds an unsigned APK for local checks, but `ciRelease` fails with
 `[AF-RELEASE-03]`.
+
+In the release workflow the four come from the repository's Actions secrets, the keystore as
+`SIGNING_KEYSTORE_BASE64`, which `scripts/ci/release-keystore.sh` writes into a file (docs/CI.md).
 
 Create a key once, keep it out of the repository, and back it up: an app signed with another key can't update the
 installed one.

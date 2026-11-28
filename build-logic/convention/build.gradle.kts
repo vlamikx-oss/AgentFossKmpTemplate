@@ -10,6 +10,7 @@ dependencies {
     implementation(libs.gradlePlugin.baselineProfile)
     implementation(libs.gradlePlugin.compose)
     implementation(libs.gradlePlugin.composeCompiler)
+    implementation(libs.gradlePlugin.cyclonedx)
     implementation(libs.gradlePlugin.kotlin)
     implementation(libs.gradlePlugin.kotlinSerialization)
     implementation(libs.gradlePlugin.ksp)

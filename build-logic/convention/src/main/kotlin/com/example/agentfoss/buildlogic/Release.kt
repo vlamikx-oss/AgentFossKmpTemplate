@@ -37,11 +37,12 @@ internal fun Project.signingVariable(name: String): String? =
     providers.environmentVariable(name).orNull?.takeIf(String::isNotBlank)
 
 /**
- * Registers `checkRelease` and `ciRelease`, which runs it and then builds the signed universal APK and the AAB. When
- * `ciRelease` was asked for, the release build waits for the check, so a wrong version never gets as far as R8. With
+ * Registers `checkRelease` and `ciRelease`, which runs it and then builds the signed universal APK, the AAB and the
+ * SBOM, and copies them into [RELEASE_FILES_DIR] (`collectReleaseFiles`). When `ciRelease` was asked for, the release
+ * build waits for the check, so a wrong version never gets as far as R8. With
  * `-Pagentfoss.reproducible=true`, `ciRelease` also builds the APK a second time and compares the two (ADR-0034).
  */
-internal fun Project.registerCiRelease(versionName: String, versionCode: String) {
+internal fun Project.registerCiRelease(applicationId: String, versionName: String, versionCode: String) {
     val check = tasks.register<CheckReleaseTask>("checkRelease") {
         group = "verification"
         description = "Checks the version literals, the release tag and the signing variables of a release."
@@ -51,10 +52,11 @@ internal fun Project.registerCiRelease(versionName: String, versionCode: String)
         missingSigningVariables.set(SIGNING_VARIABLES.filter { signingVariable(it) == null })
         signingVariable(SIGNING_STORE_FILE)?.let { storeFile.set(file(it).absolutePath) }
     }
+    val releaseFiles = registerReleaseFiles(applicationId, versionName)
     val ciRelease = tasks.register(CI_RELEASE) {
         group = "build"
-        description = "Checks the release, then builds the signed universal APK and the AAB."
-        dependsOn(check, "assembleRelease", "bundleRelease")
+        description = "Checks the release, then builds the signed universal APK, the AAB and the SBOM."
+        dependsOn(check, releaseFiles)
     }
     if (reproducibleBuild) {
         val compare = registerCheckReproducibleRelease(signed = SIGNING_VARIABLES.all { signingVariable(it) != null })

@@ -1,0 +1,99 @@
+# CI
+
+CI runs on GitHub Actions, and only there (ADR-0019). Every piece of its logic is a `./gradlew ci…` task or a
+`scripts/ci/*.sh` script, so you can run each job's commands on your own machine, and moving to another forge means
+rewriting the two workflow files, nothing else.
+
+## The workflows
+
+| Workflow | Runs on | Jobs |
+| :--- | :--- | :--- |
+| `.github/workflows/verify.yml` | every pull request, every push to `main` | `lint`, `check`, `smoke`, `rules` |
+| `.github/workflows/release.yml` | a pushed tag `vX.Y.Z` | `release` |
+
+**verify:**
+
+- `lint`: `scripts/ci/lint-workflows.sh` (with actionlint), `scripts/ci/check-dco.sh` over the pull request's commits
+  (or the pushed ones), and `scripts/ci/check-renovate.sh`.
+- `check`: `./gradlew --continue ciCheck`, then `./gradlew ciAssemble`. It uploads the reports and test results
+  (`reports`) and the unsigned release APK with its R8 mapping (`android-release-unsigned`). The shared UI tests run in
+  `ciCheck` with no display and no `xvfb-run` (spike S13).
+- `smoke`: `./gradlew ciSmoke` on an Android 15 (API 35) emulator, after `scripts/ci/enable-kvm.sh` and
+  `scripts/ci/install-tool.sh maestro`. It uploads `app/android/build/smoke/` (`smoke`). See docs/RELEASING.md.
+- `rules`: `scripts/ci/selftest-rules.sh`, which proves that every rule in docs/RULES.md still fails (ADR-0035).
+
+**release:** `scripts/ci/release-keystore.sh`, `./gradlew ciRelease`, `actions/attest` over every file in
+`build/release/`, then `scripts/ci/publish-release.sh`, which creates the GitHub Release with git-cliff's notes for
+the tag. docs/RELEASING.md describes the whole release.
+
+## The rules for the YAML
+
+`scripts/ci/lint-workflows.sh` fails `verify` when a workflow breaks one of them:
+
+- `[AF-CI-01]`: a `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew` with `ci…` tasks
+  (and `-P…` or `--…` flags) or one `scripts/ci/<name>.sh` script with plain arguments. No pipes, `&&`, quotes,
+  variables, several lines, other `shell:` or `working-directory:`. A value from the event goes into the step's `env:`,
+  never into the command: `${{ }}` in a command is a script injection waiting to happen.
+- `[AF-CI-02]`: a workflow sets top-level `permissions:` (jobs widen them for themselves), and every `uses:` is an
+  action from the allowlist at the top of the script, pinned by its full commit SHA with the version as a comment:
+  `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. Renovate moves both (ADR-0023).
+
+Need a new step? Write it as a ci task or a script, then call it. Need a new action? Read its source, add it to the
+allowlist and pin it.
+
+## Setting up a repository
+
+Done once, by the owner, in the repository's settings:
+
+1. **Branch protection of `main`:** require pull requests, and require the checks of `verify`: `workflows, DCO,
+   Renovate`, `ciCheck, ciAssemble`, `ciSmoke on an emulator` and `rule self-test`. Allow auto-merge, which
+   Renovate's automerge needs.
+2. **Renovate:** install the [Renovate GitHub app](https://github.com/apps/renovate) for the repository. It reads
+   `renovate.json5`: grouped toolchain updates (`kotlin`, `agp`, `compose-multiplatform`, `androidx-room`), minor
+   and patch updates merged once `verify` is green except for the toolchain groups and pre-releases, majors never
+   (ADR-0029). Its commits are signed off for the DCO check.
+3. **Release secrets** (Settings → Secrets and variables → Actions):
+
+   | Secret | Value |
+   | :--- | :--- |
+   | `SIGNING_KEYSTORE_BASE64` | the keystore, as `base64 -w0 release.jks` prints it |
+   | `SIGNING_STORE_PASSWORD` | the keystore's password |
+   | `SIGNING_KEY_ALIAS` | the alias of the key in it |
+   | `SIGNING_KEY_PASSWORD` | the key's password |
+
+4. **Attestations:** GitHub attests releases of public repositories on every plan, but those of private and internal
+   repositories only on GitHub Enterprise Cloud. On a private repository without it, `release` skips the attestation
+   and publishes the rest.
+
+## Running the jobs locally
+
+```sh
+scripts/ci/install-tool.sh actionlint     # once; prints the folder to put on the PATH
+scripts/ci/lint-workflows.sh
+scripts/ci/check-dco.sh origin/main       # your branch's commits
+scripts/ci/check-renovate.sh              # needs Node.js
+./gradlew ciCheck ciAssemble
+./gradlew ciSmoke                         # with an emulator running
+scripts/ci/selftest-rules.sh              # about five minutes
+```
+
+`scripts/ci/install-tool.sh` installs Maestro, git-cliff and actionlint from their GitHub releases, checked against the
+checksum file each release publishes. Their versions are pinned in the script and bumped by Renovate.
+
+## Porting to another forge
+
+Rewrite the two workflow files for the new forge. Each step maps to a command above. Two of the steps are GitHub's:
+
+- **Release:** `scripts/ci/publish-release.sh` calls `gh release create`. Swap it for the forge's own release command.
+- **Attestation:** `actions/attest` writes SLSA build provenance to GitHub. Drop it, or use the forge's equivalent.
+
+Two scripts also write GitHub's files when GitHub runs them: `release-keystore.sh` writes `GITHUB_ENV`, and
+`install-tool.sh` writes `GITHUB_PATH`. Elsewhere they print what to export instead.
+
+## Adaptation points
+
+- **Desktop packages:** `ciRelease` will add the Linux packages to `build/release/` (ticket 20). The release workflow
+  picks up every file there, so it needs no change.
+- **Emulator:** the smoke job runs API 35 with Google APIs. Change `api-level` to test another version, or add a
+  matrix.
+- **Required checks:** renaming a job changes its check's name, so update the branch protection with it.
