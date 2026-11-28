@@ -14,7 +14,7 @@ import java.awt.Rectangle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class WindowPlacementTest {
+class SavedWindowTest {
 
     private val file = InMemorySettingsFile()
 
@@ -59,7 +59,7 @@ class WindowPlacementTest {
     }
 
     @Test
-    fun aMaximizedWindowReopensMaximized() = runTest {
+    fun aMaximizedWindowReopensMaximizedAndKeepsTheSizeItHadBeforeForWhenItIsRestored() = runTest {
         file.withStore { store ->
             store.saveWindowPlacement(
                 WindowState(
@@ -67,12 +67,30 @@ class WindowPlacementTest {
                     position = WindowPosition(0.dp, 0.dp),
                     size = DpSize(1920.dp, 1080.dp),
                 ),
+                lastFloating = FloatingBounds(WindowPosition(200.dp, 100.dp), DpSize(900.dp, 700.dp)),
             )
         }
 
         val reopened = file.withStore { store -> store.restoredWindowState(listOf(screen)) }
 
         assertEquals(WindowPlacement.Maximized, reopened.placement)
+        assertEquals(WindowPosition(200.dp, 100.dp), reopened.position)
+        assertEquals(DpSize(900.dp, 700.dp), reopened.size)
+    }
+
+    @Test
+    fun aWindowTooBigForTheScreensLeftReopensAtTheDefaultSize() = runTest {
+        // Filled a large second screen, which was unplugged since.
+        file.withStore { store ->
+            store.saveWindowPlacement(
+                WindowState(position = WindowPosition(1920.dp, 0.dp), size = DpSize(2560.dp, 1400.dp)),
+            )
+        }
+
+        val reopened = file.withStore { store -> store.restoredWindowState(listOf(screen)) }
+
+        assertEquals(WindowPosition.PlatformDefault, reopened.position)
+        assertEquals(DpSize(800.dp, 600.dp), reopened.size)
     }
 
     @Test
