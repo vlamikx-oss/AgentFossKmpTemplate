@@ -81,7 +81,7 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 - `./gradlew ciCheck` is green locally.
 - New or changed screens have `@FormFactorPreviews` and recorded Roborazzi goldens, with the diff reviewed.
 - User-facing strings are in the module's resources.
-- The pull request's title is a Conventional Commit: it becomes the squashed commit (ADR-0062).
+- The pull request's title follows Conventional Commits: it becomes the squashed commit (ADR-0062).
 - An ADR exists if a dependency was added or a recorded decision changed.
 
 ## Adaptation points

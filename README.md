@@ -173,7 +173,7 @@ in `.agents/skills/`. Use whichever agent you like, or none.
 
 ## Contribute
 
-Contributions are welcome, from first-timers too, whatever tools you use: read [CONTRIBUTING.md](CONTRIBUTING.md) and the
+Contributions are welcome, from first-timers too: read [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [Code of Conduct](CODE_OF_CONDUCT.md). Where to ask for help: [SUPPORT.md](SUPPORT.md). Report security issues
 privately, as [SECURITY.md](SECURITY.md) explains, never in a public issue.
 

@@ -21,10 +21,11 @@ public issue.
 
 ## Commits
 
-Pull requests are squash-merged, so your branch's commits can say whatever helps you; no sign-off or trailer is
-needed (ADR-0062). The **pull request's title** becomes the commit on `main`, so it follows
-[Conventional Commits](https://www.conventionalcommits.org/): `type(scope): what changed`, in the imperative, such as
-`fix(characters): keep the scroll position after a refresh`. Not sure? A maintainer fixes the title before merging. The types are `feat`, `fix`, `perf`, `refactor`, `docs`,
+Pull requests are squash-merged: all the commits of a pull request become one commit on `main`, and the pull
+request's title becomes that commit's message. So your branch's commits can say whatever helps you, with no sign-off
+or trailer (ADR-0062), and only the **title** follows [Conventional Commits](https://www.conventionalcommits.org/):
+`type(scope): what changed`, in the imperative, such as `fix(characters): keep the scroll position after a refresh`.
+Not sure? A maintainer fixes the title before merging. The types are `feat`, `fix`, `perf`, `refactor`, `docs`,
 `test`, `build`, `ci`, `chore` and `revert`; a `!` after the type, or a `BREAKING CHANGE:` footer, marks a breaking
 change. The release notes come from them (git-cliff, `cliff.toml`): `feat` is Added, `fix` is Fixed, `perf` and
 breaking changes are Changed, `revert` is Removed and `fix(security)` is Security.
@@ -37,20 +38,14 @@ terms of service say for public repositories. There is no CLA.
 The pull request template repeats this list:
 
 - `./gradlew ciCheck` is green locally.
-- You reviewed every line and are accountable for it, whatever tools helped ([Tools](#tools)).
+- You reviewed every line, ran `ciCheck` and are accountable for the change.
 - New or changed screens have `@FormFactorPreviews` and recorded Roborazzi goldens, and you reviewed their diff.
 - User-facing strings are in the module's resources, not in the code.
-- The pull request's title is a Conventional Commit.
+- The pull request's title follows Conventional Commits, such as `fix(characters): keep the scroll position`.
 - An ADR exists if a dependency was added or a recorded decision changed.
 - Experimental APIs: prefer the design system's components; any `@OptIn` is fine where an API needs it (ADR-0014).
 
-## Tools
-
-Every contribution is judged the same way, however it was written: the person who opens the pull request has read
-the diff, ran `./gradlew ciCheck` and can explain the change. Which tools helped is up to you (ADR-0062).
-
-The checks are written for agents too: a failure prints a rule ID, the fix and the ADR behind it
-([docs/RULES.md](docs/RULES.md)).
+A failing check prints a rule ID, the fix and the ADR behind it ([docs/RULES.md](docs/RULES.md)).
 
 ## License headers
 
