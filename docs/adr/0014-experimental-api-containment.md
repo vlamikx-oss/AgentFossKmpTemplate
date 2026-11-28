@@ -1,6 +1,6 @@
 # 0014. Experimental Compose APIs confined to core:designsystem
 
-Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-11-16 by the owner's ruling on other opt-ins
+Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-11-16 by the owner's ruling on other opt-ins, amended 2026-11-28 (the rule is opt-in)
 
 ## Context
 Styles (`@ExperimentalFoundationStyleApi`), `mediaQuery`, `Grid` and `FlexBox` are experimental. Styles' shape changes in CMP 1.13. Styles is a user requirement. CMP 1.12.2 declares `mediaQuery` on desktop but ships no implementation.
@@ -14,3 +14,12 @@ Any other `@OptIn` is allowed in any module, wherever an API needs it. The owner
 One ADR covers experimental use, not one per bump. API churn is absorbed in one module.
 
 `[AF-UI-01]` checks the four opt-ins named above and no others. A feature never needs one of the four, because it uses the design system's components instead of those APIs.
+
+## Amendment (2026-11-28): the rule is opt-in
+- For a template, confining the four APIs costs contributors more than it saves. `[AF-UI-01]` now runs only with
+  `agentfoss.strictExperimentalApis=true` in `gradle.properties`; the template sets it to `false`. Any module may opt
+  in to any experimental API where it needs it.
+- The design system's wrappers stay and remain the recommended way: a breaking Compose Multiplatform bump then
+  touches one module. The screens keep using them.
+- A production app that wants the containment back sets the property to `true`; `ciCheck` then fails on each opt-in
+  outside `core:designsystem`. `scripts/ci/selftest-rules.sh` runs with it on, so the check is proven either way.

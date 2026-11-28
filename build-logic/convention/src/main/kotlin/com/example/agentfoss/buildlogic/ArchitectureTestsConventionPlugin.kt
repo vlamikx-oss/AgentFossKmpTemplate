@@ -66,10 +66,22 @@ class ArchitectureTestsConventionPlugin : Plugin<Project> {
             }
             inputs.files(scanned).withPropertyName("scannedSources").withPathSensitivity(PathSensitivity.RELATIVE)
             systemProperty("agentfoss.rootDir", root.asFile.absolutePath)
+            inputs.property("strictExperimentalApis", strictExperimentalApis)
+            systemProperty(STRICT_EXPERIMENTAL_APIS_PROPERTY, strictExperimentalApis)
         }
         ciCheck("test")
     }
 }
+
+/**
+ * The Gradle property that confines the four experimental Compose APIs of ADR-0014 to `core:designsystem`
+ * (`[AF-UI-01]`): `agentfoss.strictExperimentalApis=true` in `gradle.properties`. The template leaves it off; a
+ * production app may turn it on.
+ */
+internal const val STRICT_EXPERIMENTAL_APIS_PROPERTY = "agentfoss.strictExperimentalApis"
+
+private val Project.strictExperimentalApis: Boolean
+    get() = providers.gradleProperty(STRICT_EXPERIMENTAL_APIS_PROPERTY).map { it.toBoolean() }.getOrElse(false)
 
 /** Writes the Kotlin copy of [AgentRule] for `:architecture-tests`. */
 @DisableCachingByDefault(because = "It writes one small source file.")

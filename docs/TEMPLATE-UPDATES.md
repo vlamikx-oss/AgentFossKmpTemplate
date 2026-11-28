@@ -27,7 +27,7 @@ record it as merged. That merge changes no file; it only tells git where the two
 
 ```sh
 start=$(git log template/main --format='%H %T' | awk -v tree="$tree" '$2 == tree { print $1; exit }')
-git merge --signoff -s ours --allow-unrelated-histories -m "chore: record template $version as merged" "$start"
+git merge -s ours --allow-unrelated-histories -m "chore: record template $version as merged" "$start"
 ```
 
 If `start` comes out empty, the template's history has no commit with exactly those files (you changed them before
@@ -40,7 +40,7 @@ On a branch, merge the template's `main` or one of its release tags:
 ```sh
 git fetch template --tags
 git switch -c template-update
-git -c merge.renameLimit=20000 merge --signoff -X find-renames=30% template/main
+git -c merge.renameLimit=20000 merge -X find-renames=30% template/main
 ```
 
 Git counts a file as renamed when at least half of it is unchanged; init changed every package and import line, so a

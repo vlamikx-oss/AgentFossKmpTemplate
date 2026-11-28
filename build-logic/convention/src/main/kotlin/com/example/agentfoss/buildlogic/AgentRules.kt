@@ -137,8 +137,9 @@ internal enum class AgentRule(
     ),
     UI_01(
         "AF-UI-01",
-        "Only `core:designsystem` opts in to `ExperimentalFoundationStyleApi`, `ExperimentalMediaQueryApi`, " +
-            "`ExperimentalGridApi` and `ExperimentalFlexBoxApi`.",
+        "With `agentfoss.strictExperimentalApis=true` in `gradle.properties`, only `core:designsystem` opts in to " +
+            "`ExperimentalFoundationStyleApi`, `ExperimentalMediaQueryApi`, `ExperimentalGridApi` and " +
+            "`ExperimentalFlexBoxApi`. The template leaves it off.",
         "remove the opt-in and use, or add, a core:designsystem component that wraps the experimental API",
         SOURCE_CHECK,
         "0014-experimental-api-containment.md",
@@ -273,20 +274,6 @@ internal enum class AgentRule(
             "action to the allowlist in scripts/ci/lint-workflows.sh only after reading its source",
         WORKFLOW_CHECK,
         "0023-supply-chain.md",
-    ),
-    CI_03(
-        "AF-CI-03",
-        "Every commit carries a `Signed-off-by:` line with its author's address (DCO).",
-        "sign the commits off with git rebase --signoff <base branch>, then force-push the branch",
-        "`scripts/ci/check-dco.sh`, in `verify` on pull requests",
-        "0002-dco-and-ai-disclosure.md",
-    ),
-    AGENT_01(
-        "AF-AGENT-01",
-        "No tracked file is named `CLAUDE.md`: Claude Code would read it instead of `AGENTS.md`.",
-        "git rm the file and put what it says in AGENTS.md; for yourself only, use a git-ignored CLAUDE.local.md",
-        AGENT_CHECK,
-        "0039-agents-md-only.md",
     ),
     AGENT_02(
         "AF-AGENT-02",

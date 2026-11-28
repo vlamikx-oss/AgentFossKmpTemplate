@@ -63,8 +63,8 @@ lists keep `PagingData` out of the State (ADR-0054).
 
 ## UI and the desktop
 
-`core/designsystem` holds the theme, the tokens and the adaptive components; the four experimental Compose APIs stay
-inside it (ADR-0014, ADR-0056). Layouts adapt by window size, posture and input: a navigation bar, rail or drawer, and
+`core/designsystem` holds the theme, the tokens and the adaptive components, which wrap the four experimental Compose
+APIs so that Features rarely need them (ADR-0014, ADR-0056). Layouts adapt by window size, posture and input: a navigation bar, rail or drawer, and
 hover, tooltips, context menus and keyboard shortcuts for mouse and keyboard. The desktop shell remembers the window's
 size and position and has a menu bar with the same shortcuts. The desktop's known limits are in the README
 (ADR-0048).
@@ -83,8 +83,8 @@ Things the template leaves out on purpose, and how to add them:
 - **Crash reports:** the app collects nothing (ADR-0018). To add reports, use ACRA with a dialog, so the user sends
   each one: add it in `app/android` only, initialize it in `AgentFossApplication`, send by email or to your own
   server, and update `PRIVACY.md` and the store listing. The desktop app would need its own handler.
-- **ABI splits:** the APK is universal (`docs/RELEASING.md`), which is what F-Droid and the reproducible-build check
-  expect. Splitting by ABI needs a `splits { abi { … } }` block in `app/android`, a version code per ABI (which the
+- **ABI splits:** the APK is universal (`docs/RELEASING.md`), which is what source-building stores and the
+  reproducible-build check expect. Splitting by ABI needs a `splits { abi { … } }` block in `app/android`, a version code per ABI (which the
   formula of ADR-0022 doesn't allow), and changes to `scripts/ci/publish-release.sh`, which publishes what
   `ciRelease` writes.
 - **Releases, stores and desktop packages:** [RELEASING.md](RELEASING.md#adaptation-points).

@@ -59,7 +59,7 @@ trap 'rm -f "$raw" "$lines"' EXIT
 awk '{ line[NR] = $0 } END { n = NR; while (n > 0 && line[n] == "") n--; for (i = 1; i <= n; i++) print line[i] }' \
     "$raw" >CHANGELOG.md
 
-# The store changelog: one line per change, no headings. F-Droid and Google Play show at most 500 characters, so
+# The store changelog: one line per change, no headings. The stores show at most 500 characters, so
 # lines that don't fit are dropped and the last one says so.
 store_dir=fastlane/metadata/android/en-US/changelogs
 store="$store_dir/$code.txt"

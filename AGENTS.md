@@ -27,7 +27,7 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 - `./gradlew recordRoborazziAndroidHostTest`: re-record the screenshot goldens; review the diff of `screenshots/`.
 - `scripts/new-feature.sh <feature> [--screen <Screen>]`: a new Feature, or a screen in one (skills below).
 - `scripts/ci/explain-failure.sh <build log>`: turns a third-party error (manifest merger, Gradle) into an AF fix.
-- `scripts/ci/check-agent-context.sh`: after editing any AGENTS.md (`[AF-AGENT-01]` to `[AF-AGENT-03]`).
+- `scripts/ci/check-agent-context.sh`: after editing any AGENTS.md (`[AF-AGENT-02]`, `[AF-AGENT-03]`).
 <!-- template:begin -->
 - `scripts/init-template.sh --name <Name> --package <package>`: turn the template into your app (ADR-0025).
 <!-- template:end -->
@@ -51,7 +51,8 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 
 ## Gotchas
 
-- Four experimental Compose APIs (Styles, `mediaQuery`, Grid, FlexBox) only in `core/designsystem` (`[AF-UI-01]`).
+- Prefer `core/designsystem`'s wrappers to the experimental Styles, `mediaQuery`, Grid and FlexBox; opt in where
+  needed (ADR-0014). `agentfoss.strictExperimentalApis=true` makes it a rule (`[AF-UI-01]`).
 - Register every NavKey in its `api`'s `SerializersModule`: a missing one crashes the desktop app (`[AF-NAV-01]`).
 - The GraphQL schema of the whole app is in `core/network`; a `data` Layer adds only its operations.
 - Kotlin, KSP, Metro and the Compose compiler move together (Renovate group `kotlin`); never bump one alone.
@@ -69,7 +70,6 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 
 ## Never
 
-- Add a `CLAUDE.md`: it would hide this file from Claude Code (`[AF-AGENT-01]`). Use a git-ignored `CLAUDE.local.md`.
 - Edit `docs/RULES.md` by hand: run `./gradlew generateRulesDoc` (`[AF-DOCS-01]`).
 - Weaken a check, skip a test or add `@Suppress` to get green. Fix the cause, or ask.
 - Put logic in a workflow file: it belongs in a `ci*` task or `scripts/ci/` (`[AF-CI-01]`, `[AF-CI-02]`).
@@ -81,16 +81,15 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 - `./gradlew ciCheck` is green locally.
 - New or changed screens have `@FormFactorPreviews` and recorded Roborazzi goldens, with the diff reviewed.
 - User-facing strings are in the module's resources.
-- Each commit is a signed-off (`git commit -s`, `[AF-CI-03]`) Conventional Commit.
+- The pull request's title is a Conventional Commit: it becomes the squashed commit (ADR-0062).
 - An ADR exists if a dependency was added or a recorded decision changed.
-- None of the four experimental Compose opt-ins of ADR-0014 outside `core/designsystem`; any other `@OptIn` is fine.
 
 ## Adaptation points
 
 Places an app is meant to change, each documented where it lives:
 
 - Version codes for hotfixes, pre-release names, release-please, Play publishing: `docs/RELEASING.md`.
-- F-Droid and Flathub listings: their recipes in `docs/RELEASING.md`.
+- Confining the experimental Compose APIs to `core/designsystem`: `gradle.properties` (ADR-0014).
 - Desktop packages for Windows, macOS or Linux arm64, and shrinking the desktop app with ProGuard:
   `docs/RELEASING.md` (ADR-0045, ADR-0047).
 - Login and a session: `docs/recipes/session.md`. Crash reports with ACRA, ABI splits: `docs/ARCHITECTURE.md`.

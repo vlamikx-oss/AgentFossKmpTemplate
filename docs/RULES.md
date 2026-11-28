@@ -127,7 +127,7 @@ Every `NavKey` is registered with `subclass(…)` in its `api`'s `SerializersMod
 
 ## AF-UI-01
 
-Only `core:designsystem` opts in to `ExperimentalFoundationStyleApi`, `ExperimentalMediaQueryApi`, `ExperimentalGridApi` and `ExperimentalFlexBoxApi`.
+With `agentfoss.strictExperimentalApis=true` in `gradle.properties`, only `core:designsystem` opts in to `ExperimentalFoundationStyleApi`, `ExperimentalMediaQueryApi`, `ExperimentalGridApi` and `ExperimentalFlexBoxApi`. The template leaves it off.
 
 - Fix: remove the opt-in and use, or add, a core:designsystem component that wraps the experimental API.
 - Checked by: `:architecture-tests:test` (Konsist).
@@ -268,22 +268,6 @@ A workflow sets top-level `permissions:`, and every `uses:` names an allowlisted
 - Fix: add top-level permissions: {}; pin each action as owner/repo@<40-character commit SHA> # vX.Y.Z; add a new action to the allowlist in scripts/ci/lint-workflows.sh only after reading its source.
 - Checked by: `scripts/ci/lint-workflows.sh`, in `verify`.
 - Why: [adr/0023-supply-chain.md](adr/0023-supply-chain.md)
-
-## AF-CI-03
-
-Every commit carries a `Signed-off-by:` line with its author's address (DCO).
-
-- Fix: sign the commits off with git rebase --signoff <base branch>, then force-push the branch.
-- Checked by: `scripts/ci/check-dco.sh`, in `verify` on pull requests.
-- Why: [adr/0002-dco-and-ai-disclosure.md](adr/0002-dco-and-ai-disclosure.md)
-
-## AF-AGENT-01
-
-No tracked file is named `CLAUDE.md`: Claude Code would read it instead of `AGENTS.md`.
-
-- Fix: git rm the file and put what it says in AGENTS.md; for yourself only, use a git-ignored CLAUDE.local.md.
-- Checked by: `scripts/ci/check-agent-context.sh`, in `verify`.
-- Why: [adr/0039-agents-md-only.md](adr/0039-agents-md-only.md)
 
 ## AF-AGENT-02
 

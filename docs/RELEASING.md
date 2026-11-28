@@ -105,7 +105,8 @@ emulator unless you add
 
 ## Reproducible builds
 
-F-Droid builds the APK again from source and publishes yours only if the two are byte-identical. The ART profile
+Some app stores build the APK again from source and publish yours, signed with your key, only if the two are
+byte-identical. The ART profile
 compiled into the APK (`assets/dexopt/baseline.prof`) is known not to be identical between machines, so
 `-Pagentfoss.reproducible=true` builds without it: every `*ArtProfile*` task is skipped, and its output from an
 earlier build is deleted. An APK built this way works the same; it just starts without the profile until Android has
@@ -123,7 +124,7 @@ Release builds leave out AGP's `META-INF/version-control-info.textproto`: it rec
 (a clone, a worktree, an archive), not what it contains.
 
 **JDK.** The APK is built the same on any JDK 25, including a Linux distribution's own OpenJDK 25 such as Debian's
-`openjdk-25-jdk-headless`, which F-Droid's build server uses. Gradle and the compilers both run on it; no vendor is
+`openjdk-25-jdk-headless`, which a store's build server may use. Gradle and the compilers both run on it; no vendor is
 pinned (ADR-0005).
 
 ## Smoke test
@@ -198,196 +199,8 @@ out. Only the first line of a commit message is used, so write it for users.
 
 `fastlane/metadata/android/<locale>/` is the single source of the store listing (ADR-0032): `title.txt`,
 `short_description.txt` (at most 80 characters), `full_description.txt` (at most 4000), `changelogs/<versionCode>.txt`,
-and later `images/`. F-Droid, IzzyOnDroid and fastlane supply read this layout. No Ruby tooling is needed.
-
-## F-Droid
-
-F-Droid builds the app itself from a tag and reads the store listing from `fastlane/metadata/android/`. A listing is
-a merge request to [fdroiddata](https://gitlab.com/fdroid/fdroiddata) that adds `metadata/<applicationId>.yml`.
-Two ways to sign:
-
-- **F-Droid's key** (simplest): leave out `Binaries` and `AllowedAPKSigningKeys` below. F-Droid signs the APK with its
-  own key, so users can't switch between its APK and yours without reinstalling.
-- **Your key, reproducibly**: F-Droid builds the APK, checks that it is byte for byte the one in your GitHub Release,
-  and publishes yours. Your release must then be built without the ART profile too: change the `ciRelease` step of
-  `.github/workflows/release.yml` to `./gradlew ciRelease -Pagentfoss.reproducible=true`, which also runs
-  `checkReproducibleRelease` (see [Reproducible builds](#reproducible-builds)).
-
-The recipe, with `<owner>/<repo>` and the names filled in:
-
-```yaml
-Categories:
-  - System
-License: MIT # the SPDX ID of LICENSE
-SourceCode: https://github.com/<owner>/<repo>
-IssueTracker: https://github.com/<owner>/<repo>/issues
-Changelog: https://github.com/<owner>/<repo>/blob/HEAD/CHANGELOG.md
-
-AutoName: AgentFoss
-
-RepoType: git
-Repo: https://github.com/<owner>/<repo>.git
-# Your key only: the APK of each GitHub Release, and the SHA-256 of your signing certificate
-# (apksigner verify --print-certs <apk>, without colons).
-Binaries: https://github.com/<owner>/<repo>/releases/download/v%v/com.example.agentfoss-%v.apk
-AllowedAPKSigningKeys: <sha256 of the signing certificate>
-
-Builds:
-  - versionName: 0.1.0
-    versionCode: 1000
-    commit: v0.1.0
-    subdir: app/android
-    sudo:
-      - apt-get update
-      - apt-get install -y openjdk-25-jdk-headless
-      - update-java-alternatives -a
-    gradle:
-      - yes
-    gradleprops:
-      - agentfoss.reproducible=true
-      - org.gradle.java.installations.auto-download=false
-
-AutoUpdateMode: Version
-UpdateCheckMode: Tags ^v[0-9.]+$
-UpdateCheckData: version.properties|versionCode=(\d+)|.|versionName=(.+)
-CurrentVersion: 0.1.0
-CurrentVersionCode: 1000
-```
-
-- **The JDK.** The build needs JDK 25 (ADR-0005). Debian's `openjdk-25-jdk-headless` builds the same APK as Temurin;
-  the auto-download switch stops Gradle from fetching a JDK when the server's is found. Check the `sudo` lines
-  against the Debian release fdroiddata's build server runs at the time.
-- **The version.** `UpdateCheckData` reads both literals from `version.properties`, so F-Droid picks a new tag up by
-  itself (ADR-0022). The APK is universal, one per version, as F-Droid expects.
-- **Before submitting**, run fdroidserver's checks in your fdroiddata fork: `fdroid lint <applicationId>` and
-  `fdroid build -v -l <applicationId>`. Its scanner rejects proprietary libraries; the app has none (ADR-0018).
-- **IzzyOnDroid** takes the APK of your GitHub Release as it is, with your key; ask for it in its issue tracker.
-
-## Flathub
-
-Flathub builds from source with no network, from a list of every file the build downloads, and that list changes
-with every dependency update. So the recipe lives here, and CI doesn't build it (ADR-0046). It builds only the
-desktop app: Gradle configures the Android modules, which needs the Android Gradle Plugin's files but no Android SDK,
-and builds none of them.
-
-A Flathub submission is a repository of its own (`flathub/<app-id>`) that holds the manifest and its files. The app
-ID must be a domain or code host you control, such as `io.github.<owner>.<app>`; `com.example.agentfoss` stands in
-for it below.
-
-**1. The list of downloads.** In a checkout of the release tag, with JDK 25, generate `flatpak-sources.json` with
-[flatpak-gradle-generator](https://github.com/jwharm/flatpak-gradle-generator) through an init script, so the build
-itself doesn't change. The plugin covers only the project its task belongs to, so the init script applies it to every
-project, `build-logic`'s too, which brings the Gradle plugins. `generate-sources.init.gradle` (Groovy, as an init
-script applies a plugin by its class):
-
-```groovy
-initscript {
-    repositories { gradlePluginPortal() }
-    dependencies {
-        classpath 'io.github.jwharm.flatpak-gradle-generator:io.github.jwharm.flatpak-gradle-generator.gradle.plugin:1.9.0'
-    }
-}
-
-allprojects {
-    apply plugin: io.github.jwharm.flatpakgradlegenerator.FlatpakGradleGeneratorPlugin
-    tasks.named('flatpakGradleGenerator') {
-        outputFile = rootProject.file("build/flatpak/${project.path.replace(':', '-')}.json")
-        downloadDirectory = './offline-repository'
-    }
-}
-```
-
-```sh
-./gradlew --no-configuration-cache -I generate-sources.init.gradle :app:desktop:createReleaseDistributable \
-    flatpakGradleGenerator :build-logic:convention:flatpakGradleGenerator
-jq -s 'add | unique_by(.dest + "/" + .["dest-filename"])' build/flatpak/*.json build-logic/build/flatpak/*.json \
-    >flatpak-sources.json
-```
-
-Running `createReleaseDistributable` in the same build makes every configuration that the desktop build resolves
-appear in the list. The plugin's version and class are those of its README and sources at the time of writing; the
-task is incompatible with the configuration cache, hence the flag. If the offline build later names a missing file,
-the list lacks it: generate it again with that task's configuration resolved. Copy `flatpak-sources.json` to the
-Flathub repository.
-
-**2. The offline build.** `offline.init.gradle.kts`, in the Flathub repository, puts the downloaded files first in
-every build of the composite, `build-logic` included:
-
-```kotlin
-beforeSettings {
-    val offline = File(System.getenv("OFFLINE_REPOSITORY"))
-    pluginManagement.repositories { maven { url = offline.toURI() } }
-    dependencyResolutionManagement.repositories { maven { url = offline.toURI() } }
-}
-```
-
-**3. The manifest**, `com.example.agentfoss.yml`. The Gradle distribution is a download of its own, at the version
-and checksum of `gradle/wrapper/gradle-wrapper.properties`:
-
-```yaml
-id: com.example.agentfoss
-runtime: org.freedesktop.Platform
-runtime-version: '25.08'
-sdk: org.freedesktop.Sdk
-sdk-extensions:
-  - org.freedesktop.Sdk.Extension.openjdk25
-command: agentfoss
-finish-args:
-  - --share=ipc
-  - --share=network
-  - --socket=x11
-  - --device=dri
-modules:
-  - name: agentfoss
-    buildsystem: simple
-    build-options:
-      env:
-        JAVA_HOME: /usr/lib/sdk/openjdk25/jvm/openjdk-25
-        GRADLE_USER_HOME: /run/build/agentfoss/gradle-home
-        OFFLINE_REPOSITORY: /run/build/agentfoss/offline-repository
-    build-commands:
-      - sed -i "s|^distributionUrl=.*|distributionUrl=file\\:$PWD/gradle-9.9.1-bin.zip|" gradle/wrapper/gradle-wrapper.properties
-      - ./gradlew --offline --no-daemon --no-configuration-cache -I offline.init.gradle.kts
-        -Porg.gradle.java.installations.auto-download=false :app:desktop:createReleaseDistributable
-      - mkdir -p /app/lib /app/bin
-      - cp -r app/desktop/build/compose/binaries/main-release/app/AgentFoss /app/lib/
-      - ln -s /app/lib/AgentFoss/bin/AgentFoss /app/bin/agentfoss
-      - install -Dm644 app/desktop/src/main/resources/agentfoss.png /app/share/icons/hicolor/512x512/apps/com.example.agentfoss.png
-      - install -Dm644 com.example.agentfoss.desktop -t /app/share/applications
-      - install -Dm644 com.example.agentfoss.metainfo.xml -t /app/share/metainfo
-    sources:
-      - type: git
-        url: https://github.com/<owner>/<repo>.git
-        tag: v0.1.0
-        commit: <the tag's commit>
-      - type: file
-        url: https://services.gradle.org/distributions/gradle-9.9.1-bin.zip
-        sha256: d8a18a7a841dd5df825d35a685fad6f2d7f12ac0c280e57b67c27b4a520ba228
-      - type: file
-        path: offline.init.gradle.kts
-      - type: file
-        path: com.example.agentfoss.desktop
-      - type: file
-        path: com.example.agentfoss.metainfo.xml
-      - flatpak-sources.json
-```
-
-- **The launcher entry**, `com.example.agentfoss.desktop`: `[Desktop Entry]`, `Type=Application`, `Name=AgentFoss`,
-  `Exec=agentfoss`, `Icon=com.example.agentfoss`, `Categories=Utility;`.
-- **The metainfo**, `com.example.agentfoss.metainfo.xml`: the AppStream description Flathub shows, with the ID, the
-  name, the summary and the description of `fastlane/metadata/android/en-US/`, the license, screenshots and a
-  `<release>` per version. Check it with `flatpak run --command=flatpak-builder-lint org.flatpak.Builder appstream`.
-- **The JDK extension.** The app bundles its own Java runtime, cut down by `jlink`, so the extension is only for the
-  build. Use the OpenJDK 25 extension Flathub offers; if it offers only a newer one, the bytecode target of 25 still
-  builds with it (ADR-0003).
-- **The window** is an X11 one, through XWayland (ADR-0048), hence `--socket=x11`. The app's data, settings and cache
-  go to `~/.var/app/<app-id>/`, which Flatpak gives it as its XDG folders, and which `AppDirs` reads.
-- **Each release:** regenerate `flatpak-sources.json`, update the tag, commit and Gradle checksum, and add a
-  `<release>` to the metainfo. Try it with `flatpak run org.flatpak.Builder --force-clean --sandbox --user
-  --install-deps-from=flathub build-dir com.example.agentfoss.yml` before opening the pull request.
-
-Checked so far (2026-11-28): with no Android SDK at all, `./gradlew :app:desktop:createReleaseDistributable` on
-Temurin 25 configures every module and builds the app folder. The offline Flatpak build itself is not run anywhere.
+and later `images/`. Most Android stores, and fastlane supply for Google Play, read this layout. No Ruby tooling is
+needed.
 
 ## Adaptation points
 

@@ -8,10 +8,15 @@ import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 import java.io.File
 import kotlin.test.Test
 
-/** The experimental Compose APIs stay in the design system, and side effects have one collector. */
+/**
+ * The experimental Compose APIs stay in the design system when the build asks for it (ADR-0014), and side effects
+ * have one collector.
+ */
 class UiRulesTest {
     @Test
-    fun `only the design system opts in to the experimental Compose APIs`() {
+    fun `only the design system opts in to the experimental Compose APIs, when strict`() {
+        // Off unless gradle.properties sets agentfoss.strictExperimentalApis=true (ADR-0014).
+        if (!System.getProperty("agentfoss.strictExperimentalApis").toBoolean()) return
         val inSources = ProjectSources.files
             .filterNot { it.moduleName == "core/designsystem" }
             .flatMap { file ->

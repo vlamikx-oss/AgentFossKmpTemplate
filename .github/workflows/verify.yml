@@ -19,23 +19,15 @@ concurrency:
 
 jobs:
   lint:
-    name: workflows, DCO, Renovate, REUSE
+    name: workflows, Renovate, REUSE
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - run: scripts/ci/install-tool.sh actionlint
       - run: scripts/ci/lint-workflows.sh
-      # The pull request's own commits, against the base branch as it is now. A push to main isn't checked again: a
-      # squash merge rewrites the commit, with an author address the sign-off may not match.
-      - run: scripts/ci/check-dco.sh
-        if: ${{ github.event_name == 'pull_request' }}
-        env:
-          DCO_BASE: origin/${{ github.base_ref }}
-          DCO_HEAD: ${{ github.event.pull_request.head.sha }}
       - run: scripts/ci/check-renovate.sh
       - run: scripts/ci/reuse-lint.sh
 
@@ -60,7 +52,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       # The shared UI tests run here with no display and no xvfb-run (spike S13).
       - run: ./gradlew --continue ciCheck
-      # The AGENTS.md files: no CLAUDE.md, their length, and that every rule, path and task they name exists
+      # The AGENTS.md files: their length, and that every rule, path and task they name exists
       # (ADR-0035, ADR-0039). It looks the tasks up with Gradle, so it runs here.
       - run: scripts/ci/check-agent-context.sh
       # The release APK and the desktop app folder, packaged with its Java runtime by the JDK that runs Gradle.

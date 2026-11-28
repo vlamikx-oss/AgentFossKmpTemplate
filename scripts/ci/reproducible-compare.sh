@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: MIT
 #
 # Checks that the release APK is reproducible (ADR-0034): builds it a second time, in a copy of the source tree at
-# another path and without Gradle's build cache, and compares it with the APK given, the way F-Droid verifies a
-# release. `./gradlew ciRelease -Pagentfoss.reproducible=true` runs it through `checkReproducibleRelease`.
+# another path and without Gradle's build cache, and compares it with the APK given, the way a store that rebuilds
+# from source verifies a release. `./gradlew ciRelease -Pagentfoss.reproducible=true` runs it through
+# `checkReproducibleRelease`.
 #
 #   scripts/ci/reproducible-compare.sh <release APK>
 #

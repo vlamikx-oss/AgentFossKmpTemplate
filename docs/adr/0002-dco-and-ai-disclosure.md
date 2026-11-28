@@ -1,6 +1,6 @@
 # 0002. DCO sign-off and AI disclosure
 
-Status: accepted (2026-11-03)
+Status: superseded (2026-11-28) by ADR-0062
 
 ## Context
 Agents write most code. Contributions need a clear accountable human and a provenance trail without CLA overhead.

@@ -7,11 +7,9 @@ public issue.
 ## Setup
 
 - JDK 25 and the Android SDK, as the [README](README.md#build) says. Gradle brings everything else.
-- Sign off every commit: `git commit -s` (see [the DCO](#sign-off-dco)).
-- Working with an AI agent? `AGENTS.md` is its entry point. `scripts/install-skills.sh` installs the Android skills it
-  can use. There is no `CLAUDE.md`, and the build rejects one (`[AF-AGENT-01]`): Claude Code reads `AGENTS.md` when
-  no `CLAUDE.md` exists. A Claude Code older than 2.1.277, or one on Bedrock, Vertex or Foundry, may not: give it a
-  git-ignored `CLAUDE.local.md` that holds the line `@AGENTS.md`.
+- Use whatever editor, IDE or coding agent you like. For agents, `AGENTS.md` is the entry point and `.agents/skills/`
+  holds the project's skills; `scripts/install-skills.sh` adds the Android skills. If your agent looks elsewhere,
+  point it there from a file of your own that git ignores, such as one listed in `.git/info/exclude` (ADR-0039).
 
 ## How work flows
 
@@ -23,40 +21,33 @@ public issue.
 
 ## Commits
 
-**Conventional Commits.** The subject is `type(scope): what changed`, in the imperative, such as
-`fix(characters): keep the scroll position after a refresh`. The types are `feat`, `fix`, `perf`, `refactor`, `docs`,
+Pull requests are squash-merged, so your branch's commits can say whatever helps you; no sign-off or trailer is
+needed (ADR-0062). The **pull request's title** becomes the commit on `main`, so it follows
+[Conventional Commits](https://www.conventionalcommits.org/): `type(scope): what changed`, in the imperative, such as
+`fix(characters): keep the scroll position after a refresh`. Not sure? A maintainer fixes the title before merging. The types are `feat`, `fix`, `perf`, `refactor`, `docs`,
 `test`, `build`, `ci`, `chore` and `revert`; a `!` after the type, or a `BREAKING CHANGE:` footer, marks a breaking
 change. The release notes come from them (git-cliff, `cliff.toml`): `feat` is Added, `fix` is Fixed, `perf` and
 breaking changes are Changed, `revert` is Removed and `fix(security)` is Security.
 
-### Sign-off (DCO)
-
-Every commit carries a `Signed-off-by:` line with your name and the address you commit with: `git commit -s` adds
-it. By signing off you certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/): that you
-wrote the change, or otherwise have the right to submit it under the project's license. There is no CLA.
-`scripts/ci/check-dco.sh` checks every commit of a pull request (`[AF-CI-03]`). Forgot it? `git rebase --signoff
-origin/main`, then force-push your branch.
+By opening a pull request you agree that your contribution is licensed under the project's license, as GitHub's
+terms of service say for public repositories. There is no CLA.
 
 ## Definition of done
 
 The pull request template repeats this list:
 
 - `./gradlew ciCheck` is green locally.
+- You reviewed every line and are accountable for it, whatever tools helped ([Tools](#tools)).
 - New or changed screens have `@FormFactorPreviews` and recorded Roborazzi goldens, and you reviewed their diff.
 - User-facing strings are in the module's resources, not in the code.
-- Each commit is a signed-off Conventional Commit.
+- The pull request's title is a Conventional Commit.
 - An ADR exists if a dependency was added or a recorded decision changed.
-- None of the four experimental Compose opt-ins of ADR-0014 outside `core:designsystem`. Any other `@OptIn` is fine
-  where an API needs it.
+- Experimental APIs: prefer the design system's components; any `@OptIn` is fine where an API needs it (ADR-0014).
 
-## AI-assisted contributions
+## Tools
 
-They are welcome, under the same rules as any other (ADR-0002):
-
-- A human submits the pull request and is accountable for every line of it, as if they had written it.
-- That human ran `./gradlew ciCheck`, read the diff and signed off the commits. An agent doesn't sign off for you.
-- Tick **AI-assisted** in the pull request template when an AI tool wrote or changed code, tests or documentation in
-  it. Autocompletion of a few words doesn't count.
+Every contribution is judged the same way, however it was written: the person who opens the pull request has read
+the diff, ran `./gradlew ciCheck` and can explain the change. Which tools helped is up to you (ADR-0062).
 
 The checks are written for agents too: a failure prints a rule ID, the fix and the ADR behind it
 ([docs/RULES.md](docs/RULES.md)).

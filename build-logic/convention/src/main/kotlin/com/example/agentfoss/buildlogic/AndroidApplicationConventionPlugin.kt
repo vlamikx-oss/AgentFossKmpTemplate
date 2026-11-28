@@ -62,7 +62,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 targetCompatibility = JavaVersion.toVersion(jvmTargetVersion)
             }
             dependenciesInfo {
-                // The dependency block is encrypted with a Google key; F-Droid and IzzyOnDroid reject it (ADR-0034).
+                // The dependency block is encrypted with a Google key; FOSS stores reject it (ADR-0034).
                 includeInApk = false
                 includeInBundle = false
             }

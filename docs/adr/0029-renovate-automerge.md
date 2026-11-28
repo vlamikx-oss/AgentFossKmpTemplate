@@ -14,4 +14,4 @@ Low-risk updates land unattended. Coupled updates get human review.
 ## Amendment (2026-11-28): ticket 19
 - Automerge also takes `pin` and `digest` updates: the commit SHAs of the GitHub Actions (ADR-0023), which `helpers:pinGitHubActionDigests` keeps current.
 - "Stable only" holds for every dependency on a stable version. One still on a pre-release, such as detekt 2.0 (ADR-0017), is offered newer pre-releases, which is how it reaches a stable one; those are never automerged.
-- Renovate signs its commits off (`commitBody`) for the DCO check. The CI scripts' tool versions are bumped through a regex manager over their `# renovate:` comments.
+- The CI scripts' tool versions are bumped through a regex manager over their `# renovate:` comments.

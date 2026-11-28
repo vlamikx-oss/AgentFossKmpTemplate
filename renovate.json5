@@ -5,9 +5,6 @@
   // config:recommended keeps to stable versions and turns the Dependency Dashboard on. The GitHub Actions are pinned
   // by commit SHA (ADR-0023), and Renovate moves the SHA and its version comment together.
   extends: ['config:recommended', 'helpers:pinGitHubActionDigests'],
-  // Every commit is signed off for the DCO check (ADR-0002), as the app's own address: scripts/ci/check-dco.sh
-  // compares the sign-off with the commit's author.
-  commitBody: 'Signed-off-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>',
   packageRules: [
     // Low-risk updates land unattended once `verify` is green: minor and patch versions, and the pinned digests of the
     // GitHub Actions. The branch protection of `main` makes `verify`'s jobs required checks, so platform automerge

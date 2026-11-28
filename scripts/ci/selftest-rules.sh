@@ -223,27 +223,11 @@ awk '{ print } /^ *- run: scripts\/ci\/lint-workflows.sh$/ {
 expect AF-CI-01 "curl -sL https://example.com/install.sh | sh"
 expect AF-CI-02 "actions/checkout@v7"
 
-# The DCO rule: a commit without a sign-off, in a repository of its own.
-dco="$work/.selftest-dco"
-mkdir -p "$dco"
-(
-    cd "$dco"
-    git init -q .
-    git config user.name "Selftest"
-    git config user.email selftest@example.org
-    git config commit.gpgsign false
-    git commit -q --allow-empty -s -m "feat: signed off"
-    git commit -q --allow-empty -m "feat: planted without a sign-off"
-)
-expect AF-CI-03 "\"feat: planted without a sign-off\" has no Signed-off-by"
-
 printf 'A rule written by hand.\n' >>"$work/docs/RULES.md"
 expect AF-DOCS-01 "docs/RULES.md doesn't match"
 
-# The agent context: a CLAUDE.md (tracked once the copy is a repository, below), a nested AGENTS.md too long, and one
-# that names a rule, a script, a link and a task that don't exist, and isn't listed in the root one.
-put CLAUDE.md '@AGENTS.md'
-expect AF-AGENT-01 "CLAUDE.md is tracked"
+# The agent context: a nested AGENTS.md too long, and one that names a rule, a script, a link and a task that don't
+# exist, and isn't listed in the root one.
 awk 'BEGIN { for (i = 0; i < 41; i++) print "Planted by the self-test." }' >>"$work/core/database/AGENTS.md"
 expect AF-AGENT-02 "core/database/AGENTS.md is"
 put core/ui/AGENTS.md '# core/ui/
@@ -269,7 +253,7 @@ done
 log="$work/selftest.log"
 echo "Running the checks in $work …"
 if (cd "$work" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
-    RELEASE_TAG=v9.9.9 ./gradlew --continue --console=plain \
+    RELEASE_TAG=v9.9.9 ./gradlew --continue --console=plain -Pagentfoss.strictExperimentalApis=true \
     :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings checkRulesDoc \
     :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
     echo "FAIL  the build passed with every rule broken"
@@ -296,22 +280,17 @@ if PATH="$desktop/bin:$PATH" "$work/scripts/ci/desktop-smoke.sh" "$desktop/Agent
     exit 1
 fi
 
-echo "Linting the workflows and checking the sign-offs …"
+echo "Linting the workflows …"
 if (cd "$work" && scripts/ci/lint-workflows.sh) >>"$log" 2>&1; then
     echo "FAIL  the workflow linter passed a step with inline logic"
     exit 1
 fi
-if (cd "$dco" && "$work/scripts/ci/check-dco.sh" HEAD~1 HEAD) >>"$log" 2>&1; then
-    echo "FAIL  the DCO check passed a commit without a sign-off"
-    exit 1
-fi
 
 echo "Checking the agent context …"
-# The check reads what git tracks, so the copy becomes a repository with every file staged. The DCO's own repository
-# inside it stays out.
-if (cd "$work" && git init -q . && git add -A -- . ':!.selftest-dco' && scripts/ci/check-agent-context.sh) \
+# The check reads what git tracks, so the copy becomes a repository with every file staged.
+if (cd "$work" && git init -q . && git add -A && scripts/ci/check-agent-context.sh) \
     >>"$log" 2>&1; then
-    echo "FAIL  the agent context check passed a CLAUDE.md"
+    echo "FAIL  the agent context check passed a broken AGENTS.md"
     exit 1
 fi
 

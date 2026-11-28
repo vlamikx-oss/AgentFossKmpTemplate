@@ -102,11 +102,9 @@ has() { grep -qF -- "$2" "$1" 2>/dev/null || fail "$1 doesn't hold '$2'."; }
 # gone <path>: the path no longer exists.
 gone() { [ ! -e "$1" ] || fail "$1 is still there."; }
 
-# One signed-off commit on top, and nothing left over.
+# One commit on top, and nothing left over.
 commits=$(git rev-list --count "$snapshot"..HEAD)
 [ "$commits" = 1 ] || fail "init made $commits commits, not 1."
-git log -1 --format=%B | grep -q "^Signed-off-by: check-init <check-init@localhost>$" ||
-    fail "The init commit isn't signed off."
 subject=$(git log -1 --format=%s)
 [ "$subject" = "chore: init $name from the template" ] || fail "The init commit's subject is '$subject'."
 [ -z "$(git status --porcelain)" ] || { fail "init left changes outside its commit:"; git status --porcelain; }

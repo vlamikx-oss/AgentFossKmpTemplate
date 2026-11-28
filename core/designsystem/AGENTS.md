@@ -8,10 +8,11 @@ The app's look and its adaptive building blocks. Every Feature's `presentation` 
   A Feature uses no literal color or `dp` where a token exists: add the token here instead.
 - The theme follows the user's setting (`ThemeMode`); on Linux "system" falls back to light (ADR-0048).
 
-## Experimental APIs stay here
+## Experimental APIs
 
-Styles, `mediaQuery`, Grid and FlexBox are experimental, and only this module opts in to them (`[AF-UI-01]`,
-ADR-0014). Wrap what a Feature needs in a stable composable here. Any other `@OptIn` is fine where an API needs it.
+Styles, `mediaQuery`, Grid and FlexBox are experimental. Prefer wrapping what a Feature needs in a stable composable
+here, so an API change touches one module; a Feature may still opt in where it needs to (ADR-0014). A production app
+can confine them here with `agentfoss.strictExperimentalApis=true` (`[AF-UI-01]`).
 
 ## Reuse before you build
 

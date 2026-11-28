@@ -4,7 +4,6 @@
 #
 # Checks the agent context files (ADR-0035, ADR-0039), printing one [AF-AGENT-…] line per problem:
 #
-#   AF-AGENT-01  no tracked CLAUDE.md, which would shadow AGENTS.md for Claude Code;
 #   AF-AGENT-02  the root AGENTS.md is at most 120 lines, every nested one at most 40;
 #   AF-AGENT-03  what an AGENTS.md names exists: each rule ID in docs/RULES.md, each repository path and script in
 #                backticks or a link, and each task of a `./gradlew …` command; the root one names every nested one.
@@ -32,14 +31,6 @@ report() {
     echo "[$1] $2, at $3. Fix: $4. Why: docs/adr/$5"
     status=1
 }
-
-# --- AF-AGENT-01: no tracked CLAUDE.md --------------------------------------------------------------------------------
-# `**/` matches no folder too, so this takes in CLAUDE.md, .claude/CLAUDE.md and every nested one.
-for file in $(git ls-files -- ':(glob)**/CLAUDE.md'); do
-    report AF-AGENT-01 "$file is tracked and would shadow AGENTS.md for Claude Code" "$file" \
-        "git rm $file and put what it says in AGENTS.md; for yourself only, use a git-ignored CLAUDE.local.md" \
-        0039-agents-md-only.md
-done
 
 # The AGENTS.md files, tracked or new, root first.
 contexts=$(git ls-files --cached --others --exclude-standard -- ':(glob)**/AGENTS.md' | sort -u |

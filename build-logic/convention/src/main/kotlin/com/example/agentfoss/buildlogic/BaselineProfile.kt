@@ -10,7 +10,7 @@ import org.gradle.kotlin.dsl.configure
 /**
  * Packs the baseline profile that `:baselineprofile` generates into the app (ADR-0034). The profile is committed under
  * `src/release/generated/baselineProfiles/`, so a release build reads it and never needs a device. Dex layout
- * optimization stays off: it rewrites the dex order from the startup profile, which F-Droid can't reproduce.
+ * optimization stays off: it rewrites the dex order from the startup profile, which a rebuild can't reproduce.
  */
 internal fun Project.configureBaselineProfileConsumer() {
     pluginManager.apply("androidx.baselineprofile")

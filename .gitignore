@@ -14,9 +14,6 @@ build/
 # Machine-specific files
 local.properties
 .idea/
-.claude/settings.local.json
-# An agent's personal context, such as `@AGENTS.md` for a Claude Code that doesn't read AGENTS.md (ADR-0039)
-CLAUDE.local.md
 
 # The Android CLI skills that scripts/install-skills.sh installs; keep the two lists the same
 .agents/skills/adaptive/

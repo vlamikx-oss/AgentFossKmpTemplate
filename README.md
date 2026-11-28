@@ -1,8 +1,8 @@
 # AgentFoss
 
 <!-- template:begin -->
-A Kotlin Multiplatform app template for Android and the Linux desktop, built so that AI agents can write most of the
-code and be told exactly what they broke. One command turns it into your app: build logic, dependency injection,
+A Kotlin Multiplatform app template for Android and the Linux desktop, built so that people and coding agents alike
+can write most of the code and be told exactly what they broke. One command turns it into your app: build logic, dependency injection,
 networking, an offline cache, navigation, adaptive layouts, quality gates, CI, signed releases and the FOSS
 paperwork are done. A sample Feature, Rick and Morty's characters, shows each piece at work; init removes it if you
 don't want it.
@@ -10,7 +10,7 @@ don't want it.
 ## Use the template
 
 1. On GitHub, **Use this template**, then clone your new repository.
-2. Turn it into your app, in one signed-off commit:
+2. Turn it into your app, in one commit:
 
    ```sh
    scripts/init-template.sh --name Notes --package org.example.notes [--app-id org.example.notes.app] \
@@ -22,7 +22,7 @@ don't want it.
 3. Set up the repository: [docs/CI.md](docs/CI.md#setting-up-a-repository).
 4. Later template versions arrive as a git merge: [docs/TEMPLATE-UPDATES.md](docs/TEMPLATE-UPDATES.md).
 
-The template itself is MIT-licensed, and so is every dependency it brings: Apache-2.0 or MIT.
+The template itself is MIT-licensed, and every dependency it brings is Apache-2.0 or MIT.
 <!-- template:end -->
 
 AgentFoss is a free and open-source app for Android phones, foldables, tablets and Googlebooks, and for the Linux
@@ -34,10 +34,104 @@ desktop. It collects no data ([PRIVACY.md](PRIVACY.md)).
 | ![The list of characters on a phone](features/characters/presentation/screenshots/CharactersScreen_Phone.png) | ![A character's details beside the list on a tablet](features/characters/presentation/screenshots/CharacterDetailScreen_Tablet.png) | ![The list of characters on the desktop, in the dark theme](features/characters/presentation/screenshots/CharactersScreen_Desktop_dark.png) |
 <!-- sample:end -->
 
+## Tech stack
+
+One Kotlin code base, two targets: Android 8.0+ (phones, foldables, tablets, Googlebooks) and the Linux desktop on
+the JVM. Every library is on its newest stable version, in one version catalog (`gradle/libs.versions.toml`), kept
+current by Renovate.
+
+| Area | What the template uses |
+| :--- | :--- |
+| Language | Kotlin Multiplatform, coroutines and Flow, kotlinx.serialization, kotlinx.collections.immutable |
+| UI | Compose Multiplatform, Material 3 and Material 3 adaptive, a token-based design system with MaterialKolor |
+| Navigation | Navigation 3: `@Serializable` NavKeys, a list-detail scene, Android deep links, predictive back |
+| Dependency injection | Metro, a compile-time Kotlin compiler plugin: no reflection, errors at build time |
+| Networking | Ktor for REST and Apollo Kotlin for GraphQL, both on OkHttp; Coil 3 for images |
+| Data | Room (KMP, bundled SQLite) as the offline cache, Paging 3 with a `RemoteMediator`, DataStore for settings |
+| Logging | Kermit |
+| Tests | kotlin-test, Turbine and hand-written fakes (no mocking libraries); headless Compose UI tests; Roborazzi screenshots on Robolectric with accessibility checks; Konsist architecture tests; a Maestro smoke test of the minified release on an emulator |
+| Quality gates | ktlint (Spotless), detekt with Compose rules, Android Lint, Kover coverage, Dependency Analysis, module-graph-assert, REUSE |
+| Build | Gradle with convention plugins in `build-logic/`, configuration cache, a JDK 25 toolchain, AGP 9, baseline profiles |
+| CI and releases | GitHub Actions, Renovate, git-cliff changelogs, signed universal APK and AAB, `.deb`, `.rpm` and `.tar.gz`, a CycloneDX SBOM, build attestations, reproducible APKs |
+
+## Architecture
+
+The code is split into **Features**, vertical slices of the app, and **core** modules that every Feature shares. Each
+Feature has four **Layers**, and checks in the build enforce which module may depend on which
+([ADR-0058](docs/adr/0058-layer-dependency-rules.md)).
+
+```mermaid
+flowchart TB
+    android["app/android<br/>Activity"] --> shared
+    desktop["app/desktop<br/>main and packaging"] --> shared
+    shared["app/shared<br/>Composition root: DI graph, navigation, desktop shell"]
+
+    subgraph feature ["features/&lt;name&gt;"]
+        direction TB
+        presentation["presentation<br/>Screen, Route, ViewModel, Contract"]
+        data["data<br/>repositories, DTOs, mappers (internal)"]
+        domain["domain<br/>pure Kotlin models and interfaces"]
+        api["api<br/>NavKeys, cross-Feature contracts"]
+        presentation --> domain
+        presentation --> api
+        data --> domain
+        data --> api
+    end
+
+    shared --> presentation
+    shared --> data
+    shared --> api
+    presentation --> coreUi["core: designsystem, ui, navigation, resources"]
+    data --> coreData["core: network, database, datastore"]
+    domain --> common["core: common"]
+```
+
+- `domain` is pure Kotlin: no Compose, Android, Ktor, Room or DI framework. It declares interfaces; `data` implements
+  them, and everything in `data` is `internal`.
+- A Feature never sees another Feature's `domain`, `data` or `presentation`, only its `api`, so Features stay
+  independent and navigate to each other by NavKey.
+- Only `app/shared` sees every module. Metro collects each module's contributed bindings into one graph at compile
+  time.
+
+Data flows one way. A screen sends events; its ViewModel turns them into state; the database is the source the UI
+reads, and the network only fills it:
+
+```mermaid
+flowchart LR
+    screen["Screen<br/>stateless, previewable"] -- Event --> vm["ViewModel"]
+    vm -- State --> screen
+    vm -- SideEffect --> route["Route<br/>navigation, snackbars"]
+    vm --> repo["Repository<br/>(data)"]
+    repo -- Flow --> vm
+    repo --> room[("Room")]
+    room -- Flow --> repo
+    mediator["RemoteMediator"] --> room
+    mediator --> net["Ktor / Apollo"]
+    repo --> mediator
+```
+
+- **Presentation:** MVI-lite, one ViewModel per screen with a Contract of State, Event and SideEffect. The Route
+  connects the ViewModel to a stateless Screen, which previews, screenshot tests and UI tests render directly.
+- **Offline first:** paged lists load through a `RemoteMediator` into Room, so the app shows what it has without a
+  network. Errors are values (`Result` with an `AppError`), and cancellation is never swallowed.
+- **Adaptive UI:** one code base lays out for phones, foldables, tablets and desktop windows: a navigation bar, rail or
+  drawer by width, one or two panes, and hover, tooltips, context menus and keyboard shortcuts for mouse and keyboard.
+
+**Rules with fixes.** Every architectural rule is a check, and each failure says what broke, where, how to fix it and
+why, for a person and for an agent alike:
+
+```
+[AF-ARCH-10] class NoteRepositoryImpl in a data Layer isn't internal, at features/notes/data/src/commonMain/kotlin/
+…/NoteRepositoryImpl.kt:31. Fix: make NoteRepositoryImpl internal; the graph still sees an internal
+@ContributesBinding, and other modules use the domain's interface. Why: docs/adr/0058-layer-dependency-rules.md
+```
+
+[docs/RULES.md](docs/RULES.md) lists every rule, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the code in more
+depth, and [docs/adr/](docs/adr/) records each decision.
+
 ## Install
 
-**Android** (8.0 or later): from F-Droid or IzzyOnDroid once the app is listed there, or the APK of a
-[release](../../releases). Every release file is attested by GitHub Actions: `gh attestation verify <file> --repo
+**Android** (8.0 or later): the APK of a [release](../../releases). Every release file is attested by GitHub Actions: `gh attestation verify <file> --repo
 <owner>/<repository>` shows it was built from this repository's source.
 
 **Linux** (x64): each [release](../../releases) has a `.deb`, an `.rpm` and a `.tar.gz`.
@@ -74,13 +168,12 @@ You need JDK 25 and the Android SDK (`ANDROID_HOME`, or `sdk.dir` in `local.prop
 [docs/CI.md](docs/CI.md) explains the checks and how to run each CI job locally; [docs/RELEASING.md](docs/RELEASING.md)
 explains releases, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) the code.
 
-**AI agents** start at [AGENTS.md](AGENTS.md). There is no `CLAUDE.md` on purpose: Claude Code 2.1.277 and later
-reads `AGENTS.md` when none exists. With an older Claude Code, or one on Bedrock, Vertex or Foundry, add a
-git-ignored `CLAUDE.local.md` that holds the line `@AGENTS.md`.
+**Coding agents** start at [AGENTS.md](AGENTS.md), the one context file for every agent, and find the project's skills
+in `.agents/skills/`. Use whichever agent you like, or none.
 
 ## Contribute
 
-Contributions are welcome, AI-assisted ones too: read [CONTRIBUTING.md](CONTRIBUTING.md) and the
+Contributions are welcome, from first-timers too, whatever tools you use: read [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [Code of Conduct](CODE_OF_CONDUCT.md). Where to ask for help: [SUPPORT.md](SUPPORT.md). Report security issues
 privately, as [SECURITY.md](SECURITY.md) explains, never in a public issue.
 

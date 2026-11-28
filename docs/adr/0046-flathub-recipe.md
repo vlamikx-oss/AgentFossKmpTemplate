@@ -1,6 +1,6 @@
 # 0046. Flathub recipe in the docs, not built in CI
 
-Status: accepted (2026-11-14)
+Status: withdrawn (2026-11-28) by ADR-0063
 
 ## Context
 Flathub is the main Linux app store. It requires FOSS apps to build from source with no network, using a pre-generated list of every dependency, and that list changes on each dependency update.

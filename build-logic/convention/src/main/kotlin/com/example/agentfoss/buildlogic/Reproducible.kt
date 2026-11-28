@@ -12,7 +12,7 @@ import org.gradle.process.CommandLineArgumentProvider
 /** The Gradle property that makes the APK reproducible: `-Pagentfoss.reproducible=true` (ADR-0034). */
 internal const val REPRODUCIBLE_PROPERTY = "agentfoss.reproducible"
 
-/** Whether this build was asked for a reproducible APK, as the F-Droid recipe does. */
+/** Whether this build was asked for a reproducible APK, as a store that rebuilds from source needs. */
 internal val Project.reproducibleBuild: Boolean
     get() = providers.gradleProperty(REPRODUCIBLE_PROPERTY).map { it.toBoolean() }.getOrElse(false)
 

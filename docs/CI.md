@@ -13,14 +13,12 @@ rewriting the two workflow files, nothing else.
 
 **verify:**
 
-- `lint`: `scripts/ci/lint-workflows.sh` (with actionlint), `scripts/ci/check-dco.sh` over the pull request's commits
-  against the base branch as it is now, `scripts/ci/check-renovate.sh` and `scripts/ci/reuse-lint.sh`, which runs
-  `reuse lint` in the pinned `fsfe/reuse` image: every file states its license and copyright (ADR-0061). A push to
-  `main` isn't checked for the DCO again: its commits were checked in their pull request, and a squash merge rewrites
-  them.
+- `lint`: `scripts/ci/lint-workflows.sh` (with actionlint), `scripts/ci/check-renovate.sh` and
+  `scripts/ci/reuse-lint.sh`, which runs `reuse lint` in the pinned `fsfe/reuse` image: every file states its license
+  and copyright (ADR-0061).
 - `check`: `./gradlew --continue ciCheck`, then `scripts/ci/check-agent-context.sh`, which checks the AGENTS.md files:
-  no tracked CLAUDE.md, their length, and that every rule ID, path and Gradle task they name exists (`[AF-AGENT-01]`
-  to `[AF-AGENT-03]`; it asks Gradle for the tasks, so it runs in this job). Then `./gradlew ciAssemble` (the
+  their length, and that every rule ID, path and Gradle task they name exists (`[AF-AGENT-02]`, `[AF-AGENT-03]`; it
+  asks Gradle for the tasks, so it runs in this job). Then `./gradlew ciAssemble` (the
   release APK and the desktop app folder), then `./gradlew ciDesktopSmoke`, which starts the packaged desktop app
   under `xvfb-run` and waits for its first frame (spike S14, ADR-0049). It uploads the reports, test results and the
   desktop smoke log (`reports`), the unsigned release APK with its R8 mapping (`android-release-unsigned`) and the
@@ -68,17 +66,18 @@ allowlist and pin it.
 
 Done once, by the owner, in the repository's settings:
 
-1. **Branch protection of `main`:** require pull requests, and require the checks of `verify`: `workflows, DCO,
-   Renovate, REUSE`, `ciCheck, ciAssemble`, `ciSmoke on an emulator`, `rule self-test` and `scaffolder`. Allow
-   auto-merge, which Renovate's automerge needs. The DCO check reads the pull request's own commits, so merge commits and rebase
-   merges keep their sign-offs; with squash merges, keep GitHub's default message, which lists the commits.
+1. **Branch protection of `main`:** require pull requests, and require the checks of `verify`: `workflows, Renovate,
+   REUSE`, `ciCheck, ciAssemble`, `ciSmoke on an emulator`, `rule self-test` and `scaffolder`. Allow auto-merge, which
+   Renovate's automerge needs. Allow squash merging only, with the pull request's title as the commit's subject: the
+   release notes are made from the subjects of `main`, so only the title has to be a Conventional Commit
+   (CONTRIBUTING.md).
 <!-- template:begin -->
    The template repository requires `init, sample removed` and `init, sample kept` too.
 <!-- template:end -->
 2. **Renovate:** install the [Renovate GitHub app](https://github.com/apps/renovate) for the repository. It reads
    `renovate.json5`: grouped toolchain updates (`kotlin`, `agp`, `compose-multiplatform`, `androidx-room`), minor
    and patch updates merged once `verify` is green except for the toolchain groups and pre-releases, majors never
-   (ADR-0029). Its commits are signed off for the DCO check.
+   (ADR-0029).
 3. **Release secrets** (Settings → Secrets and variables → Actions):
 
    | Secret | Value |
@@ -101,7 +100,6 @@ Done once, by the owner, in the repository's settings:
 ```sh
 scripts/ci/install-tool.sh actionlint     # once; prints the folder to put on the PATH
 scripts/ci/lint-workflows.sh
-scripts/ci/check-dco.sh origin/main       # your branch's commits
 scripts/ci/check-renovate.sh              # needs Node.js
 scripts/ci/reuse-lint.sh                  # needs reuse (pipx install reuse), Docker or Podman
 ./gradlew ciCheck ciAssemble

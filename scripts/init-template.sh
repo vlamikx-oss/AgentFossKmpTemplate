@@ -282,7 +282,7 @@ rm -rf scripts/templates/init scripts/ci/check-init.sh scripts/init-template.sh
         "./gradlew spotlessApply, then commit; or undo everything with git reset --hard and git clean -fd."
 
 git add -A
-git commit -q --signoff -F - <<EOF
+git commit -q -F - <<EOF
 chore: init $name from the template
 
 Package $package, app ID $app_id, license $license, sample $sample. Template version $template_version
