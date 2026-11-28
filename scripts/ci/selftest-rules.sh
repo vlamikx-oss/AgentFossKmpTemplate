@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # Proves that every rule in docs/RULES.md still fails (ADR-0035): plants one violation of each in a copy of the
 # repository, runs the checks there, and expects each rule's own `[AF-…]` line, naming the planted violation.
 #

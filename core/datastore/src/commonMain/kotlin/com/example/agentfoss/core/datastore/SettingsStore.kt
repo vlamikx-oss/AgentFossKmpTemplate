@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 package com.example.agentfoss.core.datastore
 
 import androidx.datastore.core.DataStore

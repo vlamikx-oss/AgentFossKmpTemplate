@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 // Tokens, the theme, adaptive primitives and stateless components. The only module that may opt in to the
 // experimental Styles, mediaQuery, Grid and FlexBox APIs (ADR-0014).
 plugins {

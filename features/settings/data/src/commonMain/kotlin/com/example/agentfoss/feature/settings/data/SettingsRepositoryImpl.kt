@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 package com.example.agentfoss.feature.settings.data
 
 import com.example.agentfoss.core.datastore.Setting

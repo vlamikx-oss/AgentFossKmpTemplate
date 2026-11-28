@@ -14,8 +14,10 @@ rewriting the two workflow files, nothing else.
 **verify:**
 
 - `lint`: `scripts/ci/lint-workflows.sh` (with actionlint), `scripts/ci/check-dco.sh` over the pull request's commits
-  against the base branch as it is now, and `scripts/ci/check-renovate.sh`. A push to `main` isn't checked for the
-  DCO again: its commits were checked in their pull request, and a squash merge rewrites them.
+  against the base branch as it is now, `scripts/ci/check-renovate.sh` and `scripts/ci/reuse-lint.sh`, which runs
+  `reuse lint` in the pinned `fsfe/reuse` image: every file states its license and copyright (ADR-0061). A push to
+  `main` isn't checked for the DCO again: its commits were checked in their pull request, and a squash merge rewrites
+  them.
 - `check`: `./gradlew --continue ciCheck`, then `./gradlew ciAssemble` (the release APK and the desktop app folder),
   then `./gradlew ciDesktopSmoke`, which starts the packaged desktop app under `xvfb-run` and waits for its first frame
   (spike S14, ADR-0049). It uploads the reports, test results and the desktop smoke log (`reports`), the unsigned
@@ -64,8 +66,8 @@ allowlist and pin it.
 Done once, by the owner, in the repository's settings:
 
 1. **Branch protection of `main`:** require pull requests, and require the checks of `verify`: `workflows, DCO,
-   Renovate`, `ciCheck, ciAssemble`, `ciSmoke on an emulator`, `rule self-test` and `scaffolder`. Allow auto-merge,
-   which Renovate's automerge needs. The DCO check reads the pull request's own commits, so merge commits and rebase
+   Renovate, REUSE`, `ciCheck, ciAssemble`, `ciSmoke on an emulator`, `rule self-test` and `scaffolder`. Allow
+   auto-merge, which Renovate's automerge needs. The DCO check reads the pull request's own commits, so merge commits and rebase
    merges keep their sign-offs; with squash merges, keep GitHub's default message, which lists the commits.
 <!-- template:begin -->
    The template repository requires `init, sample removed` and `init, sample kept` too.
@@ -83,7 +85,11 @@ Done once, by the owner, in the repository's settings:
    | `SIGNING_KEY_ALIAS` | the alias of the key in it |
    | `SIGNING_KEY_PASSWORD` | the key's password |
 
-4. **Attestations:** GitHub attests releases of public repositories on every plan, but those of private and internal
+4. **Private vulnerability reporting** (Settings → Advanced Security): SECURITY.md names it as the only channel for
+   security reports (ADR-0037).
+5. **Reported content** (Settings → Moderation options): accept reports from collaborators and prior contributors, at
+   least. The Code of Conduct sends reports there, to the maintainers.
+6. **Attestations:** GitHub attests releases of public repositories on every plan, but those of private and internal
    repositories only on GitHub Enterprise Cloud. On a private repository without it, `release` skips the attestation
    and publishes the rest.
 
@@ -94,6 +100,7 @@ scripts/ci/install-tool.sh actionlint     # once; prints the folder to put on th
 scripts/ci/lint-workflows.sh
 scripts/ci/check-dco.sh origin/main       # your branch's commits
 scripts/ci/check-renovate.sh              # needs Node.js
+scripts/ci/reuse-lint.sh                  # needs reuse (pipx install reuse), Docker or Podman
 ./gradlew ciCheck ciAssemble
 ./gradlew ciDesktopSmoke                  # needs xvfb-run, or opens the window on your display
 ./gradlew ciSmoke                         # with an emulator running
@@ -105,7 +112,8 @@ scripts/ci/check-init.sh remove           # init without the sample, then ciChec
 ```
 
 `scripts/ci/install-tool.sh` installs Maestro, git-cliff and actionlint from their GitHub releases, checked against the
-checksum file each release publishes. Their versions are pinned in the script and bumped by Renovate.
+checksum file each release publishes. Their versions are pinned in the script and bumped by Renovate, as is the
+`fsfe/reuse` image of `scripts/ci/reuse-lint.sh`.
 
 ## Porting to another forge
 

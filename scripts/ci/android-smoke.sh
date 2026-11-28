@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # The Android smoke test: installs the minified release APK on the connected device or emulator and runs the Maestro
 # flow .maestro/smoke.yaml on it, failing with [AF-RELEASE-05]. `./gradlew ciSmoke` builds the APK and runs it; why it
 # works this way: docs/adr/0060-minified-smoke-test.md. How to run it: docs/RELEASING.md.

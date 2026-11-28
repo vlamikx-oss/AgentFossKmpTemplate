@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: The AgentFoss contributors -->
+<!-- SPDX-License-Identifier: MIT -->
 <resources>
     <!-- Only the window before Compose draws: AgentFossTheme colours everything after. values-night has the dark one,
          so a dark system doesn't flash a light window at launch. -->

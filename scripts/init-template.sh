@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # Turns the template into your app, in one commit (ADR-0025).
 #
 #   scripts/init-template.sh --name <Name> --package <package> [--app-id <id>] [--license gpl3] [--remove-sample]
@@ -192,6 +195,12 @@ for file in $(text_files '(sample|template):(begin|end|else)'); do
 done
 
 # --- The license ------------------------------------------------------------------------------------------------------
+# REUSE-IgnoreStart
+# LICENSES/ holds the GPL text for the template's own copy of it (scripts/templates/init), which goes below. With MIT,
+# nothing else uses it, and REUSE fails on an unused license.
+if [ "$license" = mit ]; then
+    rm -f LICENSES/GPL-3.0-or-later.txt
+fi
 if [ "$license" = gpl3 ]; then
     gpl=scripts/templates/init/GPL-3.0-or-later.txt
     cp "$gpl" LICENSE
@@ -206,6 +215,7 @@ if [ "$license" = gpl3 ]; then
             -e 's/rpmLicenseType = "MIT"/rpmLicenseType = "GPL-3.0-or-later"/'
     done
 fi
+# REUSE-IgnoreEnd
 
 # --- The names --------------------------------------------------------------------------------------------------------
 # The app ID first, where it isn't the package; then the package, dotted and as a path; then the names.
@@ -285,6 +295,7 @@ $name is ready, in one commit. Next:
 - ./gradlew ciCheck, then run it: ./gradlew :app:desktop:run, or install the Android app.
 - Point core:network at your API: NetworkBindings and the GraphQL schema in core/network/build.gradle.kts.
 - Replace app/desktop/packaging/icon.svg, the launcher icon and the store listing in fastlane/metadata.
+- Name your GitHub account in MAINTAINERS.md and .github/CODEOWNERS, and set up the repository: docs/CI.md.
 - Merge later template versions with git: docs/TEMPLATE-UPDATES.md.
 EOF
 [ "$remove_sample" = 1 ] && echo "- Commit core/database/schemas after the first build: Room exports version 1 there."

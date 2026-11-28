@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 package com.example.agentfoss.buildlogic
 
 /** A string literal shown to the user as it is, instead of read from the module's resources. */

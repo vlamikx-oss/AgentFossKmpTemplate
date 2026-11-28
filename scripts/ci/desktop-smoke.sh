@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # The desktop smoke test: starts the packaged app, with its bundled Java runtime, on a virtual display with
 # `--smoke-test`. The app must draw its first frame, print the line below and exit with code 0; otherwise this fails
 # with [AF-RELEASE-06]. It catches what only the package shows, such as a Java module missing from the runtime.

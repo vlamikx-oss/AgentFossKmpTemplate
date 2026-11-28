@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 import com.apollographql.apollo.gradle.api.ApolloExtension
 
 plugins {

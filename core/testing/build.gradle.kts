@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 plugins {
     // Compose, for the screenshot harness, which takes the composable to capture.
     id("agentfoss.kmp.compose")

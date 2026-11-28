@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # Proves that the scaffolder can't rot (ADR-0024). In a copy of the repository it first checks that
 # scripts/new-feature.sh refuses what it can't generate and leaves the copy as it was. Then it generates a Feature
 # with a screen, adds a second screen to that Feature, and runs `./gradlew ciCheck` on the result, which must be green

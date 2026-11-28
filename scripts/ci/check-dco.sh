@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # The Developer Certificate of Origin check (ADR-0002): every commit in the range carries a `Signed-off-by:` line with
 # its author's address, which `git commit -s` adds. Merge commits are skipped. It fails with one [AF-CI-03] line per
 # commit that lacks it.

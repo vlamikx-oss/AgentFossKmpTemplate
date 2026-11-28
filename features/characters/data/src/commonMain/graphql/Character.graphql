@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+
 query Character($id: ID!) {
   character(id: $id) {
     id

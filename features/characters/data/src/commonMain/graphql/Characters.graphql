@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+
 query Characters($page: Int!) {
   characters(page: $page) {
     info {

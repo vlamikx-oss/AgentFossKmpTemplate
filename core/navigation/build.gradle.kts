@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 plugins {
     // Compose, for the list-detail scene.
     id("agentfoss.kmp.compose")

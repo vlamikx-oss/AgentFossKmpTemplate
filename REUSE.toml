@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+
+# The license and copyright of the files that carry no SPDX header (ADR-0061). Code and configuration that people write
+# carry their own header; these are documents, translations, generated files and binaries. `override` makes this file
+# the only source for them, so a document that quotes an SPDX line isn't read as one. When several entries match a
+# file, the last one wins. `scripts/ci/reuse-lint.sh` checks the whole repository.
+version = 1
+
+# Documents, translations, generated files and binaries of the project.
+[[annotations]]
+path = [
+    "**/*.md",
+    "**/*.png",
+    "**/*.webp",
+    "**/*.jpg",
+    "**/screenshots/**",
+    "**/strings.xml",
+    "**/*.json",
+    "renovate.json5",
+    "**/generated/baselineProfiles/**",
+    "fastlane/**",
+    "version.properties",
+    "gradle/gradle-daemon-jvm.properties",
+    ".template-version",
+    # Downloaded from the API by introspection: `./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection`.
+    "core/network/src/commonMain/graphql/schema.graphqls",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "The AgentFoss contributors"
+SPDX-License-Identifier = "MIT"
+
+# The Contributor Covenant 3.0, adapted.
+[[annotations]]
+path = "CODE_OF_CONDUCT.md"
+precedence = "override"
+SPDX-FileCopyrightText = "Organization for Ethical Source"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# The Gradle wrapper, as `./gradlew wrapper` writes it.
+[[annotations]]
+path = ["gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties"]
+precedence = "override"
+SPDX-FileCopyrightText = "The original authors of Gradle"
+SPDX-License-Identifier = "Apache-2.0"
+
+# template:begin
+# The GPL text that `init-template.sh --license gpl3` copies. Init deletes it, and this entry.
+[[annotations]]
+path = "scripts/templates/init/GPL-3.0-or-later.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Free Software Foundation, Inc."
+SPDX-License-Identifier = "GPL-3.0-or-later"
+# template:end

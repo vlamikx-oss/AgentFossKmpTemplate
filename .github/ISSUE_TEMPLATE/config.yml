@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+
+# Issues start from a form, so that a report holds what is needed to act on it. Security issues never go here:
+# SECURITY.md.
+blank_issues_enabled: false

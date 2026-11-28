@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: The AgentFoss contributors -->
+<!-- SPDX-License-Identifier: MIT -->
 <!-- The desktop app icon, in the seed colour of the design system (SeedColor in core:designsystem).
      Its PNG, which the package and the window use, is made with:
      rsvg-convert -w 512 -h 512 app/desktop/packaging/icon.svg -o app/desktop/src/main/resources/agentfoss.png -->

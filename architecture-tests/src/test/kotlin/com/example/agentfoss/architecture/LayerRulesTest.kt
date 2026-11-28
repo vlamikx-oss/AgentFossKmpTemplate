@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 package com.example.agentfoss.architecture
 
 import com.lemonappdev.konsist.api.declaration.KoClassDeclaration

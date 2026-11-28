@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 package com.example.agentfoss.buildlogic
 
 /** The file that holds the version literals, relative to the root project (ADR-0022). */

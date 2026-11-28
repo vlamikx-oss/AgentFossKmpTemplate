@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 @file:OptIn(ExperimentalRoborazziApi::class)
 
 package com.example.agentfoss.core.designsystem.preview

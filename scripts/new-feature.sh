@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # Generates a Feature, or a screen in one, that is green in `./gradlew ciCheck` with no edits (ADR-0024).
 #
 #   scripts/new-feature.sh <feature> [--screen <Screen>]

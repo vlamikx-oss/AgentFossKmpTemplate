@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 package __PACKAGE__.feature.__feature__.presentation
 
 import __PACKAGE__.core.common.AppError

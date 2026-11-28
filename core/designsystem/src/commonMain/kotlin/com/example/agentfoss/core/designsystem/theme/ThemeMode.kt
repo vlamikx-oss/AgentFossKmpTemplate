@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 package com.example.agentfoss.core.designsystem.theme
 
 /** Whether the app is light, dark, or follows the system theme. */

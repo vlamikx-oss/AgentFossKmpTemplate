@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # Writes the changelogs of the version in version.properties from the Conventional Commits, with git-cliff
 # (ADR-0022, ADR-0032):
 #

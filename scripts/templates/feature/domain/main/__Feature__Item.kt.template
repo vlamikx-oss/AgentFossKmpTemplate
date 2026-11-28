@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 package __PACKAGE__.feature.__feature__.domain
 
 /** One item of the __feature__ Feature. Replace it with the Feature's own model. */

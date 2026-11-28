@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # Installs the Android CLI skills this project recommends, for every agent the `android` CLI detects here. Claude Code
 # reads .claude/skills, which is a link to .agents/skills, where the project's own skills are too.
 #

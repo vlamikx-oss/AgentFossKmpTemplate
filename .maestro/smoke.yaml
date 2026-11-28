@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+
 # The Android smoke test: the main flow on the minified release APK, against the live API. `./gradlew ciSmoke` runs
 # it; why: docs/adr/0060-minified-smoke-test.md. Its selectors are the sample's data, not UI strings, so it passes in
 # any device language; Maestro matches them as a regular expression, hence the escaped brackets.

@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # Proves that scripts/init-template.sh can't rot (ADR-0025). In a copy of the repository it first checks that init
 # refuses what it can't do and leaves the copy as it was. Then it runs init one way and checks the commit it made:
 #
@@ -33,21 +36,6 @@ template_package=$(template_value template_package)
 [ -n "$template_slug" ] && [ -n "$template_package" ] ||
     { echo "FAIL  scripts/init-template.sh names no template_slug or template_package."; exit 1; }
 
-# Until the repository carries its REUSE data (ticket 23), a stand-in shows what the license swap does to it: an MIT
-# LICENSE, LICENSES/MIT.txt, a REUSE.toml and an SPDX header. `reuse lint` only runs on the real data.
-reuse_real=1
-if [ ! -f REUSE.toml ]; then
-    reuse_real=0
-    printf 'MIT License\n' >LICENSE
-    mkdir -p LICENSES
-    printf 'MIT License\n' >LICENSES/MIT.txt
-    printf '%s\n' 'version = 1' '' '[[annotations]]' 'path = "**"' 'SPDX-FileCopyrightText = "The authors"' \
-        'SPDX-License-Identifier = "MIT"' >REUSE.toml
-    printf '# SPDX-License-Identifier: MIT\n' >>scripts/new-feature.sh
-fi
-
-git add -A
-git commit -q -m "REUSE stand-in" || true
 snapshot=$(git rev-parse HEAD)
 
 failures=0
@@ -166,33 +154,33 @@ if [ "$mode" = remove ]; then
     grep -q "Rick" fastlane/metadata/android/en-US/full_description.txt &&
         fail "The store listing still describes the sample."
     # The license swap.
+    # REUSE-IgnoreStart
     head -1 LICENSE | grep -q "GNU GENERAL PUBLIC LICENSE" || fail "LICENSE isn't the GPL."
     gone LICENSES/MIT.txt
     has LICENSES/GPL-3.0-or-later.txt "GNU GENERAL PUBLIC LICENSE"
     has REUSE.toml 'SPDX-License-Identifier = "GPL-3.0-or-later"'
     has scripts/new-feature.sh "SPDX-License-Identifier: GPL-3.0-or-later"
+    has build-logic/convention/src/main/kotlin/$package_path/buildlogic/Formatting.kt \
+        "SPDX-License-Identifier: GPL-3.0-or-later"
     has build-logic/convention/src/main/kotlin/$package_path/buildlogic/DesktopPackaging.kt \
         'rpmLicenseType = "GPL-3.0-or-later"'
     leftover=$(git grep -I -l -E -e 'SPDX-License-Identifier( =|:) "?MIT([^-.+A-Za-z0-9]|$)' || true)
     [ -z "$leftover" ] || fail "Files are still MIT-licensed: $leftover"
+    # REUSE-IgnoreEnd
 else
     has features/characters/api/build.gradle.kts ""
     has settings.gradle.kts ":features:characters:api"
     has .template-version "sample=kept"
     has .template-version "license=mit"
     has LICENSE "MIT License"
+    has LICENSES/MIT.txt "MIT License"
+    # The GPL text was only there for the template's copy of it, which init deletes.
+    gone LICENSES/GPL-3.0-or-later.txt
     has build-logic/convention/src/main/kotlin/$package_path/buildlogic/DesktopPackaging.kt 'rpmLicenseType = "MIT"'
 fi
 
-if [ "$reuse_real" = 1 ]; then
-    if command -v reuse >/dev/null; then
-        reuse lint || fail "reuse lint fails after init."
-    elif command -v docker >/dev/null; then
-        docker run --rm -v "$PWD":/data fsfe/reuse lint || fail "reuse lint fails after init."
-    else
-        echo "reuse lint skipped: neither reuse nor docker is installed."
-    fi
-fi
+# Every file still states its license and copyright. Without reuse, Docker or Podman it only warns, outside CI.
+REUSE_LINT_OPTIONAL=1 scripts/ci/reuse-lint.sh || fail "reuse lint fails after init."
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures check(s) of init failed."

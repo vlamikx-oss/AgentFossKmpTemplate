@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+
 # Newest stable versions, always (ADR-0004). minSdk is the highest minSdk any dependency needs.
 
 [versions]

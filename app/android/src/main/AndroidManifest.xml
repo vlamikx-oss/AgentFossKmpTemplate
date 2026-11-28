@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: The AgentFoss contributors -->
+<!-- SPDX-License-Identifier: MIT -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- A Googlebook or a Chromebook without a touchscreen can install the app: it works with a keyboard and a

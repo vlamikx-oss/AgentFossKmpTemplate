@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # Explains a failed build in the `[AF-…]` format (ADR-0035).
 #
 #   ./gradlew ciCheck 2>&1 | tee build.log; scripts/ci/explain-failure.sh build.log

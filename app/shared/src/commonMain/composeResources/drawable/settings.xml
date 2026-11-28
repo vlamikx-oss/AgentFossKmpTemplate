@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: Google LLC -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- "settings" from Material Symbols (Outlined, weight 400, 24 dp), Copyright Google LLC, Apache-2.0. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

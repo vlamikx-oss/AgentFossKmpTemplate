@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # Installs one of the tools CI runs besides Gradle, from its GitHub release, Linux x64:
 #
 #   scripts/ci/install-tool.sh <maestro | git-cliff | actionlint>

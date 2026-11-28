@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+#
 # Validates renovate.json5 with Renovate's own validator, in strict mode, so a broken config fails the pull request
 # instead of silently stopping the dependency updates (ADR-0029). Needs Node.js with npx, which GitHub's runners have.
 #

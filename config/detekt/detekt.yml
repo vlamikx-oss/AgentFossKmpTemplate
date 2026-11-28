@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: The AgentFoss contributors
+# SPDX-License-Identifier: MIT
+
 # detekt 2.0 (ADR-0017). Only what differs from detekt's defaults, which the build keeps underneath
 # (`buildUponDefaultConfig`). `./gradlew ciCheck` runs it with type resolution in every module.
 

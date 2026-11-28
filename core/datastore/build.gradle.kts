@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: The AgentFoss contributors
+// SPDX-License-Identifier: MIT
+
 // The settings file: one Preferences DataStore, read and written through typed settings (ADR-0008).
 plugins {
     id("agentfoss.kmp.library")
