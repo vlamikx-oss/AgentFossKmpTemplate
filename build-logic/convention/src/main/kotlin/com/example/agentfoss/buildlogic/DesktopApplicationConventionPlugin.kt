@@ -12,7 +12,10 @@ import org.jetbrains.compose.ComposeExtension
 import org.jetbrains.compose.desktop.DesktopExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
-/** The desktop entry point, `:app:desktop`. `./gradlew :app:desktop:run` opens the window (ADR-0041). */
+/**
+ * The desktop entry point, `:app:desktop`. `./gradlew :app:desktop:run` opens the window (ADR-0041); `ciAssemble`,
+ * `ciRelease` and `ciDesktopSmoke` build, package and smoke-test it (ADR-0045, ADR-0049).
+ */
 class DesktopApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("org.jetbrains.kotlin.jvm")
@@ -33,6 +36,7 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
                 // Reaches `run` and every packaged app alike. `main()` hands it to the graph's `BuildInfo`.
                 if (offlineSample) jvmArgs += "-D$OFFLINE_SAMPLE_PROPERTY=true"
             }
+            configureDesktopPackaging(this, versionProperties().getProperty("versionName"))
         }
         val shellLocaleName = MESSAGES_LOCALE_VARIABLES
             .map { name -> providers.environmentVariable(name).filter(String::isNotEmpty) }

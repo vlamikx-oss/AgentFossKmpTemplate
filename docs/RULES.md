@@ -245,6 +245,14 @@ The minified release APK passes the Maestro smoke flow `.maestro/smoke.yaml` aga
 - Checked by: `ciSmoke` in `:app:android` (`scripts/ci/android-smoke.sh`), on a connected device or emulator.
 - Why: [adr/0060-minified-smoke-test.md](adr/0060-minified-smoke-test.md)
 
+## AF-RELEASE-06
+
+The packaged desktop app, started with `--smoke-test` on a virtual display, draws its first frame and exits with code 0.
+
+- Fix: read the app's output for the error; for a missing java.* or jdk.* class, add the module that `:app:desktop:suggestRuntimeModules` lists to RUNTIME_MODULES in DesktopPackaging.kt.
+- Checked by: `ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify`.
+- Why: [adr/0049-desktop-testing.md](adr/0049-desktop-testing.md)
+
 ## AF-CI-01
 
 A workflow's `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew ci…` or `scripts/ci/<name>.sh`, with no shell syntax and no `${{ }}` expression.

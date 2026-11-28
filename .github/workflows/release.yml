@@ -1,5 +1,5 @@
-# A pushed version tag becomes a GitHub Release: the signed APK and AAB, the SBOM, git-cliff's notes and a build
-# provenance attestation. No store upload (ADR-0020). docs/RELEASING.md cuts the release; docs/CI.md lists the secrets.
+# A pushed version tag becomes a GitHub Release: the signed APK and AAB, the SBOM, the Linux .deb, .rpm and .tar.gz,
+# git-cliff's notes and a build provenance attestation. No store upload (ADR-0020). docs/RELEASING.md cuts the release; docs/CI.md lists the secrets.
 name: release
 
 on:
@@ -37,7 +37,8 @@ jobs:
       - run: scripts/ci/release-keystore.sh
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-      # Checks the tag against version.properties, then writes build/release/android/.
+      # Checks the tag against version.properties, then writes build/release/android/ and build/release/desktop/. The
+      # desktop packages need fakeroot and rpm, which the runner has, and bundle the runtime of the JDK above (S15).
       - run: ./gradlew ciRelease
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}

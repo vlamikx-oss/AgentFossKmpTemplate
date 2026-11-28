@@ -6,8 +6,8 @@ import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.register
 import java.util.Properties
 
-private const val CI_ASSEMBLE = "ciAssemble"
-private const val CI_RELEASE = "ciRelease"
+internal const val CI_ASSEMBLE = "ciAssemble"
+internal const val CI_RELEASE = "ciRelease"
 
 /** The version literals in the root `version.properties` (ADR-0022). */
 internal fun Project.versionProperties(): Properties {

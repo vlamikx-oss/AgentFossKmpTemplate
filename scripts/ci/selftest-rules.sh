@@ -201,6 +201,15 @@ printf '{ "elements": [ { "outputFile": "android-release.apk" } ] }\n' >"$smoke/
 : >"$smoke/apk/android-release.apk"
 expect AF-RELEASE-05 "the minified release app failed the smoke flow"
 
+# The desktop smoke test's plant is an app that dies at start, as one with a module missing from its runtime would.
+# A stand-in xvfb-run starts it with no display.
+desktop="$work/.selftest-desktop"
+mkdir -p "$desktop/bin" "$desktop/AgentFoss/bin"
+printf '#!/bin/sh\nshift 2\nexec "$@"\n' >"$desktop/bin/xvfb-run"
+printf '#!/bin/sh\necho "java.lang.NoClassDefFoundError: java/sql/Date" >&2\nexit 1\n' >"$desktop/AgentFoss/bin/AgentFoss"
+chmod +x "$desktop/bin/xvfb-run" "$desktop/AgentFoss/bin/AgentFoss"
+expect AF-RELEASE-06 "the packaged desktop app exited with code 1"
+
 # The workflow rules: a step with inline logic and an unpinned action, planted in verify.yml.
 awk '{ print } /^ *- run: scripts\/ci\/lint-workflows.sh$/ {
     print "      - name: planted by the self-test"
@@ -258,6 +267,11 @@ echo "Running the smoke test against a flow that fails …"
 if PATH="$smoke/bin:$PATH" SMOKE_ATTEMPTS=1 "$work/scripts/ci/android-smoke.sh" "$smoke/apk" "$smoke/mapping.txt" \
     "$smoke/work" >>"$log" 2>&1; then
     echo "FAIL  the smoke test passed with a flow that fails"
+    exit 1
+fi
+echo "Running the desktop smoke test against an app that dies at start …"
+if PATH="$desktop/bin:$PATH" "$work/scripts/ci/desktop-smoke.sh" "$desktop/AgentFoss" "$desktop/work" >>"$log" 2>&1; then
+    echo "FAIL  the desktop smoke test passed with an app that dies at start"
     exit 1
 fi
 

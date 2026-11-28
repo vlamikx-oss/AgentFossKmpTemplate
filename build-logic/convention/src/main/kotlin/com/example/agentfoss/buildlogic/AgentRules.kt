@@ -245,6 +245,15 @@ internal enum class AgentRule(
         "`ciSmoke` in `:app:android` (`scripts/ci/android-smoke.sh`), on a connected device or emulator",
         "0060-minified-smoke-test.md",
     ),
+    RELEASE_06(
+        "AF-RELEASE-06",
+        "The packaged desktop app, started with `--smoke-test` on a virtual display, draws its first frame and exits " +
+            "with code 0.",
+        "read the app's output for the error; for a missing java.* or jdk.* class, add the module that " +
+            "`:app:desktop:suggestRuntimeModules` lists to RUNTIME_MODULES in DesktopPackaging.kt",
+        "`ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify`",
+        "0049-desktop-testing.md",
+    ),
     CI_01(
         "AF-CI-01",
         "A workflow's `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew ci…` or " +

@@ -24,7 +24,7 @@ fi
 
 # Every release file, one per line. Each platform's folder holds only what ships.
 files=$(find build/release -mindepth 2 -maxdepth 2 -type f 2>/dev/null | sort)
-for kind in apk aab cdx.json; do
+for kind in apk aab cdx.json deb rpm tar.gz; do
     found=0
     for file in $files; do
         case "$file" in *."$kind") found=1 ;; esac
@@ -44,7 +44,8 @@ notes=build/release/notes.md
 "$cliff" --current --strip all -o "$notes"
 [ -s "$notes" ] || echo "Small fixes and improvements." >"$notes"
 
-# The file names hold no spaces: <applicationId>-<versionName>.<kind>.
+# The file names hold no spaces: <applicationId>-<versionName>.<kind>, and <applicationId>-<versionName>-linux-x64.<kind>
+# for the desktop.
 # shellcheck disable=SC2086
 set -- gh release create "$tag" --verify-tag --title "$tag" --notes-file "$notes" $files
 if [ "${DRY_RUN:-0}" = 1 ]; then

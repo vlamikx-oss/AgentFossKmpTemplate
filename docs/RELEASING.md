@@ -1,7 +1,7 @@
 # Releasing
 
-A release is a signed universal APK, an AAB and a CycloneDX SBOM, built by `./gradlew ciRelease` from a commit tagged
-`v<versionName>`. Releases go to GitHub Releases only, with no store upload (ADR-0020).
+A release is a signed universal APK, an AAB, a CycloneDX SBOM and the Linux `.deb`, `.rpm` and `.tar.gz`, built by
+`./gradlew ciRelease` from a commit tagged `v<versionName>`. Releases go to GitHub Releases only, with no store upload (ADR-0020).
 
 ## Cutting a release
 
@@ -33,10 +33,41 @@ The outputs, in `build/release/android/`, which the release workflow publishes a
 - `<applicationId>-<versionName>.apk`: universal, every ABI, no splits;
 - `<applicationId>-<versionName>.aab`;
 - `<applicationId>-<versionName>.cdx.json`: the CycloneDX SBOM of what the APK holds, the release runtime classpath
-  (`cyclonedxDirectBom`, ADR-0023).
+  (`cyclonedxDirectBom`, ADR-0023);
 
-`./gradlew ciAssemble`, which `verify` runs on every pull request, builds only the release APK, unsigned without the
-signing variables.
+and in `build/release/desktop/`, for Linux x64 (ADR-0045):
+
+- `<applicationId>-<versionName>-linux-x64.deb` and `.rpm`: install the app to `/opt/agentfoss` with a launcher entry
+  and icon; the package is called `agentfoss`;
+- `<applicationId>-<versionName>-linux-x64.tar.gz`: the same app folder, `AgentFoss/`, for distributions that take
+  neither; start it with `AgentFoss/bin/AgentFoss`.
+
+`./gradlew ciAssemble`, which `verify` runs on every pull request, builds the release APK, unsigned without the
+signing variables, and the desktop app folder, `app/desktop/build/compose/binaries/main-release/app/AgentFoss/`.
+
+## Desktop packages
+
+`:app:desktop` packages the app with the Compose plugin's `jpackage` tasks: a Java runtime cut down to the modules the
+app needs, its jars and a start script, as an app folder, then as `.deb` and `.rpm`. A small `Tar` task packs the same
+folder as `.tar.gz`. The version is `versionName`; the metadata names the app only, no person and no address.
+ProGuard is off, so the jars ship as they are (ADR-0047).
+
+**JDK.** `jlink` and `jpackage` come from the JDK that runs Gradle, and the packages bundle its runtime, so CI runs
+Gradle on Temurin 25 (spike S15). Android Studio's JetBrains Runtime has no `jpackage`; when Gradle runs on it, the
+packaging uses `JAVA_HOME` instead, if that is a full JDK 25 or newer. Otherwise `checkRuntime` fails with
+`'jpackage' is missing` and names the JDK: set `JAVA_HOME` to a JDK 25. Building the `.deb` needs `dpkg-deb` and
+`fakeroot`, the `.rpm` needs `rpmbuild`; each package task fails without its tool, the app folder and `.tar.gz` don't.
+
+**Installing.** `sudo apt install ./<file>.deb` or `sudo dnf install ./<file>.rpm` puts the app in `/opt/agentfoss`
+and `AgentFoss` in the launcher. The `.rpm` doesn't list the X11 libraries the app needs, which every desktop has; on
+a minimal system, install `libXi libXtst libXrender libXext libX11 fontconfig freetype mesa-libGL` (ADR-0045).
+
+**Smoke test.** `./gradlew ciDesktopSmoke` builds the app folder and starts it with `--smoke-test` under `xvfb-run`
+(`scripts/ci/desktop-smoke.sh`), with empty data, config and cache folders under `app/desktop/build/smoke/`. The app
+prints a line and exits once its window has drawn the first frame. Anything else fails with `[AF-RELEASE-06]` and the
+app's output: most often a Java module missing from the bundled runtime, which only the packaged app shows. Run
+`./gradlew :app:desktop:suggestRuntimeModules` after adding a library, and add what it lists to `RUNTIME_MODULES` in
+`DesktopPackaging.kt`. Without `xvfb-run`, the window opens on your display for a moment.
 
 ## Baseline profile
 
