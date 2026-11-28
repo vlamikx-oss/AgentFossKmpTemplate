@@ -5,4 +5,6 @@
     <string name="destination_characters">Characters</string>
     <!-- sample:end -->
     <string name="destination_settings">Settings</string>
+    <!-- The desktop menu bar's menu, which lists everything the app's keyboard shortcuts do. -->
+    <string name="menu_actions">Actions</string>
 </resources>

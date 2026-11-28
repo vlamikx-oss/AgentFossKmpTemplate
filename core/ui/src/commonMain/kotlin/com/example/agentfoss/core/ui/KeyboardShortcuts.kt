@@ -9,10 +9,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -117,7 +122,8 @@ fun withShortcut(label: String, shortcut: KeyboardShortcut): String =
 
 /**
  * The outermost element of the app, which runs the app-wide shortcuts in [actions], and the shortcuts that the screens
- * inside [content] add with [KeyboardShortcutAction].
+ * inside [content] add with [KeyboardShortcutAction]. [state] tells whoever holds it what each shortcut runs, such as
+ * the desktop menu bar, which runs the same actions from its items.
  *
  * A key reaches only the elements around the focused one, so this element takes the focus whenever nothing inside it
  * has it. The shortcuts then work as soon as the app opens, before the user has moved the focus anywhere, and Tab
@@ -131,16 +137,14 @@ fun withShortcut(label: String, shortcut: KeyboardShortcut): String =
 fun KeyboardShortcutRoot(
     actions: Map<KeyboardShortcut, () -> Unit>,
     modifier: Modifier = Modifier,
+    state: KeyboardShortcutState = remember { KeyboardShortcutState() },
     content: @Composable () -> Unit,
 ) {
-    val screenActions = remember { ScreenShortcutActions() }
+    SideEffect { state.appActions = actions }
     val focusRequester = remember { FocusRequester() }
     @Suppress("UnnecessaryLaunchedEffect") // Takes the focus once; a SideEffect would take it on every recomposition.
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-    // The screens' shortcuts come first, so a screen can take over an app-wide one while it is shown.
-    val actionFor = remember(screenActions, actions) {
-        { shortcut: KeyboardShortcut -> screenActions.actionFor(shortcut) ?: actions[shortcut] }
-    }
+    val actionFor = remember(state) { state::actionFor }
     Box(
         modifier = modifier
             .focusRequester(focusRequester)
@@ -149,8 +153,26 @@ fun KeyboardShortcutRoot(
             .then(KeyboardShortcutsElement(actionFor))
             .focusTarget(),
     ) {
-        CompositionLocalProvider(LocalScreenShortcutActions provides screenActions, content = content)
+        CompositionLocalProvider(LocalScreenShortcutActions provides state.screenActions, content = content)
     }
+}
+
+/**
+ * What each shortcut of a [KeyboardShortcutRoot] runs: the app-wide actions it was given, and the actions that the
+ * screens shown inside it added. It is read in snapshots, so a composable that reads [actionFor] follows the screens
+ * as they come and go.
+ */
+@Stable
+class KeyboardShortcutState {
+    internal val screenActions = ScreenShortcutActions()
+
+    internal var appActions: Map<KeyboardShortcut, () -> Unit> by mutableStateOf(emptyMap())
+
+    /**
+     * What pressing [shortcut] runs now, or null when it runs nothing, such as Back while no screen can go back. The
+     * screens' shortcuts come first, so a screen can take over an app-wide one while it is shown.
+     */
+    fun actionFor(shortcut: KeyboardShortcut): (() -> Unit)? = screenActions.actionFor(shortcut) ?: appActions[shortcut]
 }
 
 /**
@@ -171,7 +193,7 @@ fun KeyboardShortcutAction(shortcut: KeyboardShortcut, action: () -> Unit) {
 private val LocalScreenShortcutActions = staticCompositionLocalOf<ScreenShortcutActions?> { null }
 
 /** The shortcuts the shown screens added, oldest first. */
-private class ScreenShortcutActions {
+internal class ScreenShortcutActions {
     /** One shortcut a screen added. Removing it takes back that addition and no other. */
     class Added(val shortcut: KeyboardShortcut, val action: State<() -> Unit>)
 

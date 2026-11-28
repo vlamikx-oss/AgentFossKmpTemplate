@@ -145,6 +145,27 @@ class KeyboardShortcutsTest {
     }
 
     @Test
+    fun outsideTheRootTheStateRunsWhatAShortcutRunsAndHasNothingForAShortcutNoScreenAdded() = runComposeUiTest {
+        val ran = mutableListOf<String>()
+        var screenShown by mutableStateOf(true)
+        val state = KeyboardShortcutState()
+        setContent {
+            KeyboardShortcutRoot(actions = mapOf(AppShortcuts.Refresh to { ran += "app" }), state = state) {
+                if (screenShown) KeyboardShortcutAction(AppShortcuts.Back) { ran += "screen" }
+            }
+        }
+        waitForIdle()
+
+        state.actionFor(AppShortcuts.Back)?.invoke()
+        state.actionFor(AppShortcuts.Refresh)?.invoke()
+        screenShown = false
+        waitForIdle()
+
+        assertEquals(listOf("screen", "app"), ran)
+        assertEquals(null, state.actionFor(AppShortcuts.Back))
+    }
+
+    @Test
     fun theArrowKeysMoveTheFocus() = runComposeUiTest {
         val clicked = mutableListOf<String>()
         setContent {

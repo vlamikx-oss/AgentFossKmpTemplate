@@ -38,6 +38,7 @@ import com.example.agentfoss.core.navigation.rememberListDetailSceneStrategy
 import com.example.agentfoss.core.ui.AppShortcuts
 import com.example.agentfoss.core.ui.KeyboardShortcut
 import com.example.agentfoss.core.ui.KeyboardShortcutRoot
+import com.example.agentfoss.core.ui.KeyboardShortcutState
 import com.example.agentfoss.core.ui.withShortcut
 import com.example.agentfoss.feature.characters.api.CharactersKey
 import com.example.agentfoss.feature.settings.api.SettingsKey
@@ -54,11 +55,16 @@ import org.jetbrains.compose.resources.stringResource
  * The whole app, shared by Android and desktop.
  *
  * [openedLink] is the screen a deep link opened the app on, and [newLinks] are the ones that arrive while it runs.
- * Desktop has no deep links (ADR-0048).
+ * Desktop has no deep links (ADR-0048). [shortcuts] tells what each keyboard shortcut runs, for the desktop menu bar.
  */
 @Composable
 @Suppress("ModifierMissing") // The root of the app: it fills the window or activity it is given.
-fun App(graph: AppGraphBase, openedLink: NavKey? = null, newLinks: Flow<NavKey> = emptyFlow()) {
+fun App(
+    graph: AppGraphBase,
+    openedLink: NavKey? = null,
+    newLinks: Flow<NavKey> = emptyFlow(),
+    shortcuts: KeyboardShortcutState = remember { KeyboardShortcutState() },
+) {
     setSingletonImageLoaderFactory(graph.imageLoaderFactory::newImageLoader)
 
     // Nothing is drawn until the theme has been read from the settings file, which is quick, so the app never shows
@@ -90,7 +96,7 @@ fun App(graph: AppGraphBase, openedLink: NavKey? = null, newLinks: Flow<NavKey> 
                     destination.shortcut?.let { it to { navigator.replaceRoot(destination.key) } }
                 }.toMap()
             }
-            KeyboardShortcutRoot(destinationShortcuts) {
+            KeyboardShortcutRoot(destinationShortcuts, state = shortcuts) {
                 // A bar on a narrow window, a rail on a wide one. Picking a destination makes it the only screen.
                 AdaptiveNavigationScaffold(
                     navigationItems = {

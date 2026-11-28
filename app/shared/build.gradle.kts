@@ -43,5 +43,9 @@ kotlin {
             // Gives the desktop app its main dispatcher.
             implementation(libs.kotlinx.coroutines.swing)
         }
+        jvmTest.dependencies {
+            // `InMemorySettingsFile`, for the window placement kept across launches.
+            implementation(project(":core:testing"))
+        }
     }
 }
