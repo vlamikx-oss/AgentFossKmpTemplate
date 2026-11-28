@@ -26,10 +26,13 @@ jobs:
           persist-credentials: false
       - run: scripts/ci/install-tool.sh actionlint
       - run: scripts/ci/lint-workflows.sh
+      # The pull request's own commits, against the base branch as it is now. A push to main isn't checked again: a
+      # squash merge rewrites the commit, with an author address the sign-off may not match.
       - run: scripts/ci/check-dco.sh
+        if: ${{ github.event_name == 'pull_request' }}
         env:
-          DCO_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          DCO_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          DCO_BASE: origin/${{ github.base_ref }}
+          DCO_HEAD: ${{ github.event.pull_request.head.sha }}
       - run: scripts/ci/check-renovate.sh
 
   check:
@@ -44,9 +47,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      # Validates the Gradle wrapper and caches Gradle's files; only main writes the cache.
+      # Validates the Gradle wrapper and caches Gradle's files; only main writes the cache. The basic cache is
+      # GitHub's own; the default is a commercial service with its own terms.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
+          cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       # The shared UI tests run here with no display and no xvfb-run (spike S13).
       - run: ./gradlew --continue ciCheck
@@ -81,6 +86,7 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
+          cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - run: scripts/ci/enable-kvm.sh
       - run: scripts/ci/install-tool.sh maestro
@@ -114,6 +120,7 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
+          cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       # Plants one violation of every rule in docs/RULES.md and expects each [AF-…] line (ADR-0035).
       - run: scripts/ci/selftest-rules.sh

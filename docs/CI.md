@@ -14,7 +14,8 @@ rewriting the two workflow files, nothing else.
 **verify:**
 
 - `lint`: `scripts/ci/lint-workflows.sh` (with actionlint), `scripts/ci/check-dco.sh` over the pull request's commits
-  (or the pushed ones), and `scripts/ci/check-renovate.sh`.
+  against the base branch as it is now, and `scripts/ci/check-renovate.sh`. A push to `main` isn't checked for the
+  DCO again: its commits were checked in their pull request, and a squash merge rewrites them.
 - `check`: `./gradlew --continue ciCheck`, then `./gradlew ciAssemble`. It uploads the reports and test results
   (`reports`) and the unsigned release APK with its R8 mapping (`android-release-unsigned`). The shared UI tests run in
   `ciCheck` with no display and no `xvfb-run` (spike S13).
@@ -38,6 +39,9 @@ the tag. docs/RELEASING.md describes the whole release.
   action from the allowlist at the top of the script, pinned by its full commit SHA with the version as a comment:
   `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. Renovate moves both (ADR-0023).
 
+`gradle/actions/setup-gradle` runs with `cache-provider: basic`, GitHub's own cache. Its default is a commercial
+caching service with its own terms (ADR-0023).
+
 Need a new step? Write it as a ci task or a script, then call it. Need a new action? Read its source, add it to the
 allowlist and pin it.
 
@@ -47,7 +51,8 @@ Done once, by the owner, in the repository's settings:
 
 1. **Branch protection of `main`:** require pull requests, and require the checks of `verify`: `workflows, DCO,
    Renovate`, `ciCheck, ciAssemble`, `ciSmoke on an emulator` and `rule self-test`. Allow auto-merge, which
-   Renovate's automerge needs.
+   Renovate's automerge needs. The DCO check reads the pull request's own commits, so merge commits and rebase
+   merges keep their sign-offs; with squash merges, keep GitHub's default message, which lists the commits.
 2. **Renovate:** install the [Renovate GitHub app](https://github.com/apps/renovate) for the repository. It reads
    `renovate.json5`: grouped toolchain updates (`kotlin`, `agp`, `compose-multiplatform`, `androidx-room`), minor
    and patch updates merged once `verify` is green except for the toolchain groups and pre-releases, majors never

@@ -257,7 +257,7 @@ A workflow's `run:` step, and the emulator runner's `script:`, is one line that 
 
 A workflow sets top-level `permissions:`, and every `uses:` names an allowlisted action pinned by its full commit SHA.
 
-- Fix: pin the action as owner/repo@<40-character commit SHA> # vX.Y.Z, or add it to the allowlist in scripts/ci/lint-workflows.sh after reviewing it.
+- Fix: add top-level permissions: {}; pin each action as owner/repo@<40-character commit SHA> # vX.Y.Z; add a new action to the allowlist in scripts/ci/lint-workflows.sh only after reading its source.
 - Checked by: `scripts/ci/lint-workflows.sh`, in `verify`.
 - Why: [adr/0023-supply-chain.md](adr/0023-supply-chain.md)
 
@@ -266,7 +266,7 @@ A workflow sets top-level `permissions:`, and every `uses:` names an allowlisted
 Every commit carries a `Signed-off-by:` line with its author's address (DCO).
 
 - Fix: sign the commits off with git rebase --signoff <base branch>, then force-push the branch.
-- Checked by: `scripts/ci/check-dco.sh`, in `verify`.
+- Checked by: `scripts/ci/check-dco.sh`, in `verify` on pull requests.
 - Why: [adr/0002-dco-and-ai-disclosure.md](adr/0002-dco-and-ai-disclosure.md)
 
 ## AF-DOCS-01

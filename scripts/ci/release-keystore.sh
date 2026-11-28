@@ -9,10 +9,9 @@
 set -eu
 
 if [ -z "${SIGNING_KEYSTORE_BASE64:-}" ]; then
-    echo "[AF-RELEASE-03] SIGNING_KEYSTORE_BASE64 isn't set, at the repository's Actions secrets. Fix: add the" \
-        "keystore as the secret SIGNING_KEYSTORE_BASE64 (base64 -w0 release.jks), next to SIGNING_STORE_PASSWORD," \
-        "SIGNING_KEY_ALIAS and SIGNING_KEY_PASSWORD, as docs/CI.md describes." \
-        "Why: docs/adr/0020-forge-release-no-store-upload.md" >&2
+    echo "release-keystore.sh: SIGNING_KEYSTORE_BASE64 isn't set. Add the keystore as that Actions secret" \
+        "(base64 -w0 release.jks), next to SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS and SIGNING_KEY_PASSWORD, as" \
+        "docs/CI.md describes." >&2
     exit 1
 fi
 store=${1:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/release.jks}

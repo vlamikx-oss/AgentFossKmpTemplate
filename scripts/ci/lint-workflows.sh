@@ -2,12 +2,13 @@
 # Keeps the workflows thin (ADR-0019, ADR-0023): every piece of CI logic lives in a `./gradlew ci…` task or a
 # scripts/ci script, so moving to another forge means rewriting only the YAML that calls them (docs/CI.md).
 #
-#   scripts/ci/lint-workflows.sh [workflow file…]       default: .github/workflows/*.yml
+#   scripts/ci/lint-workflows.sh [workflow file…]       default: .github/workflows/*.yml and *.yaml
 #
 # It fails with one line per violation:
 #
 #   [AF-CI-01] a `run:` step, or the emulator runner's `script:`, that is more than one call of `./gradlew ci…` or
-#              `scripts/ci/<name>.sh`: several lines, shell syntax, a `${{ }}` expression (pass it in `env:`),
+#              `scripts/ci/<name>.sh`: several lines (a block, or a plain value that goes on), shell syntax, a
+#              `${{ }}` expression (pass it in `env:`),
 #              another `shell:` or a `working-directory:`;
 #   [AF-CI-02] a workflow without top-level `permissions:`, or a `uses:` that isn't on the allowlist below or isn't
 #              pinned by its full commit SHA.
@@ -30,24 +31,20 @@ reactivecircus/android-emulator-runner
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 if [ "$#" -eq 0 ]; then
     cd "$repo"
-    set -- .github/workflows/*.yml
-    [ -f "$1" ] || { echo "lint-workflows.sh: no workflows in $repo/.github/workflows" >&2; exit 2; }
+    set --
+    for workflow in .github/workflows/*.yml .github/workflows/*.yaml; do
+        [ -f "$workflow" ] && set -- "$@" "$workflow"
+    done
+    [ "$#" -gt 0 ] || { echo "lint-workflows.sh: no workflows in $repo/.github/workflows" >&2; exit 2; }
 fi
 
 status=0
 # One line: awk -v takes no newlines.
 allowed=$(printf "%s" "$allowed" | tr "\n" " ")
 LC_ALL=C awk -v allowed="$allowed" -v q="'" '
-function report(rule, what, where,    fix, why) {
-    if (rule == "AF-CI-01") {
-        fix = "move the logic into a ci* Gradle task or a scripts/ci script, and pass values to it in the " \
-            "step'"'"'s env block"
-        why = "docs/adr/0019-github-actions-only.md"
-    } else {
-        fix = "pin the action as owner/repo@<40-character commit SHA> # vX.Y.Z, or add it to the allowlist in " \
-            "scripts/ci/lint-workflows.sh after reviewing it"
-        why = "docs/adr/0023-supply-chain.md"
-    }
+# One failure line. The Why is the ADR of the rule; the fix is the one for the case found.
+function report(rule, what, where, fix,    why) {
+    why = rule == "AF-CI-01" ? "docs/adr/0019-github-actions-only.md" : "docs/adr/0023-supply-chain.md"
     printf "[%s] %s, at %s. Fix: %s. Why: %s\n", rule, what, where, fix, why
     failed = 1
 }
@@ -82,11 +79,12 @@ function entry_point(cmd,    n, args, i, tasks) {
 function check_run(key, cmd, where,    shown) {
     shown = cmd
     if (cmd == "" || cmd ~ /^[|>]/) {
-        report("AF-CI-01", "`" key ":` is a block of several lines", where)
+        report("AF-CI-01", "`" key ":` is a block of several lines", where, FIX_LOGIC)
     } else if (index(cmd, "${{") > 0) {
-        report("AF-CI-01", "`" key ": " shown "` holds a ${{ }} expression; pass it in the step'"'"'s env block", where)
+        report("AF-CI-01", "`" key ": " shown "` holds a ${{ }} expression", where, FIX_LOGIC)
     } else if (!entry_point(cmd)) {
-        report("AF-CI-01", "`" key ": " shown "` isn'"'"'t one call of ./gradlew ci… or scripts/ci/<name>.sh", where)
+        report("AF-CI-01", "`" key ": " shown "` isn'"'"'t one call of ./gradlew ci… or scripts/ci/<name>.sh", where,
+            FIX_LOGIC)
     }
 }
 function check_uses(action, where,    at, name, ref) {
@@ -94,23 +92,39 @@ function check_uses(action, where,    at, name, ref) {
     name = at > 0 ? substr(action, 1, at - 1) : action
     ref = at > 0 ? substr(action, at + 1) : ""
     if (!((" " name " ") in allow)) {
-        report("AF-CI-02", "`uses: " action "` isn'"'"'t on the allowlist", where)
+        report("AF-CI-02", "`uses: " action "` isn'"'"'t on the allowlist", where, FIX_ALLOW)
     } else if (!is_sha(ref)) {
-        report("AF-CI-02", "`uses: " action "` isn'"'"'t pinned by its full commit SHA", where)
+        report("AF-CI-02", "`uses: " action "` isn'"'"'t pinned by its full commit SHA", where, FIX_PIN)
     }
 }
 function end_file() {
-    if (file != "" && !permissions) report("AF-CI-02", "the workflow sets no top-level `permissions:`", file)
+    if (file != "" && !permissions) report("AF-CI-02", "the workflow sets no top-level `permissions:`", file, FIX_PERMISSIONS)
 }
 BEGIN {
+    FIX_LOGIC = "move the logic into a ci* Gradle task or a scripts/ci script, and pass values to it in the step" \
+        q "s env block"
+    FIX_PIN = "pin it as owner/repo@<40-character commit SHA> # vX.Y.Z; the action" q "s releases page names the SHA"
+    FIX_ALLOW = "read the action" q "s source, then add it to the allowlist in scripts/ci/lint-workflows.sh and pin " \
+        "it, or do the work in a scripts/ci script instead"
+    FIX_PERMISSIONS = "add top-level permissions: {} (or contents: read), and give each job only the permissions it " \
+        "needs"
     n = split(allowed, names, /[ \t\n]+/)
     for (i = 1; i <= n; i++) if (names[i] != "") allow[" " names[i] " "] = 1
 }
-FNR == 1 { end_file(); file = FILENAME; permissions = 0 }
+FNR == 1 { end_file(); file = FILENAME; permissions = 0; command_column = 0 }
 {
     line = $0
     sub(/\r$/, "", line)
     where = FILENAME ":" FNR
+}
+# A plain value may go on over the next lines, indented deeper than its key: `run: ./gradlew ciCheck` and then
+# `  && curl …`. A command is one line, so any such line fails.
+command_column > 0 && line !~ /^[ \t]*(#.*)?$/ {
+    match(line, /^ */)
+    if (RLENGTH >= command_column) {
+        report("AF-CI-01", "the command of line " command_line " goes on over several lines", where, FIX_LOGIC)
+    }
+    command_column = 0
 }
 line ~ /^permissions:/ { permissions = 1 }
 match(line, /^[ \t]*(-[ \t]+)?uses:/) { check_uses(value(substr(line, RLENGTH + 1)), where) }
@@ -118,14 +132,21 @@ match(line, /^[ \t]*(-[ \t]+)?(run|script):/) {
     key = line
     sub(/^[ \t]*(-[ \t]+)?/, "", key)
     sub(/:.*$/, "", key)
-    check_run(key, value(substr(line, RLENGTH + 1)), where)
+    command = value(substr(line, RLENGTH + 1))
+    check_run(key, command, where)
+    # The column of the key: a deeper line goes on with the value.
+    if (command != "" && command !~ /^[|>]/) {
+        match(line, /^[ \t]*(-[ \t]+)?/)
+        command_column = RLENGTH + 1
+        command_line = FNR
+    }
 }
 match(line, /^[ \t]*(-[ \t]+)?shell:/) {
     shell = value(substr(line, RLENGTH + 1))
-    if (shell != "bash" && shell != "sh") report("AF-CI-01", "`shell: " shell "` runs the step in another shell", where)
+    if (shell != "bash" && shell != "sh") report("AF-CI-01", "`shell: " shell "` runs the step in another shell", where, FIX_LOGIC)
 }
 line ~ /^[ \t]*(-[ \t]+)?working-directory:/ {
-    report("AF-CI-01", "`working-directory:` moves the step away from the repository root", where)
+    report("AF-CI-01", "`working-directory:` moves the step away from the repository root", where, FIX_LOGIC)
 }
 END { end_file(); exit failed }
 ' "$@" || status=1

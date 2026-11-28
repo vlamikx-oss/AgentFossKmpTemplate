@@ -25,7 +25,11 @@ fi
 # Every release file, one per line. Each platform's folder holds only what ships.
 files=$(find build/release -mindepth 2 -maxdepth 2 -type f 2>/dev/null | sort)
 for kind in apk aab cdx.json; do
-    if ! printf '%s\n' "$files" | grep -q "\.$kind\$"; then
+    found=0
+    for file in $files; do
+        case "$file" in *."$kind") found=1 ;; esac
+    done
+    if [ "$found" = 0 ]; then
         echo "publish-release.sh: no .$kind under build/release; run ./gradlew ciRelease first." >&2
         exit 1
     fi

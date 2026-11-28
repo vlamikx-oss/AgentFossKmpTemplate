@@ -6,6 +6,7 @@ import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.register
 import java.util.Properties
 
+private const val CI_ASSEMBLE = "ciAssemble"
 private const val CI_RELEASE = "ciRelease"
 
 /** The version literals in the root `version.properties` (ADR-0022). */
@@ -37,10 +38,22 @@ internal fun Project.signingVariable(name: String): String? =
     providers.environmentVariable(name).orNull?.takeIf(String::isNotBlank)
 
 /**
+ * Registers `ciAssemble`, which builds the minified release APK, as CI does on every pull request. Without the
+ * `SIGNING_*` variables it is unsigned, and it needs no tag.
+ */
+internal fun Project.registerCiAssemble() {
+    tasks.register(CI_ASSEMBLE) {
+        group = "build"
+        description = "Builds the minified release APK, as CI does on every pull request."
+        dependsOn("assembleRelease")
+    }
+}
+
+/**
  * Registers `checkRelease` and `ciRelease`, which runs it and then builds the signed universal APK, the AAB and the
  * SBOM, and copies them into [RELEASE_FILES_DIR] (`collectReleaseFiles`). When `ciRelease` was asked for, the release
- * build waits for the check, so a wrong version never gets as far as R8. With
- * `-Pagentfoss.reproducible=true`, `ciRelease` also builds the APK a second time and compares the two (ADR-0034).
+ * build waits for the check, so a wrong version never gets as far as R8. With `-Pagentfoss.reproducible=true`,
+ * `ciRelease` also builds the APK a second time and compares the two (ADR-0034).
  */
 internal fun Project.registerCiRelease(applicationId: String, versionName: String, versionCode: String) {
     val check = tasks.register<CheckReleaseTask>("checkRelease") {

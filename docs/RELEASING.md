@@ -115,8 +115,8 @@ key has to be removed first: `adb uninstall com.example.agentfoss`.
 script: `scripts/ci/install-tool.sh maestro` downloads `maestro.zip`, compares it with the release's
 `checksums_sha256.txt`, unpacks it and prints the folder to put on the PATH, as the `smoke` job of `verify` does. By
 hand: download it from <https://github.com/mobile-dev-inc/maestro/releases/tag/cli-2.12.1>, compare it, and unpack
-it so that `~/.maestro/bin/maestro` exists. It runs on Java 17
-or later. The script turns Maestro's analytics off (ADR-0018).
+it so that `~/.maestro/bin/maestro` exists. It runs on Java 17 or later. The script turns Maestro's analytics off
+(ADR-0018).
 
 ## Signing
 

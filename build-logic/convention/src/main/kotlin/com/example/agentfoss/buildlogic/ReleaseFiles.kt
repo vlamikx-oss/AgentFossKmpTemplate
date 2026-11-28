@@ -14,15 +14,6 @@ import org.gradle.kotlin.dsl.register
 /** Where `ciRelease` puts the files of a GitHub Release, relative to the root project. CI uploads all of them. */
 internal const val RELEASE_FILES_DIR = "build/release/android"
 
-/** The Android release built by the dependencies of `ciAssemble`, unsigned without the `SIGNING_*` variables. */
-internal fun Project.registerCiAssemble() {
-    tasks.register("ciAssemble") {
-        group = "build"
-        description = "Builds the minified release APK, as CI does on every pull request."
-        dependsOn("assembleRelease")
-    }
-}
-
 /**
  * Registers `collectReleaseFiles`, which copies the release's universal APK, its AAB and a CycloneDX SBOM of the
  * release runtime classpath into [RELEASE_FILES_DIR], named `<applicationId>-<versionName>.<apk|aab|cdx.json>`. The

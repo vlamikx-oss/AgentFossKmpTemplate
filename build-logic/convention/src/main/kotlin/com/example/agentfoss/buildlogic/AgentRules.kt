@@ -257,8 +257,8 @@ internal enum class AgentRule(
         "AF-CI-02",
         "A workflow sets top-level `permissions:`, and every `uses:` names an allowlisted action pinned by its full " +
             "commit SHA.",
-        "pin the action as owner/repo@<40-character commit SHA> # vX.Y.Z, or add it to the allowlist in " +
-            "scripts/ci/lint-workflows.sh after reviewing it",
+        "add top-level permissions: {}; pin each action as owner/repo@<40-character commit SHA> # vX.Y.Z; add a new " +
+            "action to the allowlist in scripts/ci/lint-workflows.sh only after reading its source",
         WORKFLOW_CHECK,
         "0023-supply-chain.md",
     ),
@@ -266,7 +266,7 @@ internal enum class AgentRule(
         "AF-CI-03",
         "Every commit carries a `Signed-off-by:` line with its author's address (DCO).",
         "sign the commits off with git rebase --signoff <base branch>, then force-push the branch",
-        "`scripts/ci/check-dco.sh`, in `verify`",
+        "`scripts/ci/check-dco.sh`, in `verify` on pull requests",
         "0002-dco-and-ai-disclosure.md",
     ),
     DOCS_01(

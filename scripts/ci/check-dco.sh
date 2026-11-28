@@ -18,6 +18,11 @@ case "$base" in
     '' | *[!0]*) ;;
     *) base= ;; # 000…0: the branch is new, so nothing before it is known.
 esac
+if [ -n "$base" ] && ! git rev-parse -q --verify "$base^{commit}" >/dev/null; then
+    # A force-push leaves the old base behind, so the range is unknown.
+    echo "check-dco.sh: the base $base isn't in this clone, so only $head is checked." >&2
+    base=
+fi
 if [ -n "$base" ]; then
     range="$base..$head"
     fix="sign the commits off with git rebase --signoff $base, then force-push the branch"
