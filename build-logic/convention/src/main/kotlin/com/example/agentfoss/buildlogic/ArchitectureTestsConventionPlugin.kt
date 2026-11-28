@@ -75,8 +75,8 @@ class ArchitectureTestsConventionPlugin : Plugin<Project> {
 
 /**
  * The Gradle property that confines the four experimental Compose APIs of ADR-0014 to `core:designsystem`
- * (`[AF-UI-01]`): `agentfoss.strictExperimentalApis=true` in `gradle.properties`. The template leaves it off; a
- * production app may turn it on.
+ * (`[AF-UI-01]`): `agentfoss.strictExperimentalApis=true` in `gradle.properties`. The template leaves it
+ * off; a production app may turn it on.
  */
 internal const val STRICT_EXPERIMENTAL_APIS_PROPERTY = "agentfoss.strictExperimentalApis"
 

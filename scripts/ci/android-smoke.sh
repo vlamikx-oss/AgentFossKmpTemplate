@@ -110,6 +110,18 @@ fi
 rm -f "$work/installed.apk"
 
 adb logcat -b crash -c >/dev/null 2>&1 || true
+# A cold CI emulator often shows "Pixel Launcher isn't responding" over the app, and Maestro then can't see it. The
+# flow is no place for system dialogs, so they are off for the run: a crash of the app still fails the flow and lands
+# in the crash log. The device's own setting comes back at the end.
+hide_dialogs=$(adb shell settings get global hide_error_dialogs 2>/dev/null | tr -d '\r')
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+restore_dialogs() {
+    case "$hide_dialogs" in
+        0 | 1) adb shell settings put global hide_error_dialogs "$hide_dialogs" >/dev/null 2>&1 || true ;;
+        *) adb shell settings delete global hide_error_dialogs >/dev/null 2>&1 || true ;;
+    esac
+}
+trap restore_dialogs EXIT
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 device=
 [ -n "${ANDROID_SERIAL:-}" ] && device="--device=$ANDROID_SERIAL"
