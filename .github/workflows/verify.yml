@@ -156,7 +156,8 @@ jobs:
       - run: scripts/ci/check-scaffolder.sh --continue
 
   # template:begin
-  # The template repository only: scripts/init-template.sh deletes these two jobs along with itself.
+  # The template repository only: scripts/init-template.sh deletes these two jobs along with itself. Two jobs and not a
+  # matrix, because a command takes no ${{ }} (AF-CI-01), so each names its mode itself.
   init-remove:
     name: init, sample removed
     runs-on: ubuntu-24.04

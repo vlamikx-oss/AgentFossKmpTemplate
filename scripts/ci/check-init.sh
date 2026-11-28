@@ -21,21 +21,17 @@ case $mode in
         ;;
 esac
 
-repo=$(cd "$(dirname "$0")/../.." && pwd)
-work=$(mktemp -d "${TMPDIR:-/tmp}/check-init.XXXXXX")
+work=$("$(dirname "$0")/copy-repo.sh" check-init)
 cleanup() { if [ "${KEEP:-0}" = 1 ]; then echo "Kept $work"; else rm -rf "$work"; fi; }
 trap cleanup EXIT
-
-# The tracked and new files, as a commit of the working tree would hold them.
-(cd "$repo" && git ls-files -z --cached --others --exclude-standard) |
-    (cd "$repo" && xargs -0 tar -cf - --) | tar -xf - -C "$work"
-[ -f "$repo/local.properties" ] && cp "$repo/local.properties" "$work/"
 cd "$work"
 
-git init -q
-git config user.name check-init
-git config user.email check-init@localhost
-git config commit.gpgsign false
+# The template's names, as init itself knows them.
+template_value() { sed -n "s/^$1=//p" scripts/init-template.sh | head -n 1; }
+template_slug=$(template_value template_slug)
+template_package=$(template_value template_package)
+[ -n "$template_slug" ] && [ -n "$template_package" ] ||
+    { echo "FAIL  scripts/init-template.sh names no template_slug or template_package."; exit 1; }
 
 # Until the repository carries its REUSE data (ticket 23), a stand-in shows what the license swap does to it: an MIT
 # LICENSE, LICENSES/MIT.txt, a REUSE.toml and an SPDX header. `reuse lint` only runs on the real data.
@@ -51,24 +47,26 @@ if [ ! -f REUSE.toml ]; then
 fi
 
 git add -A
-git commit -q -m snapshot
+git commit -q -m "REUSE stand-in" || true
 snapshot=$(git rev-parse HEAD)
 
 failures=0
 fail() { echo "FAIL  $*"; failures=$((failures + 1)); }
 
-# refuse <text the message must contain> <arguments…>: init must exit with an error that says so, and change nothing.
+# refuse <text the message must contain> <arguments…>: init must exit with an error that says so, and change nothing,
+# whatever the working tree held before.
 refuse() {
     expected=$1
     shift
-    if scripts/init-template.sh "$@" >.refused 2>&1; then
+    before=$(git status --porcelain)
+    if scripts/init-template.sh "$@" >"$work.refused" 2>&1; then
         fail "init-template.sh $* was accepted; it must be refused with '$expected'."
-    elif ! grep -qF -- "$expected" .refused; then
+    elif ! grep -qF -- "$expected" "$work.refused"; then
         fail "init-template.sh $* was refused without '$expected':"
-        cat .refused
+        cat "$work.refused"
     fi
-    rm -f .refused
-    if [ -n "$(git status --porcelain)" ] || [ "$(git rev-parse HEAD)" != "$snapshot" ]; then
+    rm -f "$work.refused"
+    if [ "$(git status --porcelain)" != "$before" ] || [ "$(git rev-parse HEAD)" != "$snapshot" ]; then
         fail "init-template.sh $* changed the repository although it was refused:"
         git status --porcelain
         git reset -q --hard "$snapshot" && git clean -qfd
@@ -89,21 +87,12 @@ refuse "The package 'org.example.new' uses the keyword 'new'" --name Notes --pac
 refuse "The package 'org.example.averyveryverylongcompanyname.notes' is longer than 40" \
     --name Notes --package org.example.averyveryverylongcompanyname.notes
 refuse "The app ID '1org.notes' isn't" --name Notes --package org.example.notes --app-id 1org.notes
-refuse "'org.agentfoss.notes' holds the template's name" --name Notes --package org.agentfoss.notes
+refuse "'org.$template_slug.notes' holds the template's name" --name Notes --package "org.$template_slug.notes"
 refuse "Unknown license 'apache'" --name Notes --package org.example.notes --license apache
 # A dirty working tree: init's commit would take in changes that aren't init's.
 touch untracked.txt
-if scripts/init-template.sh --name Notes --package org.example.notes >.refused 2>&1; then
-    fail "init-template.sh ran on a working tree with changes; it must be refused."
-elif ! grep -qF "The working tree has changes" .refused; then
-    fail "init-template.sh on a dirty working tree was refused without 'The working tree has changes':"
-    cat .refused
-fi
-rm -f untracked.txt .refused
-if [ -n "$(git status --porcelain)" ] || [ "$(git rev-parse HEAD)" != "$snapshot" ]; then
-    fail "init-template.sh changed a dirty working tree although it was refused."
-    git reset -q --hard "$snapshot" && git clean -qfd
-fi
+refuse "The working tree has changes" --name Notes --package org.example.notes
+rm -f untracked.txt
 
 if [ "$mode" = remove ]; then
     name=ExtraLongAppNameHere
@@ -139,9 +128,9 @@ gone scripts/templates/init
 grep -q "check-init" .github/workflows/verify.yml && fail "verify.yml still runs check-init.sh."
 
 # No trace of the template's names or of the markers, in paths or in text. .template-version names them on purpose.
-leftover=$(git ls-files | grep -i -e agentfoss -e com/example/agentfoss || true)
+leftover=$(git ls-files | grep -i -e "$template_slug" || true)
 [ -z "$leftover" ] || fail "Paths still carry the template's names: $leftover"
-leftover=$(git grep -I -l -i -e agentfoss -- ':!.template-version' || true)
+leftover=$(git grep -I -l -i -e "$template_slug" -- ':!.template-version' || true)
 [ -z "$leftover" ] || fail "Files still carry the template's names: $leftover"
 leftover=$(git grep -I -l -E -e "(sample|template):(begin|end|else)" || true)
 [ -z "$leftover" ] || fail "Files still carry init's markers: $leftover"
@@ -163,7 +152,7 @@ has fastlane/metadata/android/en-US/title.txt "$name"
 has .template-version "name=$name"
 has .template-version "package=$package"
 has .template-version "app_id=$app_id"
-has .template-version "template_package=com.example.agentfoss"
+has .template-version "template_package=$template_package"
 has .template-version "commit=$snapshot"
 has .template-version "tree=$(git rev-parse "$snapshot^{tree}")"
 

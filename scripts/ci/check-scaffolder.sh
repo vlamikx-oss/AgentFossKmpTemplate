@@ -9,21 +9,11 @@
 # The working tree isn't touched. KEEP=1 keeps the copy for a look afterwards.
 set -eu
 
-repo=$(cd "$(dirname "$0")/../.." && pwd)
-work=$(mktemp -d "${TMPDIR:-/tmp}/check-scaffolder.XXXXXX")
+# A copy with one commit, so that `git status` shows whatever a refused run left behind.
+work=$("$(dirname "$0")/copy-repo.sh" check-scaffolder)
 cleanup() { if [ "${KEEP:-0}" = 1 ]; then echo "Kept $work"; else rm -rf "$work"; fi; }
 trap cleanup EXIT
-
-# The tracked and new files, as a commit of the working tree would hold them.
-(cd "$repo" && git ls-files -z --cached --others --exclude-standard) |
-    (cd "$repo" && xargs -0 tar -cf - --) | tar -xf - -C "$work"
-[ -f "$repo/local.properties" ] && cp "$repo/local.properties" "$work/"
 cd "$work"
-
-# A commit of the copy, so that `git status` shows whatever a refused run left behind.
-git init -q
-git add -A
-git -c user.name=check-scaffolder -c user.email=check-scaffolder@localhost commit -q -m snapshot
 
 failures=0
 fail() { echo "FAIL  $*"; failures=$((failures + 1)); }
