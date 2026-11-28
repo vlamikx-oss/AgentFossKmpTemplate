@@ -36,9 +36,11 @@ object DatabaseBindings {
     } else {
         platformBuilder().buildAppDatabase(dispatchers)
     }
+    // sample:begin
 
     @Provides
     fun provideCharacterDao(database: AppDatabase): CharacterDao = database.characterDao()
+    // sample:end
 }
 
 /**

@@ -313,7 +313,8 @@ internal fun renderRulesDoc(): String = buildString {
     appendLine("Every rule a check enforces. A failure prints the rule's ID, where it broke, the fix and the ADR.")
     appendLine()
     appendLine(
-        "Generated from `build-logic/convention/src/main/kotlin/com/example/agentfoss/buildlogic/AgentRules.kt` by " +
+        "Generated from `build-logic/convention/src/main/kotlin/" +
+            "com/example/agentfoss/buildlogic/AgentRules.kt` by " +
             "`./gradlew generateRulesDoc`. Don't edit it by hand: `checkRulesDoc` fails when it is stale " +
             "(`[AF-DOCS-01]`).",
     )

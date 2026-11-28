@@ -55,8 +55,10 @@ refuse "The Feature name 'object' is a Kotlin keyword" object
 refuse "The screen name 'demo' isn't PascalCase" demo --screen demo
 refuse "Feature 'settings' already exists" settings
 refuse "Screen 'Settings' already exists in Feature 'settings'" settings --screen Settings
+# sample:begin
 # CharacterDetailKey's link is already `/character`.
 refuse "The deep link '/character' is taken" character
+# sample:end
 
 # Run directly, so a lost executable bit fails here as it would for an agent.
 scripts/new-feature.sh demo --screen Demo

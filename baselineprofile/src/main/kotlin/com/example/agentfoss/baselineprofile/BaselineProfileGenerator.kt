@@ -18,7 +18,10 @@ class BaselineProfileGenerator {
 
     @Test
     fun generate() = rule.collect(packageName = APP_PACKAGE, includeInStartupProfile = true) {
+        // sample:begin
         startAndWaitForCharacters()
         browseCharacters()
+        // sample:end
+        // sample:else startApp()
     }
 }

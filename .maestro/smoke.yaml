@@ -5,6 +5,7 @@ appId: com.example.agentfoss
 ---
 - launchApp:
     clearState: true
+# sample:begin
 # The list: the first page came through Apollo and was stored in Room.
 - extendedWaitUntil:
     visible: "Rick Sanchez"
@@ -19,3 +20,9 @@ appId: com.example.agentfoss
     timeout: 30000
 # Kept with the report, so a passing run shows what it saw too.
 - takeScreenshot: detail
+# sample:end
+# sample:else # The app opened on its first screen, Settings, which read the stored theme through DataStore.
+# sample:else - extendedWaitUntil:
+# sample:else     visible: "Settings|Einstellungen"
+# sample:else     timeout: 30000
+# sample:else - takeScreenshot: start

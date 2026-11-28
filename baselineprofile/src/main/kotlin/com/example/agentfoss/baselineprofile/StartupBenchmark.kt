@@ -33,7 +33,10 @@ class StartupBenchmark {
         startupMode = StartupMode.COLD,
         iterations = ITERATIONS,
     ) {
+        // sample:begin
         startAndWaitForCharacters()
+        // sample:end
+        // sample:else startApp()
     }
 }
 

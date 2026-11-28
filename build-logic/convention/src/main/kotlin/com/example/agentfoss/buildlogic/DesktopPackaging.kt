@@ -86,7 +86,7 @@ internal fun Project.configureDesktopPackaging(desktop: DesktopExtension, versio
 
 private fun Project.registerDesktopReleaseTasks(versionName: String) {
     val appFolder = tasks.named<AbstractJPackageTask>("createReleaseDistributable").flatMap { it.destinationDir }
-    val baseName = "$BASE_PACKAGE-$versionName-linux-x64"
+    val baseName = "$APPLICATION_ID-$versionName-linux-x64"
     val tarGz = tasks.register<Tar>("packageReleaseTarGz") {
         group = "compose desktop"
         description = "Packs the release app folder as a .tar.gz, for distributions that take neither .deb nor .rpm."

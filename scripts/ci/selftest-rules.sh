@@ -36,14 +36,14 @@ depend() {
 pkg=src/commonMain/kotlin/com/example/agentfoss
 
 # --- The Layer rules over the module graph ----------------------------------------------------------------------------
-depend :features:characters:domain commonMain :features:characters:api
-expect AF-ARCH-01 ":features:characters:domain depends on :features:characters:api"
+depend :features:settings:domain commonMain :features:settings:api
+expect AF-ARCH-01 ":features:settings:domain depends on :features:settings:api"
 depend :features:settings:domain commonMain :core:network
 expect AF-ARCH-02 ":features:settings:domain depends on :core:network"
 depend :features:settings:api commonMain :core:ui
 expect AF-ARCH-03 ":features:settings:api depends on :core:ui"
-depend :features:characters:data commonMain :features:settings:data
-expect AF-ARCH-04 ":features:characters:data depends on :features:settings:data"
+depend :features:settings:data commonMain :core:ui
+expect AF-ARCH-04 ":features:settings:data depends on :core:ui"
 depend :features:settings:presentation commonMain :features:settings:data
 expect AF-ARCH-05 ":features:settings:presentation depends on :features:settings:data"
 depend :core:testing commonMain :features:settings:domain

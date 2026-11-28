@@ -16,11 +16,11 @@ class DatabaseBindingsTest {
             platformBuilder = { error("The offline sample opened the database file, where the live app's cache is.") },
             dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
         )
-        val cached = listOf(CharacterEntity("1", "Rick Sanchez", imageUrl = null, position = 0))
+        val cached = RemoteKeyEntity("items", nextPage = 2)
 
-        database.characterDao().upsertAll(cached)
+        database.remoteKeyDao().upsert(cached)
 
-        assertEquals(cached, database.characterDao().characters())
+        assertEquals(cached, database.remoteKeyDao().remoteKey("items"))
         database.close()
     }
 }

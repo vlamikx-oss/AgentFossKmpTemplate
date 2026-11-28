@@ -62,10 +62,12 @@ include(":core:resources")
 include(":core:testing")
 include(":core:ui")
 
+// sample:begin
 include(":features:characters:api")
 include(":features:characters:domain")
 include(":features:characters:data")
 include(":features:characters:presentation")
+// sample:end
 
 include(":features:settings:api")
 include(":features:settings:domain")

@@ -155,17 +155,22 @@ private fun DestinationIcon(destination: TopLevelDestination) {
 
 /** The destinations in the navigation bar or rail, in order. The first is the screen the app opens on. */
 internal val TopLevelDestinations = listOf(
+    // sample:begin
     TopLevelDestination(
         CharactersKey,
         Res.string.destination_characters,
         Res.drawable.person,
         AppShortcuts.destination(0),
     ),
+    // sample:end
     TopLevelDestination(
         SettingsKey,
         Res.string.destination_settings,
         Res.drawable.settings,
+        // sample:begin
         AppShortcuts.destination(1),
+        // sample:end
+        // sample:else AppShortcuts.destination(0),
     ),
 )
 

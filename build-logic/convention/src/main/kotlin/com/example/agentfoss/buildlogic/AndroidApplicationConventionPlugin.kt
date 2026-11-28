@@ -19,7 +19,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             compileSdk = libs.version("android-compileSdk").toInt()
 
             defaultConfig {
-                applicationId = BASE_PACKAGE
+                applicationId = APPLICATION_ID
                 minSdk = libs.version("android-minSdk").toInt()
                 targetSdk = libs.version("android-targetSdk").toInt()
                 versionCode = version.getProperty("versionCode").toInt()
