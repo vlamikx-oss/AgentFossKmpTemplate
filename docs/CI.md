@@ -67,6 +67,9 @@ Done once, by the owner, in the repository's settings:
    Renovate`, `ciCheck, ciAssemble`, `ciSmoke on an emulator`, `rule self-test` and `scaffolder`. Allow auto-merge,
    which Renovate's automerge needs. The DCO check reads the pull request's own commits, so merge commits and rebase
    merges keep their sign-offs; with squash merges, keep GitHub's default message, which lists the commits.
+<!-- template:begin -->
+   The template repository requires `init, sample removed` and `init, sample kept` too.
+<!-- template:end -->
 2. **Renovate:** install the [Renovate GitHub app](https://github.com/apps/renovate) for the repository. It reads
    `renovate.json5`: grouped toolchain updates (`kotlin`, `agp`, `compose-multiplatform`, `androidx-room`), minor
    and patch updates merged once `verify` is green except for the toolchain groups and pre-releases, majors never

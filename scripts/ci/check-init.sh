@@ -45,7 +45,8 @@ if [ ! -f REUSE.toml ]; then
     printf 'MIT License\n' >LICENSE
     mkdir -p LICENSES
     printf 'MIT License\n' >LICENSES/MIT.txt
-    printf 'version = 1\n\n[[annotations]]\npath = "**"\nSPDX-FileCopyrightText = "The authors"\nSPDX-License-Identifier = "MIT"\n' >REUSE.toml
+    printf '%s\n' 'version = 1' '' '[[annotations]]' 'path = "**"' 'SPDX-FileCopyrightText = "The authors"' \
+        'SPDX-License-Identifier = "MIT"' >REUSE.toml
     printf '# SPDX-License-Identifier: MIT\n' >>scripts/new-feature.sh
 fi
 
@@ -79,7 +80,8 @@ refuse "Usage: scripts/init-template.sh --name <Name> --package <package>" --nam
 refuse "Unknown option --bogus" --name Notes --package org.example.notes --bogus
 refuse "The name 'notes' isn't PascalCase" --name notes --package org.example.notes
 refuse "The name 'My Notes' isn't PascalCase" --name "My Notes" --package org.example.notes
-refuse "The name 'ExtraLongApplicationName' isn't PascalCase" --name ExtraLongApplicationName --package org.example.notes
+refuse "The name 'ExtraLongApplicationName' isn't PascalCase" \
+    --name ExtraLongApplicationName --package org.example.notes
 refuse "The package 'notes' isn't" --name Notes --package notes
 refuse "The package 'org.Example.notes' isn't" --name Notes --package org.Example.notes
 refuse "The package 'org.example.package' uses the keyword 'package'" --name Notes --package org.example.package
@@ -87,6 +89,7 @@ refuse "The package 'org.example.new' uses the keyword 'new'" --name Notes --pac
 refuse "The package 'org.example.averyveryverylongcompanyname.notes' is longer than 40" \
     --name Notes --package org.example.averyveryverylongcompanyname.notes
 refuse "The app ID '1org.notes' isn't" --name Notes --package org.example.notes --app-id 1org.notes
+refuse "'org.agentfoss.notes' holds the template's name" --name Notes --package org.agentfoss.notes
 refuse "Unknown license 'apache'" --name Notes --package org.example.notes --license apache
 # A dirty working tree: init's commit would take in changes that aren't init's.
 touch untracked.txt
@@ -123,9 +126,12 @@ has() { grep -qF -- "$2" "$1" 2>/dev/null || fail "$1 doesn't hold '$2'."; }
 gone() { [ ! -e "$1" ] || fail "$1 is still there."; }
 
 # One signed-off commit on top, and nothing left over.
-[ "$(git rev-list --count "$snapshot"..HEAD)" = 1 ] || fail "init made $(git rev-list --count "$snapshot"..HEAD) commits, not 1."
-git log -1 --format=%B | grep -q "^Signed-off-by: check-init <check-init@localhost>$" || fail "The init commit isn't signed off."
-git log -1 --format=%s | grep -q "^chore: init $name from the template$" || fail "The init commit's subject is '$(git log -1 --format=%s)'."
+commits=$(git rev-list --count "$snapshot"..HEAD)
+[ "$commits" = 1 ] || fail "init made $commits commits, not 1."
+git log -1 --format=%B | grep -q "^Signed-off-by: check-init <check-init@localhost>$" ||
+    fail "The init commit isn't signed off."
+subject=$(git log -1 --format=%s)
+[ "$subject" = "chore: init $name from the template" ] || fail "The init commit's subject is '$subject'."
 [ -z "$(git status --porcelain)" ] || { fail "init left changes outside its commit:"; git status --porcelain; }
 gone scripts/init-template.sh
 gone scripts/ci/check-init.sh
@@ -168,7 +174,8 @@ if [ "$mode" = remove ]; then
     has .template-version "sample=removed"
     has .template-version "license=gpl3"
     has fastlane/metadata/android/en-US/short_description.txt "$name"
-    grep -q "Rick" fastlane/metadata/android/en-US/full_description.txt && fail "The store listing still describes the sample."
+    grep -q "Rick" fastlane/metadata/android/en-US/full_description.txt &&
+        fail "The store listing still describes the sample."
     # The license swap.
     head -1 LICENSE | grep -q "GNU GENERAL PUBLIC LICENSE" || fail "LICENSE isn't the GPL."
     gone LICENSES/MIT.txt

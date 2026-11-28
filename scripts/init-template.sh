@@ -76,14 +76,14 @@ slug=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')
 
 # Kotlin's hard keywords and Java's reserved words can't be a package segment, of the package or of the app ID: the
 # Android R class is Java.
-keywords=" as break class continue do else false for fun if in interface is null object package return super this
- throw true try typealias typeof val var when while abstract assert boolean byte case catch char const default double
- enum extends final finally float goto implements import instanceof int long native new private protected public short
- static strictfp switch synchronized throws transient void volatile _ "
+keywords=$(printf '%s' " as break class continue do else false for fun if in interface is null object package
+ return super this throw true try typealias typeof val var when while abstract assert boolean byte case catch char
+ const default double enum extends final finally float goto implements import instanceof int long native new private
+ protected public short static strictfp switch synchronized throws transient void volatile _ " | tr '\n' ' ')
 # no_keyword <what> <dotted name>
 no_keyword() {
     for segment in $(printf '%s' "$2" | tr . ' '); do
-        case $(printf '%s' "$keywords" | tr '\n' ' ') in
+        case $keywords in
             *" $segment "*) die "The $1 '$2' uses the keyword '$segment' as a segment. Fix: rename that segment." ;;
         esac
     done
@@ -99,6 +99,12 @@ printf '%s\n' "$app_id" | grep -Eq '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_
         "letter. Fix: use your reversed domain and the app, like 'org.example.notes'."
 [ ${#app_id} -le 60 ] || die "The app ID '$app_id' is longer than 60 characters. Fix: shorten it."
 no_keyword "app ID" "$app_id"
+# The renames run one after the other, so a new name that holds the template's would be renamed again.
+for given in "$name" "$package" "$app_id"; do
+    case $(printf '%s' "$given" | tr '[:upper:]' '[:lower:]') in
+        *"$template_slug"*) die "'$given' holds the template's name, $template_name. Fix: choose a name without it." ;;
+    esac
+done
 case $license in
     mit | gpl3) ;;
     *) die "Unknown license '$license'. Fix: leave --license out to keep MIT, or pass --license gpl3." ;;
@@ -117,6 +123,15 @@ fi
 git add -A
 tree=$(git write-tree)
 template_version=$(sed -n 's/^versionName=//p' version.properties)
+
+# rewrite <file> <command…>: replaces the file with what the command makes of it.
+rewrite() {
+    file=$1
+    shift
+    "$@" <"$file" >"$file.init"
+    cat "$file.init" >"$file"
+    rm "$file.init"
+}
 
 # text_files <extended regex>: the tracked text files that match, but not this script, which names them all.
 text_files() {
@@ -141,7 +156,7 @@ fi
 # The markers: the sample's lines go or stay, the template repository's go, and no marker is left. ktlint takes no
 # comment among the imports, so the imports have no markers: an import goes when the name it brings was used by the
 # lines that went, and by no line that stayed. An import used without its name, such as `getValue` for `by`, stays.
-for file in $(text_files '(sample|template):(begin|end|else)'); do
+markers() {
     awk -v remove="$remove_sample" '
         function kept(line) { lines[++count] = line }
         /template:begin/ { template = 1; next }
@@ -170,9 +185,10 @@ for file in $(text_files '(sample|template):(begin|end|else)'); do
                 print lines[i]
             }
         }
-    ' "$file" >"$file.init"
-    cat "$file.init" >"$file"
-    rm "$file.init"
+    '
+}
+for file in $(text_files '(sample|template):(begin|end|else)'); do
+    rewrite "$file" markers
 done
 
 # --- The license ------------------------------------------------------------------------------------------------------
@@ -184,12 +200,10 @@ if [ "$license" = gpl3 ]; then
         cp "$gpl" LICENSES/GPL-3.0-or-later.txt
     fi
     for file in $(text_files 'SPDX-License-Identifier( =|:) "?MIT([^-.+A-Za-z0-9]|$)|rpmLicenseType = "MIT"'); do
-        sed -e 's/SPDX-License-Identifier: MIT$/SPDX-License-Identifier: GPL-3.0-or-later/' \
+        rewrite "$file" sed -e 's/SPDX-License-Identifier: MIT$/SPDX-License-Identifier: GPL-3.0-or-later/' \
             -e 's/SPDX-License-Identifier: MIT\([^-.+A-Za-z0-9]\)/SPDX-License-Identifier: GPL-3.0-or-later\1/g' \
             -e 's/SPDX-License-Identifier = "MIT"/SPDX-License-Identifier = "GPL-3.0-or-later"/g' \
-            -e 's/rpmLicenseType = "MIT"/rpmLicenseType = "GPL-3.0-or-later"/' "$file" >"$file.init"
-        cat "$file.init" >"$file"
-        rm "$file.init"
+            -e 's/rpmLicenseType = "MIT"/rpmLicenseType = "GPL-3.0-or-later"/'
     done
 fi
 
@@ -197,7 +211,7 @@ fi
 # The app ID first, where it isn't the package; then the package, dotted and as a path; then the names.
 package_path=$(printf '%s' "$package" | tr . /)
 quoted=$(printf '%s' "$template_package" | sed 's/\./\\./g')
-rename() {
+rename_text() {
     sed -e "s/APPLICATION_ID = \"$quoted\"/APPLICATION_ID = \"$app_id\"/" \
         -e "s/APP_PACKAGE = \"$quoted\"/APP_PACKAGE = \"$app_id\"/" \
         -e "s/^appId: $quoted\$/appId: $app_id/" \
@@ -208,14 +222,12 @@ rename() {
         -e "s/$template_slug/$slug/g"
 }
 for file in $(text_files "$template_slug|$template_name"); do
-    rename <"$file" >"$file.init"
-    cat "$file.init" >"$file"
-    rm "$file.init"
+    rewrite "$file" rename_text
 done
 # The paths: the sources move to the package's folders, and files named after the app take its name.
 git add -A
-git ls-files | grep -i "$template_slug" | while IFS= read -r old; do
-    new=$(printf '%s\n' "$old" | rename)
+git ls-files | grep -e "$template_slug" -e "$template_name" | while IFS= read -r old; do
+    new=$(printf '%s\n' "$old" | rename_text)
     mkdir -p "$(dirname "$new")"
     mv "$old" "$new"
     # The folders the move emptied.

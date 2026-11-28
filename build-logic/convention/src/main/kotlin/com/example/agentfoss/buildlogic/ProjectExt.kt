@@ -10,10 +10,7 @@ import org.gradle.kotlin.dsl.getByType
 /** The package every module's own package starts with. */
 internal const val BASE_PACKAGE = "com.example.agentfoss"
 
-/**
- * The Android app ID, which also names the release files. It starts out as [BASE_PACKAGE];
- * `scripts/init-template.sh --app-id` can set it apart.
- */
+/** The Android app ID, which also names the release files. It may differ from [BASE_PACKAGE] (ADR-0025). */
 internal const val APPLICATION_ID = "com.example.agentfoss"
 
 internal val Project.libs: VersionCatalog
