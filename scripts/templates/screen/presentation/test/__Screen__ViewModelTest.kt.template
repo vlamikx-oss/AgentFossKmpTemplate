@@ -1,0 +1,35 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.core.testing.runViewModelTest
+import __PACKAGE__.core.testing.test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class __Screen__ViewModelTest {
+
+    @Test
+    fun theTypedTextIsShown() = runViewModelTest {
+        val viewModel = __Screen__ViewModel()
+
+        viewModel.test {
+            assertEquals(__Screen__State(), awaitState())
+
+            viewModel.onEvent(__Screen__Event.TextChanged("Hello"))
+
+            assertEquals(__Screen__State(text = "Hello"), awaitState())
+        }
+    }
+
+    @Test
+    fun theBackArrowClosesTheScreen() = runViewModelTest {
+        val viewModel = __Screen__ViewModel()
+
+        viewModel.test {
+            awaitState()
+
+            viewModel.onEvent(__Screen__Event.BackClicked)
+
+            assertEquals(__Screen__SideEffect.Close, awaitSideEffect())
+        }
+    }
+}

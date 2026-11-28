@@ -1,0 +1,18 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.feature.__feature__.domain.__Feature__Item
+import __PACKAGE__.feature.__feature__.domain.__Feature__Repository
+
+/** Gives [items]. With [failures], the first loads fail with them, one per load, before one succeeds. */
+internal class Fake__Feature__Repository(
+    private val items: List<__Feature__Item> = emptyList(),
+    failures: List<Throwable> = emptyList(),
+) : __Feature__Repository {
+
+    private val failuresLeft = failures.toMutableList()
+
+    override suspend fun items(): Result<List<__Feature__Item>> {
+        failuresLeft.removeFirstOrNull()?.let { return Result.failure(it) }
+        return Result.success(items)
+    }
+}

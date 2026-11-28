@@ -1,0 +1,8 @@
+package __PACKAGE__.feature.__feature__.domain
+
+/** Where the __feature__ Feature's items come from. Its data Layer implements it. */
+interface __Feature__Repository {
+
+    /** All the items. A failure is an `AppError`. */
+    suspend fun items(): Result<List<__Feature__Item>>
+}

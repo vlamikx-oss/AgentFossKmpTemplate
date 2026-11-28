@@ -1,0 +1,26 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.core.ui.LoadFailure
+import __PACKAGE__.feature.__feature__.domain.__Feature__Item
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+
+/** What the __Screen_title__ screen shows: the items once they have loaded. */
+@Immutable
+internal sealed interface __Screen__State {
+    data object Loading : __Screen__State
+
+    /** Retrying loads the items again. */
+    data class Failed(val failure: LoadFailure) : __Screen__State
+
+    data class Loaded(val items: ImmutableList<__Feature__Item>) : __Screen__State
+}
+
+/** What the user can do on the __Screen_title__ screen. */
+internal sealed interface __Screen__Event {
+
+    /** Try the items again, after they failed. */
+    data object Retry : __Screen__Event
+}
+
+// The __Screen_title__ screen tells its UI nothing once, so its ViewModel's side effects are `Nothing`.

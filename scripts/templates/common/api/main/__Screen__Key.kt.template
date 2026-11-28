@@ -1,0 +1,33 @@
+package __PACKAGE__.feature.__feature__.api
+
+import androidx.navigation3.runtime.NavKey
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+
+/**
+ * The __Screen_title__ screen. Deep link: `/__screen_link__`. The serial name is the link's path, so renaming it
+ * breaks the links already shared.
+ */
+@Serializable
+@SerialName("__screen_link__")
+data object __Screen__Key : NavKey
+
+/** Registers [__Screen__Key]. A key that is missing here crashes the desktop app when it's opened. */
+@ContributesTo(AppScope::class)
+@BindingContainer
+object __Screen__NavKeySerializers {
+    @Provides
+    @IntoSet
+    fun provideSerializers(): SerializersModule = SerializersModule {
+        polymorphic(NavKey::class) {
+            subclass(__Screen__Key::class, __Screen__Key.serializer())
+        }
+    }
+}

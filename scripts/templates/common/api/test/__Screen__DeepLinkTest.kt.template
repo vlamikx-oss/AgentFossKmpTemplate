@@ -1,0 +1,20 @@
+package __PACKAGE__.feature.__feature__.api
+
+import __PACKAGE__.core.navigation.DeepLinkCodec
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class __Screen__DeepLinkTest {
+
+    private val codec = DeepLinkCodec(setOf(__Screen__NavKeySerializers.provideSerializers()))
+
+    @Test
+    fun theKeyEncodesToItsPublishedPath() {
+        assertEquals("/__screen_link__", codec.encode(__Screen__Key))
+    }
+
+    @Test
+    fun thePathDecodesToTheKey() {
+        assertEquals(__Screen__Key, codec.decode("/__screen_link__"))
+    }
+}

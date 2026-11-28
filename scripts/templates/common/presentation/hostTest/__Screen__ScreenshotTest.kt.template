@@ -1,0 +1,12 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.core.testing.screenshot.ScreenshotTest
+import __PACKAGE__.core.testing.screenshot.captureFormFactors
+import kotlin.test.Test
+
+/** The __Screen_title__ screen in every window of the form-factor matrix. */
+class __Screen__ScreenshotTest : ScreenshotTest() {
+
+    @Test
+    fun screen() = captureFormFactors("__Screen__Screen") { __Screen__ScreenPreview() }
+}

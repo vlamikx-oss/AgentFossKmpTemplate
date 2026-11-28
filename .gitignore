@@ -12,3 +12,14 @@ build/
 local.properties
 .idea/
 .claude/settings.local.json
+
+# The Android CLI skills that scripts/install-skills.sh installs; keep the two lists the same
+.agents/skills/adaptive/
+.agents/skills/navigation-3/
+.agents/skills/navigation-event/
+.agents/skills/edge-to-edge/
+.agents/skills/testing-setup/
+.agents/skills/r8-analyzer/
+.agents/skills/jetpack-compose-performance/
+.agents/skills/android-intent-security/
+.agents/skills/android-permissions-security/

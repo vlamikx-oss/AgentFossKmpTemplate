@@ -1,0 +1,27 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.core.ui.mvi.CollectSideEffects
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+
+/** Connects the __Screen_title__ screen to its ViewModel. [onClose] leaves the screen. */
+@Composable
+internal fun __Screen__Route(
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: __Screen__ViewModel = metroViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // The one collector of this ViewModel's side effects.
+    viewModel.sideEffects.CollectSideEffects { sideEffect ->
+        when (sideEffect) {
+            __Screen__SideEffect.Close -> onClose()
+        }
+    }
+
+    __Screen__Screen(state = state, onEvent = viewModel::onEvent, modifier = modifier)
+}

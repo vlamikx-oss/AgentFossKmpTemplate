@@ -1,0 +1,48 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.core.ui.LoadFailure
+import __PACKAGE__.core.ui.mvi.ContractViewModel
+import __PACKAGE__.feature.__feature__.domain.__Feature__Repository
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
+
+/** The items of the __Screen_title__ screen, from [repository]. */
+@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
+@ViewModelKey
+@Inject
+internal class __Screen__ViewModel(private val repository: __Feature__Repository) :
+    ContractViewModel<__Screen__State, __Screen__Event, Nothing>(
+        initialState = __Screen__State.Loading,
+    ) {
+
+    init {
+        load()
+    }
+
+    override fun processEvent(event: __Screen__Event) {
+        when (event) {
+            // A retry while loading is ignored, so a double tap doesn't load twice.
+            __Screen__Event.Retry -> if (currentState is __Screen__State.Failed) load()
+        }
+    }
+
+    private fun load() {
+        updateState { __Screen__State.Loading }
+        viewModelScope.launch {
+            repository.items().fold(
+                onSuccess = { items -> updateState { __Screen__State.Loaded(items.toImmutableList()) } },
+                onFailure = { error ->
+                    logger.w(error) { "Loading the items failed." }
+                    updateState { __Screen__State.Failed(LoadFailure.of(error)) }
+                },
+            )
+        }
+    }
+}

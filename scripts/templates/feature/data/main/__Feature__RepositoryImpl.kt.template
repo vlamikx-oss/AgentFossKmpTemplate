@@ -1,0 +1,24 @@
+package __PACKAGE__.feature.__feature__.data
+
+import __PACKAGE__.feature.__feature__.domain.__Feature__Item
+import __PACKAGE__.feature.__feature__.domain.__Feature__Repository
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+
+/**
+ * The items, for now from a fixed list. Replace it with a call to the server (`core:network`) or the database
+ * (`core:database`), and turn their failures into `AppError`s.
+ */
+@ContributesBinding(AppScope::class)
+@Inject
+internal class __Feature__RepositoryImpl : __Feature__Repository {
+
+    override suspend fun items(): Result<List<__Feature__Item>> = Result.success(SampleItems)
+}
+
+private val SampleItems = listOf(
+    __Feature__Item(id = "1", name = "First"),
+    __Feature__Item(id = "2", name = "Second"),
+    __Feature__Item(id = "3", name = "Third"),
+)

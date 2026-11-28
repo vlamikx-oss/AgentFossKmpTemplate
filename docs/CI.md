@@ -8,7 +8,7 @@ rewriting the two workflow files, nothing else.
 
 | Workflow | Runs on | Jobs |
 | :--- | :--- | :--- |
-| `.github/workflows/verify.yml` | every pull request, every push to `main` | `lint`, `check`, `smoke`, `rules` |
+| `.github/workflows/verify.yml` | every pull request, every push to `main` | `lint`, `check`, `smoke`, `rules`, `scaffolder` |
 | `.github/workflows/release.yml` | a pushed tag `vX.Y.Z` | `release` |
 
 **verify:**
@@ -25,6 +25,9 @@ rewriting the two workflow files, nothing else.
   `scripts/ci/enable-kvm.sh` and `scripts/ci/install-tool.sh maestro`. It uploads `app/android/build/smoke/`
   (`smoke`). See docs/RELEASING.md.
 - `rules`: `scripts/ci/selftest-rules.sh`, which proves that every rule in docs/RULES.md still fails (ADR-0035).
+- `scaffolder`: `scripts/ci/check-scaffolder.sh`, which checks in a copy of the repository that
+  `scripts/new-feature.sh` refuses bad names and leaves the copy as it was, then generates a Feature and a second
+  screen in it and runs `ciCheck` there, which must be green with no edits (ADR-0024).
 
 **release:** `scripts/ci/release-keystore.sh`, `./gradlew ciRelease` (the Android files and the Linux `.deb`, `.rpm`
 and `.tar.gz`), `actions/attest` over every file in `build/release/`, then `scripts/ci/publish-release.sh`, which
@@ -53,8 +56,8 @@ allowlist and pin it.
 Done once, by the owner, in the repository's settings:
 
 1. **Branch protection of `main`:** require pull requests, and require the checks of `verify`: `workflows, DCO,
-   Renovate`, `ciCheck, ciAssemble`, `ciSmoke on an emulator` and `rule self-test`. Allow auto-merge, which
-   Renovate's automerge needs. The DCO check reads the pull request's own commits, so merge commits and rebase
+   Renovate`, `ciCheck, ciAssemble`, `ciSmoke on an emulator`, `rule self-test` and `scaffolder`. Allow auto-merge,
+   which Renovate's automerge needs. The DCO check reads the pull request's own commits, so merge commits and rebase
    merges keep their sign-offs; with squash merges, keep GitHub's default message, which lists the commits.
 2. **Renovate:** install the [Renovate GitHub app](https://github.com/apps/renovate) for the repository. It reads
    `renovate.json5`: grouped toolchain updates (`kotlin`, `agp`, `compose-multiplatform`, `androidx-room`), minor
@@ -84,6 +87,7 @@ scripts/ci/check-renovate.sh              # needs Node.js
 ./gradlew ciDesktopSmoke                  # needs xvfb-run, or opens the window on your display
 ./gradlew ciSmoke                         # with an emulator running
 scripts/ci/selftest-rules.sh              # about five minutes
+scripts/ci/check-scaffolder.sh            # a generated Feature, then ciCheck on it
 ```
 
 `scripts/ci/install-tool.sh` installs Maestro, git-cliff and actionlint from their GitHub releases, checked against the

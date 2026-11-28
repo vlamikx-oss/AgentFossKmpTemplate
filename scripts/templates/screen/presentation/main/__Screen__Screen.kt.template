@@ -1,0 +1,57 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.core.designsystem.component.ScreenScaffold
+import __PACKAGE__.core.designsystem.preview.AgentFossPreview
+import __PACKAGE__.core.designsystem.preview.FormFactorPreviews
+import __PACKAGE__.core.designsystem.theme.AgentFossTheme
+import __PACKAGE__.core.ui.BackButton
+import __PACKAGE__.feature.__feature__.presentation.generated.resources.Res
+import __PACKAGE__.feature.__feature__.presentation.generated.resources.__screen_key___text
+import __PACKAGE__.feature.__feature__.presentation.generated.resources.__screen_key___title
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import org.jetbrains.compose.resources.stringResource
+
+/** The __Screen_title__ screen: a text to type, for now. */
+// `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun __Screen__Screen(
+    state: __Screen__State,
+    onEvent: (__Screen__Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ScreenScaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(Res.string.__screen_key___title)) },
+                navigationIcon = { BackButton(onClick = { onEvent(__Screen__Event.BackClicked) }) },
+            )
+        },
+    ) { contentPadding ->
+        OutlinedTextField(
+            value = state.text,
+            onValueChange = { onEvent(__Screen__Event.TextChanged(it)) },
+            label = { Text(stringResource(Res.string.__screen_key___text)) },
+            modifier = Modifier
+                .padding(contentPadding)
+                .padding(AgentFossTheme.spacing.medium)
+                .fillMaxWidth(),
+        )
+    }
+}
+
+@FormFactorPreviews
+@Composable
+internal fun __Screen__ScreenPreview() {
+    AgentFossPreview {
+        __Screen__Screen(state = __Screen__State(), onEvent = {})
+    }
+}

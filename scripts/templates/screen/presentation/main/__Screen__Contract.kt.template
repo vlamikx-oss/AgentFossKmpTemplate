@@ -1,0 +1,24 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import androidx.compose.runtime.Immutable
+
+/** What the __Screen_title__ screen shows: the text the user typed. */
+@Immutable
+internal data class __Screen__State(val text: String = "")
+
+/** What the user can do on the __Screen_title__ screen. */
+internal sealed interface __Screen__Event {
+
+    /** The user changed the text to [text]. */
+    data class TextChanged(val text: String) : __Screen__Event
+
+    /** The user asked to leave the screen, with the arrow in its top bar. */
+    data object BackClicked : __Screen__Event
+}
+
+/** What the __Screen_title__ screen is told to do once. */
+internal sealed interface __Screen__SideEffect {
+
+    /** Close the screen. */
+    data object Close : __Screen__SideEffect
+}

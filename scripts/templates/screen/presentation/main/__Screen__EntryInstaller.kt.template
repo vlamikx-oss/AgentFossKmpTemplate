@@ -1,0 +1,22 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.core.navigation.EntryInstaller
+import __PACKAGE__.core.navigation.Navigator
+import __PACKAGE__.feature.__feature__.api.__Screen__Key
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
+import dev.zacsweers.metro.Inject
+
+/** Adds the __Screen_title__ screen, which the arrow in its top bar leaves. */
+@ContributesIntoSet(AppScope::class)
+@Inject
+internal class __Screen__EntryInstaller : EntryInstaller {
+
+    override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
+        entry<__Screen__Key> {
+            __Screen__Route(onClose = navigator::back)
+        }
+    }
+}

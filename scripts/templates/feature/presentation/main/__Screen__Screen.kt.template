@@ -1,0 +1,87 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.core.designsystem.component.ScreenScaffold
+import __PACKAGE__.core.designsystem.preview.AgentFossPreview
+import __PACKAGE__.core.designsystem.preview.FormFactorPreviews
+import __PACKAGE__.core.ui.LoadFailureMessage
+import __PACKAGE__.feature.__feature__.domain.__Feature__Item
+import __PACKAGE__.feature.__feature__.presentation.generated.resources.Res
+import __PACKAGE__.feature.__feature__.presentation.generated.resources.__screen_key___load_failed
+import __PACKAGE__.feature.__feature__.presentation.generated.resources.__screen_key___title
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.stringResource
+
+/** The __Screen_title__ screen: the items, one per row. */
+// `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun __Screen__Screen(
+    state: __Screen__State,
+    onEvent: (__Screen__Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ScreenScaffold(
+        modifier = modifier,
+        topBar = { TopAppBar(title = { Text(stringResource(Res.string.__screen_key___title)) }) },
+    ) { contentPadding ->
+        when (state) {
+            __Screen__State.Loading -> Centered(contentPadding) {
+                CircularProgressIndicator()
+            }
+
+            is __Screen__State.Failed -> Centered(contentPadding) {
+                LoadFailureMessage(
+                    title = stringResource(Res.string.__screen_key___load_failed),
+                    failure = state.failure,
+                    onRetry = { onEvent(__Screen__Event.Retry) },
+                )
+            }
+
+            is __Screen__State.Loaded -> LazyColumn(contentPadding = contentPadding) {
+                items(state.items, key = { it.id }) { item ->
+                    ListItem(headlineContent = { Text(item.name) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Centered(contentPadding: PaddingValues, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(contentPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@FormFactorPreviews
+@Composable
+internal fun __Screen__ScreenPreview() {
+    AgentFossPreview {
+        __Screen__Screen(
+            state = __Screen__State.Loaded(
+                persistentListOf(
+                    __Feature__Item(id = "1", name = "First"),
+                    __Feature__Item(id = "2", name = "Second"),
+                ),
+            ),
+            onEvent = {},
+        )
+    }
+}

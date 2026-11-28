@@ -1,0 +1,15 @@
+package __PACKAGE__.feature.__feature__.data
+
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class __Feature__RepositoryImplTest {
+
+    @Test
+    fun givesTheSampleItems() = runTest {
+        val items = __Feature__RepositoryImpl().items().getOrThrow()
+
+        assertEquals(listOf("First", "Second", "Third"), items.map { it.name })
+    }
+}

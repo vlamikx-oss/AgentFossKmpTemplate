@@ -1,0 +1,52 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.core.common.AppError
+import __PACKAGE__.core.testing.runViewModelTest
+import __PACKAGE__.core.testing.test
+import __PACKAGE__.core.ui.LoadFailure
+import __PACKAGE__.feature.__feature__.domain.__Feature__Item
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class __Screen__ViewModelTest {
+
+    private val item = __Feature__Item(id = "1", name = "First")
+
+    @Test
+    fun showsTheItems() = runViewModelTest {
+        val viewModel = __Screen__ViewModel(Fake__Feature__Repository(items = listOf(item)))
+
+        viewModel.test {
+            assertEquals(__Screen__State.Loading, awaitState())
+            assertEquals(__Screen__State.Loaded(persistentListOf(item)), awaitState())
+        }
+    }
+
+    @Test
+    fun saysWhyTheItemsFailed() = runViewModelTest {
+        val repository = Fake__Feature__Repository(failures = listOf(AppError.Network()))
+        val viewModel = __Screen__ViewModel(repository)
+
+        viewModel.test {
+            assertEquals(__Screen__State.Loading, awaitState())
+            assertEquals(__Screen__State.Failed(LoadFailure.Network), awaitState())
+        }
+    }
+
+    @Test
+    fun retryingAfterAFailureLoadsTheItems() = runViewModelTest {
+        val repository = Fake__Feature__Repository(items = listOf(item), failures = listOf(AppError.Unknown()))
+        val viewModel = __Screen__ViewModel(repository)
+
+        viewModel.test {
+            awaitState()
+            awaitState()
+
+            viewModel.onEvent(__Screen__Event.Retry)
+
+            assertEquals(__Screen__State.Loading, awaitState())
+            assertEquals(__Screen__State.Loaded(persistentListOf(item)), awaitState())
+        }
+    }
+}

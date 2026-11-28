@@ -1,0 +1,4 @@
+package __PACKAGE__.feature.__feature__.domain
+
+/** One item of the __feature__ Feature. Replace it with the Feature's own model. */
+data class __Feature__Item(val id: String, val name: String)

@@ -1,0 +1,26 @@
+package __PACKAGE__.feature.__feature__.presentation
+
+import __PACKAGE__.core.ui.mvi.ContractViewModel
+import androidx.lifecycle.ViewModel
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+
+/** The text of the __Screen_title__ screen. Take a repository of the Feature's domain once it needs data. */
+@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
+@ViewModelKey
+@Inject
+internal class __Screen__ViewModel :
+    ContractViewModel<__Screen__State, __Screen__Event, __Screen__SideEffect>(
+        initialState = __Screen__State(),
+    ) {
+
+    override fun processEvent(event: __Screen__Event) {
+        when (event) {
+            is __Screen__Event.TextChanged -> updateState { copy(text = event.text) }
+            __Screen__Event.BackClicked -> emitSideEffect(__Screen__SideEffect.Close)
+        }
+    }
+}
