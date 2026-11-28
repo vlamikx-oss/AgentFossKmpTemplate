@@ -72,7 +72,11 @@ You need JDK 25 and the Android SDK (`ANDROID_HOME`, or `sdk.dir` in `local.prop
 ```
 
 [docs/CI.md](docs/CI.md) explains the checks and how to run each CI job locally; [docs/RELEASING.md](docs/RELEASING.md)
-explains releases.
+explains releases, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) the code.
+
+**AI agents** start at [AGENTS.md](AGENTS.md). There is no `CLAUDE.md` on purpose: Claude Code 2.1.277 and later
+reads `AGENTS.md` when none exists. With an older Claude Code, or one on Bedrock, Vertex or Foundry, add a
+git-ignored `CLAUDE.local.md` that holds the line `@AGENTS.md`.
 
 ## Contribute
 

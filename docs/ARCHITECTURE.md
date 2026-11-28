@@ -1,0 +1,92 @@
+# Architecture
+
+An overview of how the app is put together, and where to look next. Every decision has an ADR in
+[adr/](adr/); the words are defined in [GLOSSARY.md](../GLOSSARY.md); every rule a check enforces is in
+[RULES.md](RULES.md).
+
+## Targets
+
+One Kotlin Multiplatform code base with two targets: Android (phones, foldables, tablets, Googlebooks) and the JVM,
+for the Linux desktop (ADR-0003, ADR-0041). Shared code is in `commonMain` and portable (ADR-0042). Common tests run
+on the JVM; Android host tests are opt-in, for screenshots and Android-specific code (ADR-0044).
+
+## Modules
+
+```
+app/android    app/desktop          entry points: Activity, main() and packaging
+      \            /
+       app/shared                    the Composition root: the graph, the navigation, the desktop shell
+      /     |     \
+features/<name>/{api,domain,data,presentation}
+      \     |     /
+core/{common,navigation,network,database,datastore,designsystem,ui,resources,testing}
+```
+
+The Layer rules also name `core:model` and `core:di`. Neither exists yet: each is created when the first shared
+model or the first DI qualifier needs it (ADR-0051).
+
+- **Features** are vertical slices, each split into four Layers (ADR-0013, ADR-0058). `domain` is pure Kotlin and
+  declares interfaces; `data` implements them; `presentation` holds the screens; `api` holds the NavKeys that other
+  Features navigate with. A Feature never sees another Feature's `domain`, `data` or `presentation`.
+- **core** modules serve every Feature and never depend on one. Which core module may see which is the Layer table
+  of ADR-0058, enforced by `assertModuleGraph` (`[AF-ARCH-06]`, `[AF-ARCH-07]`).
+- **The Composition root**, `app/shared`, is the one module that sees every Feature. It builds the dependency graph,
+  the navigation and the image loader, and holds the desktop shell (ADR-0050).
+
+## Dependency injection
+
+Metro, at compile time (ADR-0030, ADR-0051). The app has one scope, `AppScope`. Modules contribute bindings with
+`@ContributesTo`, `@ContributesBinding` and `@ContributesIntoSet`; each platform's `AppGraph` in `app/shared` collects
+them. ViewModels are injected with `metroViewModel()`. Metro is a compiler plugin, so it moves with Kotlin.
+
+## Navigation
+
+Navigation 3 (`core/navigation`). A destination is a `@Serializable` NavKey in a Feature's `api`; its
+`SerializersModule` registers it, which the desktop app needs to save the back stack (`[AF-NAV-01]`). Each Feature's
+`EntryInstaller` adds its entries. A list and its detail share one scene that shows one or two panes by width
+(ADR-0055). On Android, `@SerialName` doubles as the deep link (ADR-0033).
+
+## Presentation
+
+MVI-lite: one ViewModel per entry with a Contract of State, Event and SideEffect (ADR-0011, ADR-0052). The Route
+connects the ViewModel to a stateless Screen, which previews, screenshot tests and UI tests render directly. Paged
+lists keep `PagingData` out of the State (ADR-0054).
+
+## Data
+
+- **Network:** Ktor for REST and Apollo for GraphQL, both on OkHttp (ADR-0031). The GraphQL schema of the whole app
+  is in `core/network`; each `data` Layer adds its own operations.
+- **Persistence:** one Room database in `core/database`, the cache the UI reads from (ADR-0007, ADR-0053). Paged lists
+  load through a `RemoteMediator` into Room (ADR-0054). Settings are in one DataStore file (ADR-0008, ADR-0057).
+- **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
+- **Images:** Coil, on the shared Ktor client, set up in the Composition root (ADR-0026).
+
+## UI and the desktop
+
+`core/designsystem` holds the theme, the tokens and the adaptive components; the four experimental Compose APIs stay
+inside it (ADR-0014, ADR-0056). Layouts adapt by window size, posture and input: a navigation bar, rail or drawer, and
+hover, tooltips, context menus and keyboard shortcuts for mouse and keyboard. The desktop shell remembers the window's
+size and position and has a menu bar with the same shortcuts. The desktop's known limits are in the README
+(ADR-0048).
+
+## Quality
+
+`./gradlew ciCheck` runs everything a pull request needs: the tests, screenshots with accessibility checks, ktlint,
+detekt, Android Lint, Konsist source rules, the module graph rules, the string and locale checks, the coverage gate
+and the rules index. Each custom check prints its rule ID and fix (ADR-0035). [CI.md](CI.md) lists the jobs.
+
+## Adaptation points
+
+Things the template leaves out on purpose, and how to add them:
+
+- **Login and a session:** [recipes/session.md](recipes/session.md) (ADR-0010).
+- **Crash reports:** the app collects nothing (ADR-0018). To add reports, use ACRA with a dialog, so the user sends
+  each one: add it in `app/android` only, initialize it in `AgentFossApplication`, send by email or to your own
+  server, and update `PRIVACY.md` and the store listing. The desktop app would need its own handler.
+- **ABI splits:** the APK is universal (`docs/RELEASING.md`), which is what F-Droid and the reproducible-build check
+  expect. Splitting by ABI needs a `splits { abi { … } }` block in `app/android`, a version code per ABI (which the
+  formula of ADR-0022 doesn't allow), and changes to `scripts/ci/publish-release.sh`, which publishes what
+  `ciRelease` writes.
+- **Releases, stores and desktop packages:** [RELEASING.md](RELEASING.md#adaptation-points).
+- **Another forge:** [CI.md](CI.md#porting-to-another-forge). **Template updates:**
+  [TEMPLATE-UPDATES.md](TEMPLATE-UPDATES.md). **Translations:** [TRANSLATING.md](TRANSLATING.md).

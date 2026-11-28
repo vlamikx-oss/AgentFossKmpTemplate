@@ -240,6 +240,22 @@ expect AF-CI-03 "\"feat: planted without a sign-off\" has no Signed-off-by"
 printf 'A rule written by hand.\n' >>"$work/docs/RULES.md"
 expect AF-DOCS-01 "docs/RULES.md doesn't match"
 
+# The agent context: a CLAUDE.md (tracked once the copy is a repository, below), a nested AGENTS.md too long, and one
+# that names a rule, a script, a link and a task that don't exist, and isn't listed in the root one.
+put CLAUDE.md '@AGENTS.md'
+expect AF-AGENT-01 "CLAUDE.md is tracked"
+awk 'BEGIN { for (i = 0; i < 41; i++) print "Planted by the self-test." }' >>"$work/core/database/AGENTS.md"
+expect AF-AGENT-02 "core/database/AGENTS.md is"
+put core/ui/AGENTS.md '# core/ui/
+
+Planted: see `[AF-SELFTEST-99]`, run `scripts/ci/selftest-missing.sh`, read [this](selftest-missing.md) and
+run `./gradlew selftestMissingTask`.'
+expect AF-AGENT-03 "the root AGENTS.md doesn't name core/ui/AGENTS.md"
+expect AF-AGENT-03 "AF-SELFTEST-99 isn't a rule"
+expect AF-AGENT-03 "scripts/ci/selftest-missing.sh doesn't exist"
+expect AF-AGENT-03 "the link target selftest-missing.md doesn't exist"
+expect AF-AGENT-03 "./gradlew has no task selftestMissingTask"
+
 # --- Every rule has a plant -------------------------------------------------------------------------------------------
 status=0
 for id in $(sed -n 's/^## \(AF-[A-Z0-9]*-[0-9]*\)$/\1/p' "$repo/docs/RULES.md"); do
@@ -287,6 +303,15 @@ if (cd "$work" && scripts/ci/lint-workflows.sh) >>"$log" 2>&1; then
 fi
 if (cd "$dco" && "$work/scripts/ci/check-dco.sh" HEAD~1 HEAD) >>"$log" 2>&1; then
     echo "FAIL  the DCO check passed a commit without a sign-off"
+    exit 1
+fi
+
+echo "Checking the agent context …"
+# The check reads what git tracks, so the copy becomes a repository with every file staged. The DCO's own repository
+# inside it stays out.
+if (cd "$work" && git init -q . && git add -A -- . ':!.selftest-dco' && scripts/ci/check-agent-context.sh) \
+    >>"$log" 2>&1; then
+    echo "FAIL  the agent context check passed a CLAUDE.md"
     exit 1
 fi
 

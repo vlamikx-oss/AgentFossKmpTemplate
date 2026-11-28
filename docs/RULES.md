@@ -277,6 +277,30 @@ Every commit carries a `Signed-off-by:` line with its author's address (DCO).
 - Checked by: `scripts/ci/check-dco.sh`, in `verify` on pull requests.
 - Why: [adr/0002-dco-and-ai-disclosure.md](adr/0002-dco-and-ai-disclosure.md)
 
+## AF-AGENT-01
+
+No tracked file is named `CLAUDE.md`: Claude Code would read it instead of `AGENTS.md`.
+
+- Fix: git rm the file and put what it says in AGENTS.md; for yourself only, use a git-ignored CLAUDE.local.md.
+- Checked by: `scripts/ci/check-agent-context.sh`, in `verify`.
+- Why: [adr/0039-agents-md-only.md](adr/0039-agents-md-only.md)
+
+## AF-AGENT-02
+
+The root `AGENTS.md` is at most 120 lines long, and every nested `AGENTS.md` at most 40.
+
+- Fix: shorten it: cite rule IDs and ADRs instead of restating them, and move detail to docs/.
+- Checked by: `scripts/ci/check-agent-context.sh`, in `verify`.
+- Why: [adr/0035-agent-rule-ids.md](adr/0035-agent-rule-ids.md)
+
+## AF-AGENT-03
+
+What an `AGENTS.md` names exists: each rule ID, each repository path, script and link, and each task of a `./gradlew` command; the root `AGENTS.md` names every nested one.
+
+- Fix: name what exists, or create it; list a nested AGENTS.md in the root one's pointers.
+- Checked by: `scripts/ci/check-agent-context.sh`, in `verify`.
+- Why: [adr/0035-agent-rule-ids.md](adr/0035-agent-rule-ids.md)
+
 ## AF-DOCS-01
 
 `docs/RULES.md` matches the rules declared in `build-logic`.

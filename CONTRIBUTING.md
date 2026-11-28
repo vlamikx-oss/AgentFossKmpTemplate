@@ -9,7 +9,9 @@ public issue.
 - JDK 25 and the Android SDK, as the [README](README.md#build) says. Gradle brings everything else.
 - Sign off every commit: `git commit -s` (see [the DCO](#sign-off-dco)).
 - Working with an AI agent? `AGENTS.md` is its entry point. `scripts/install-skills.sh` installs the Android skills it
-  can use.
+  can use. There is no `CLAUDE.md`, and the build rejects one (`[AF-AGENT-01]`): Claude Code reads `AGENTS.md` when
+  no `CLAUDE.md` exists. A Claude Code older than 2.1.277, or one on Bedrock, Vertex or Foundry, may not: give it a
+  git-ignored `CLAUDE.local.md` that holds the line `@AGENTS.md`.
 
 ## How work flows
 

@@ -281,6 +281,28 @@ internal enum class AgentRule(
         "`scripts/ci/check-dco.sh`, in `verify` on pull requests",
         "0002-dco-and-ai-disclosure.md",
     ),
+    AGENT_01(
+        "AF-AGENT-01",
+        "No tracked file is named `CLAUDE.md`: Claude Code would read it instead of `AGENTS.md`.",
+        "git rm the file and put what it says in AGENTS.md; for yourself only, use a git-ignored CLAUDE.local.md",
+        AGENT_CHECK,
+        "0039-agents-md-only.md",
+    ),
+    AGENT_02(
+        "AF-AGENT-02",
+        "The root `AGENTS.md` is at most 120 lines long, and every nested `AGENTS.md` at most 40.",
+        "shorten it: cite rule IDs and ADRs instead of restating them, and move detail to docs/",
+        AGENT_CHECK,
+        AGENT_ADR,
+    ),
+    AGENT_03(
+        "AF-AGENT-03",
+        "What an `AGENTS.md` names exists: each rule ID, each repository path, script and link, and each task of a " +
+            "`./gradlew` command; the root `AGENTS.md` names every nested one.",
+        "name what exists, or create it; list a nested AGENTS.md in the root one's pointers",
+        AGENT_CHECK,
+        AGENT_ADR,
+    ),
     DOCS_01(
         "AF-DOCS-01",
         "`docs/RULES.md` matches the rules declared in `build-logic`.",
@@ -305,6 +327,8 @@ private const val RELEASE_CHECK = "`checkRelease` in `:app:android`, which `ciRe
 private const val VERSIONING_ADR = "0022-versioning.md"
 private const val WORKFLOW_CHECK = "`scripts/ci/lint-workflows.sh`, in `verify`"
 private const val CI_ADR = "0019-github-actions-only.md"
+private const val AGENT_CHECK = "`scripts/ci/check-agent-context.sh`, in `verify`"
+private const val AGENT_ADR = "0035-agent-rule-ids.md"
 
 /** `docs/RULES.md`, the index of [AgentRule]. */
 internal const val RULES_DOC = "docs/RULES.md"

@@ -181,6 +181,8 @@ fi
 
 # Every file still states its license and copyright. Without reuse, Docker or Podman it only warns, outside CI.
 REUSE_LINT_OPTIONAL=1 scripts/ci/reuse-lint.sh || fail "reuse lint fails after init."
+# What the AGENTS.md files name still exists, the sample and init's own scripts gone; the tasks are checked below.
+scripts/ci/check-agent-context.sh --no-gradle || fail "the AGENTS.md files name what init removed."
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures check(s) of init failed."
@@ -191,6 +193,7 @@ echo "init's commit holds what it should."
 [ "${CHECK_INIT_GRADLE:-1}" = 0 ] && exit 0
 
 ./gradlew ciCheck ciAssemble "$@"
+scripts/ci/check-agent-context.sh
 
 # The APK carries the app ID, and the desktop app folder and its start script the name.
 metadata=app/android/build/outputs/apk/release/output-metadata.json
