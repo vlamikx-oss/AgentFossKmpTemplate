@@ -51,7 +51,7 @@ internal fun Project.registerCiAssemble() {
 
 /**
  * Registers `checkRelease` and `ciRelease`, which runs it and then builds the signed universal APK, the AAB and the
- * SBOM, and copies them into [RELEASE_FILES_DIR] (`collectReleaseFiles`). When `ciRelease` was asked for, the release
+ * SBOM, and copies them into [ANDROID_RELEASE_FILES_DIR] (`collectReleaseFiles`). When `ciRelease` was asked for, the release
  * build waits for the check, so a wrong version never gets as far as R8. With `-Pagentfoss.reproducible=true`,
  * `ciRelease` also builds the APK a second time and compares the two (ADR-0034).
  */

@@ -76,6 +76,11 @@ jobs:
           path: |
             app/android/build/outputs/apk/release/*.apk
             app/android/build/outputs/mapping/release/mapping.txt
+      # The app folder the smoke test started, with its Java runtime: unpack and run bin/AgentFoss.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-app-linux-x64
+          path: app/desktop/build/compose/binaries/main-release/app/
 
   smoke:
     name: ciSmoke on an emulator
@@ -95,8 +100,8 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - run: scripts/ci/enable-kvm.sh
       - run: scripts/ci/install-tool.sh maestro
-      # Built before the emulator starts, so the emulator only waits for the flow.
-      - run: ./gradlew ciAssemble
+      # Built before the emulator starts, so the emulator only waits for the flow. The APK only, no desktop app.
+      - run: ./gradlew :app:android:ciAssemble
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35

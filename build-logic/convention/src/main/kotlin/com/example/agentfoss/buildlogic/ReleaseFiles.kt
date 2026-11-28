@@ -12,11 +12,11 @@ import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
 
 /** Where `ciRelease` puts the files of a GitHub Release, relative to the root project. CI uploads all of them. */
-internal const val RELEASE_FILES_DIR = "build/release/android"
+internal const val ANDROID_RELEASE_FILES_DIR = "build/release/android"
 
 /**
  * Registers `collectReleaseFiles`, which copies the release's universal APK, its AAB and a CycloneDX SBOM of the
- * release runtime classpath into [RELEASE_FILES_DIR], named `<applicationId>-<versionName>.<apk|aab|cdx.json>`. The
+ * release runtime classpath into [ANDROID_RELEASE_FILES_DIR], named `<applicationId>-<versionName>.<apk|aab|cdx.json>`. The
  * release workflow attests and publishes that folder as it is (ADR-0023).
  */
 internal fun Project.registerReleaseFiles(applicationId: String, versionName: String): TaskProvider<Sync> {
@@ -34,8 +34,8 @@ internal fun Project.registerReleaseFiles(applicationId: String, versionName: St
     }
     val collect = tasks.register<Sync>("collectReleaseFiles") {
         group = "build"
-        description = "Copies the release APK, AAB and SBOM into $RELEASE_FILES_DIR."
-        into(isolated.rootProject.projectDirectory.dir(RELEASE_FILES_DIR))
+        description = "Copies the release APK, AAB and SBOM into $ANDROID_RELEASE_FILES_DIR."
+        into(isolated.rootProject.projectDirectory.dir(ANDROID_RELEASE_FILES_DIR))
         from(sbom.flatMap { it.jsonOutput })
     }
     val components = extensions.getByType<ApplicationAndroidComponentsExtension>()

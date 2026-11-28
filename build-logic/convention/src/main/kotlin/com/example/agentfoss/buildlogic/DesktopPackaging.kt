@@ -15,8 +15,11 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import java.io.File
 
-/** Where `ciRelease` puts the desktop files of a GitHub Release, relative to the root project. CI uploads all of them. */
+/** Where `ciRelease` puts the desktop files of a GitHub Release, relative to the root project. CI uploads them all. */
 internal const val DESKTOP_RELEASE_FILES_DIR = "build/release/desktop"
+
+/** `checkRelease`, which `registerCiRelease` gives the Android app. The desktop release waits for it too. */
+private const val RELEASE_CHECK_TASK = ":app:android:checkRelease"
 
 /** The app's name: the launcher entry's, the app folder's and its start script's in `bin/`. */
 private const val DESKTOP_APP_NAME = "AgentFoss"
@@ -67,6 +70,7 @@ internal fun Project.configureDesktopPackaging(desktop: DesktopExtension, versio
                 shortcut = true
                 menuGroup = "Utility"
                 appCategory = "utils"
+                // The project's licence (ADR-0001). Relicensing the project changes it here too.
                 rpmLicenseType = "MIT"
                 // jpackage writes `Maintainer: <vendor> <this>`, where Debian expects an address. The app's name stands
                 // in for it, so the package names no person and no address.
@@ -119,13 +123,14 @@ private fun Project.registerDesktopReleaseTasks(versionName: String) {
     }
     tasks.register(CI_RELEASE) {
         group = "build"
-        description = "Builds the desktop .deb, .rpm and .tar.gz of a release."
-        dependsOn(collect)
+        description = "Checks the release, then builds the desktop .deb, .rpm and .tar.gz."
+        // The one check of the version literals and the tag, which `:app:android` owns (AF-RELEASE-01 to -03).
+        dependsOn(RELEASE_CHECK_TASK, collect)
     }
     if (runsTask(CI_RELEASE)) {
         // A wrong version or tag stops the release before anything is packaged, as on Android.
         tasks.named { it.startsWith("packageRelease") || it == "createReleaseDistributable" }.configureEach {
-            mustRunAfter(":app:android:checkRelease")
+            mustRunAfter(RELEASE_CHECK_TASK)
         }
     }
     registerCiDesktopSmoke(appFolder)

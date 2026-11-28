@@ -30,7 +30,7 @@ case "$seconds" in
         exit 2
         ;;
 esac
-# The line DesktopShell.kt prints once the window has drawn.
+# The line DesktopShell.kt prints once the window has drawn (SMOKE_TEST_PASSED): change both.
 passed="agentfoss: smoke test: the first frame was drawn"
 
 # A first start, as a new user's: empty data, config and cache folders.
@@ -68,7 +68,7 @@ case "$status" in
     *) outcome="exited with code $status" ;;
 esac
 echo "[AF-RELEASE-06] the packaged desktop app $outcome, at $launcher (its output: $log)." \
-    "Fix: read the output for the error; a NoClassDefFoundError or ClassNotFoundException of a java.* or jdk.* class" \
-    "means a module is missing from the bundled runtime, so run ./gradlew :app:desktop:suggestRuntimeModules and add" \
-    "it to RUNTIME_MODULES in DesktopPackaging.kt. Why: docs/adr/0049-desktop-testing.md" >&2
+    "Fix: read the app's output for the error; for a missing java.* or jdk.* class, add the module that" \
+    "./gradlew :app:desktop:suggestRuntimeModules lists to RUNTIME_MODULES in DesktopPackaging.kt." \
+    "Why: docs/adr/0049-desktop-testing.md" >&2
 exit 1

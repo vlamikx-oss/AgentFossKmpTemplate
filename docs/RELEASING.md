@@ -1,7 +1,8 @@
 # Releasing
 
 A release is a signed universal APK, an AAB, a CycloneDX SBOM and the Linux `.deb`, `.rpm` and `.tar.gz`, built by
-`./gradlew ciRelease` from a commit tagged `v<versionName>`. Releases go to GitHub Releases only, with no store upload (ADR-0020).
+`./gradlew ciRelease` from a commit tagged `v<versionName>`. Releases go to GitHub Releases only, with no store upload
+(ADR-0020).
 
 ## Cutting a release
 
@@ -33,9 +34,9 @@ The outputs, in `build/release/android/`, which the release workflow publishes a
 - `<applicationId>-<versionName>.apk`: universal, every ABI, no splits;
 - `<applicationId>-<versionName>.aab`;
 - `<applicationId>-<versionName>.cdx.json`: the CycloneDX SBOM of what the APK holds, the release runtime classpath
-  (`cyclonedxDirectBom`, ADR-0023);
+  (`cyclonedxDirectBom`, ADR-0023).
 
-and in `build/release/desktop/`, for Linux x64 (ADR-0045):
+The desktop outputs, for Linux x64, are in `build/release/desktop/` (ADR-0045):
 
 - `<applicationId>-<versionName>-linux-x64.deb` and `.rpm`: install the app to `/opt/agentfoss` with a launcher entry
   and icon; the package is called `agentfoss`;
@@ -61,6 +62,14 @@ packaging uses `JAVA_HOME` instead, if that is a full JDK 25 or newer. Otherwise
 **Installing.** `sudo apt install ./<file>.deb` or `sudo dnf install ./<file>.rpm` puts the app in `/opt/agentfoss`
 and `AgentFoss` in the launcher. The `.rpm` doesn't list the X11 libraries the app needs, which every desktop has; on
 a minimal system, install `libXi libXtst libXrender libXext libX11 fontconfig freetype mesa-libGL` (ADR-0045).
+
+The `.tar.gz` unpacks anywhere, so it can't carry a launcher entry with the right path. In the folder it was
+unpacked into, this adds one for the current user:
+
+```sh
+printf '[Desktop Entry]\nType=Application\nName=AgentFoss\nExec=%s/AgentFoss/bin/AgentFoss\nIcon=%s/AgentFoss/lib/AgentFoss.png\nCategories=Utility;\n' \
+    "$PWD" "$PWD" >~/.local/share/applications/agentfoss.desktop
+```
 
 **Smoke test.** `./gradlew ciDesktopSmoke` builds the app folder and starts it with `--smoke-test` under `xvfb-run`
 (`scripts/ci/desktop-smoke.sh`), with empty data, config and cache folders under `app/desktop/build/smoke/`. The app

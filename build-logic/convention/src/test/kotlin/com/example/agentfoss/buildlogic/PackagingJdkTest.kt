@@ -1,19 +1,16 @@
 package com.example.agentfoss.buildlogic
 
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import java.io.File
-import kotlin.io.path.createTempDirectory
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+/** Which JDK the desktop package tasks run `jpackage` from, among folders laid out like JDKs (ADR-0047). */
 class PackagingJdkTest {
-    private val root = createTempDirectory("packaging-jdk").toFile()
-
-    @AfterTest
-    fun deleteJdks() {
-        root.deleteRecursively()
-    }
+    @get:Rule
+    val jdks = TemporaryFolder()
 
     @Test
     fun `takes the JDK that runs Gradle when it can package`() {
@@ -43,12 +40,12 @@ class PackagingJdkTest {
     fun `finds none when no candidate can package`() {
         val jbr = jdk("jbr-25", version = "25.0.4", jpackage = false)
 
-        assertNull(choosePackagingJdk(listOf(jbr, File(root, "missing")), minimumVersion = 25))
+        assertNull(choosePackagingJdk(listOf(jbr, File(jdks.root, "missing")), minimumVersion = 25))
     }
 
     /** A JDK folder as far as the choice looks: its `release` file and, when it has one, `bin/jpackage`. */
     private fun jdk(name: String, version: String, jpackage: Boolean): File {
-        val home = File(root, name)
+        val home = File(jdks.root, name)
         File(home, "bin").mkdirs()
         File(home, "release").writeText("IMPLEMENTOR=\"Someone\"\nJAVA_VERSION=\"$version\"\n")
         if (jpackage) File(home, "bin/jpackage").writeText("")

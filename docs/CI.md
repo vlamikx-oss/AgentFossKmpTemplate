@@ -18,16 +18,17 @@ rewriting the two workflow files, nothing else.
   DCO again: its commits were checked in their pull request, and a squash merge rewrites them.
 - `check`: `./gradlew --continue ciCheck`, then `./gradlew ciAssemble` (the release APK and the desktop app folder),
   then `./gradlew ciDesktopSmoke`, which starts the packaged desktop app under `xvfb-run` and waits for its first frame
-  (spike S14, ADR-0049). It uploads the reports, test results and the desktop smoke log (`reports`) and the unsigned
-  release APK with its R8 mapping (`android-release-unsigned`). The shared UI tests run in `ciCheck` with no display
-  and no `xvfb-run` (spike S13).
-- `smoke`: `./gradlew ciSmoke` on an Android 15 (API 35) emulator, after `scripts/ci/enable-kvm.sh` and
-  `scripts/ci/install-tool.sh maestro`. It uploads `app/android/build/smoke/` (`smoke`). See docs/RELEASING.md.
+  (spike S14, ADR-0049). It uploads the reports, test results and the desktop smoke log (`reports`), the unsigned
+  release APK with its R8 mapping (`android-release-unsigned`) and the desktop app folder (`desktop-app-linux-x64`).
+  The shared UI tests run in `ciCheck` with no display and no `xvfb-run` (spike S13).
+- `smoke`: `./gradlew :app:android:ciAssemble`, then `./gradlew ciSmoke` on an Android 15 (API 35) emulator, after
+  `scripts/ci/enable-kvm.sh` and `scripts/ci/install-tool.sh maestro`. It uploads `app/android/build/smoke/`
+  (`smoke`). See docs/RELEASING.md.
 - `rules`: `scripts/ci/selftest-rules.sh`, which proves that every rule in docs/RULES.md still fails (ADR-0035).
 
 **release:** `scripts/ci/release-keystore.sh`, `./gradlew ciRelease` (the Android files and the Linux `.deb`, `.rpm`
-and `.tar.gz`), `actions/attest` over every file in `build/release/`, then `scripts/ci/publish-release.sh`, which creates the GitHub Release with git-cliff's notes for
-the tag. docs/RELEASING.md describes the whole release.
+and `.tar.gz`), `actions/attest` over every file in `build/release/`, then `scripts/ci/publish-release.sh`, which
+creates the GitHub Release with git-cliff's notes for the tag. docs/RELEASING.md describes the whole release.
 
 ## The rules for the YAML
 
@@ -102,7 +103,8 @@ Two scripts also write GitHub's files when GitHub runs them: `release-keystore.s
 
 - **Desktop packages:** `ciRelease` writes the Linux x64 `.deb`, `.rpm` and `.tar.gz` to `build/release/desktop/`
   (ADR-0045). Another system or architecture packages on its own runner: add a job that runs
-  `./gradlew :app:desktop:ciRelease` there.
+  `./gradlew :app:desktop:ciRelease` there. It runs `checkRelease` first, so it needs the tag and the signing
+  variables too.
   `publish-release.sh` publishes every file under `build/release/` and requires the six kinds it lists.
 - **Emulator:** the smoke job runs API 35 with Google APIs. Change `api-level` to test another version, or add a
   matrix.

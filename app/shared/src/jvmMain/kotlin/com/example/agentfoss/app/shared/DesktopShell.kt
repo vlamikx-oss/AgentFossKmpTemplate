@@ -9,17 +9,18 @@ import dev.zacsweers.metro.createGraphFactory
 
 private const val WINDOW_TITLE = "AgentFoss"
 
-/** The line a smoke test prints once the window has drawn. `scripts/ci/desktop-smoke.sh` looks for it. */
-const val SMOKE_TEST_PASSED = "agentfoss: smoke test: the first frame was drawn"
+/** The line a smoke test prints once the window has drawn. `scripts/ci/desktop-smoke.sh` looks for it: change both. */
+private const val SMOKE_TEST_PASSED = "agentfoss: smoke test: the first frame was drawn"
 
 /**
  * Runs the desktop app: sets up logging, creates the dependency graph and opens the window. Returns when the window
  * is closed.
  *
- * [appDirs] says where the app keeps its files, and [icon] is the window's, the same as the launcher's. With [smokeTest], the app prints [SMOKE_TEST_PASSED] and exits once
- * the window has drawn its first frame: `scripts/ci/desktop-smoke.sh` starts the packaged app that way (ADR-0049).
+ * [appDirs] says where the app keeps its files, and [icon] is the window's, the same as the launcher's. With
+ * [smokeTest], the app prints [SMOKE_TEST_PASSED] and exits once the window has drawn its first frame:
+ * `scripts/ci/desktop-smoke.sh` starts the packaged app that way (ADR-0049).
  */
-fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter? = null, smokeTest: Boolean = false) {
+fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeTest: Boolean) {
     configureLogging(buildInfo)
     val graph = createGraphFactory<AppGraph.Factory>().create(appDirs, buildInfo)
     application {

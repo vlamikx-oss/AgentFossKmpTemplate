@@ -44,8 +44,8 @@ notes=build/release/notes.md
 "$cliff" --current --strip all -o "$notes"
 [ -s "$notes" ] || echo "Small fixes and improvements." >"$notes"
 
-# The file names hold no spaces: <applicationId>-<versionName>.<kind>, and <applicationId>-<versionName>-linux-x64.<kind>
-# for the desktop.
+# The file names hold no spaces: <applicationId>-<versionName>.<kind>, and
+# <applicationId>-<versionName>-linux-x64.<kind> for the desktop.
 # shellcheck disable=SC2086
 set -- gh release create "$tag" --verify-tag --title "$tag" --notes-file "$notes" $files
 if [ "${DRY_RUN:-0}" = 1 ]; then
