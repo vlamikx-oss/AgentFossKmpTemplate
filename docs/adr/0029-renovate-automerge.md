@@ -15,3 +15,8 @@ Low-risk updates land unattended. Coupled updates get human review.
 - Automerge also takes `pin` and `digest` updates: the commit SHAs of the GitHub Actions (ADR-0023), which `helpers:pinGitHubActionDigests` keeps current.
 - "Stable only" holds for every dependency on a stable version. One still on a pre-release, such as detekt 2.0 (ADR-0017), is offered newer pre-releases, which is how it reaches a stable one; those are never automerged.
 - The CI scripts' tool versions are bumped through a regex manager over their `# renovate:` comments.
+
+## Amendment (2026-11-29): the validator runs in Renovate's image
+- `scripts/ci/check-renovate.sh` runs `renovate-config-validator` in the pinned `ghcr.io/renovatebot/renovate` image
+  through Docker or Podman, not through `npx`: the runner's Node.js was older than Renovate supports, and installing
+  Renovate from npm on every run printed engine and deprecation warnings.

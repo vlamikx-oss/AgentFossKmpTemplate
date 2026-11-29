@@ -13,9 +13,9 @@ rewriting the two workflow files, nothing else.
 
 **verify:**
 
-- `lint`: `scripts/ci/lint-workflows.sh` (with actionlint), `scripts/ci/check-renovate.sh` and
-  `scripts/ci/reuse-lint.sh`, which runs `reuse lint` in the pinned `fsfe/reuse` image: every file states its license
-  and copyright (ADR-0061).
+- `lint`: `scripts/ci/lint-workflows.sh` (with actionlint), `scripts/ci/check-renovate.sh`, which validates
+  `renovate.json5` in the pinned `renovatebot/renovate` image, and `scripts/ci/reuse-lint.sh`, which runs `reuse lint`
+  in the pinned `fsfe/reuse` image: every file states its license and copyright (ADR-0061).
 - `check`: `./gradlew --continue ciCheck`, then `scripts/ci/check-agent-context.sh`, which checks the AGENTS.md files:
   their length, and that every rule ID, path and Gradle task they name exists (`[AF-AGENT-02]`, `[AF-AGENT-03]`; it
   asks Gradle for the tasks, so it runs in this job). Then `./gradlew ciAssemble` (the
@@ -100,7 +100,7 @@ Done once, by the owner, in the repository's settings:
 ```sh
 scripts/ci/install-tool.sh actionlint     # once; prints the folder to put on the PATH
 scripts/ci/lint-workflows.sh
-scripts/ci/check-renovate.sh              # needs Node.js
+scripts/ci/check-renovate.sh              # needs Docker or Podman
 scripts/ci/reuse-lint.sh                  # needs reuse (pipx install reuse), Docker or Podman
 ./gradlew ciCheck ciAssemble
 scripts/ci/check-agent-context.sh         # the AGENTS.md files; --no-gradle skips the task lookup
