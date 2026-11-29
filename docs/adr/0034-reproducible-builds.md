@@ -3,7 +3,7 @@
 Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0045, amended 2026-11-22 by spike S8
 
 ## Context
-F-Droid documents non-reproducible `baseline.prof`. AniHyou's `dexLayoutOptimization = true` takes the risky dex-rewriting path.
+F-Droid documents non-reproducible `baseline.prof`. `dexLayoutOptimization = true`, which some apps turn on, takes the risky dex-rewriting path.
 
 ## Decision
 Keep baseline profiles with `dexLayoutOptimization = false`. `-Pagentfoss.reproducible=true` disables every `*ArtProfile*` task, and the F-Droid recipe sets it. `ciRelease` with the flag builds twice and runs `apksigcopier compare`.
