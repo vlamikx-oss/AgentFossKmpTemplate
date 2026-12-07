@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: The AgentFoss contributors
 // SPDX-License-Identifier: MIT
 
-@file:OptIn(ExperimentalGridApi::class)
-
 package com.example.agentfoss.core.designsystem.component
 
-import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
 import androidx.compose.material3.MaterialTheme

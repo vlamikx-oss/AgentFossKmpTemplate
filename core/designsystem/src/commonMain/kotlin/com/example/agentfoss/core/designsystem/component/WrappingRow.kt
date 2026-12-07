@@ -1,13 +1,10 @@
 // SPDX-FileCopyrightText: The AgentFoss contributors
 // SPDX-License-Identifier: MIT
 
-@file:OptIn(ExperimentalFlexBoxApi::class)
-
 package com.example.agentfoss.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalFlexBoxApi
 import androidx.compose.foundation.layout.FlexAlignItems
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexBoxScope

@@ -200,9 +200,8 @@ private fun LazyListScope.episodes(status: EpisodesStatus, onRetry: () -> Unit) 
 @Composable
 private fun EpisodeRow(episode: Episode) {
     ListItem(
-        headlineContent = { Text(episode.name) },
         supportingContent = { Text(stringResource(Res.string.episode_summary, episode.code, episode.airDate)) },
-    )
+    ) { Text(episode.name) }
 }
 
 // The keys of the rows that aren't episodes. An episode's key starts with "episode-", so none can clash.
