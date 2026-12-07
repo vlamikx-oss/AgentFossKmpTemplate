@@ -52,6 +52,8 @@ gradlePlugin {
         convention("agentfoss.screenshots", "ScreenshotTestConventionPlugin")
         convention("agentfoss.metro", "MetroConventionPlugin")
         convention("agentfoss.apollo", "ApolloConventionPlugin")
+        convention("agentfoss.apollo.schema", "ApolloSchemaConventionPlugin")
+        convention("agentfoss.serialization", "SerializationConventionPlugin")
         convention("agentfoss.room", "RoomConventionPlugin")
         convention("agentfoss.feature.api", "FeatureApiConventionPlugin")
         convention("agentfoss.feature.domain", "FeatureDomainConventionPlugin")

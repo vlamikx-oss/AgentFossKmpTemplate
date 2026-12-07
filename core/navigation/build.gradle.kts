@@ -5,7 +5,7 @@ plugins {
     // Compose, for the list-detail scene.
     id("agentfoss.kmp.compose")
     // The tests declare their own serializable navigation keys.
-    id("org.jetbrains.kotlin.plugin.serialization")
+    id("agentfoss.serialization")
 }
 
 kotlin {

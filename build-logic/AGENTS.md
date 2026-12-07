@@ -9,7 +9,9 @@ in a module's `build.gradle.kts` or in a workflow file (`[AF-CI-01]`).
 - `agentfoss.kmp.compose`: Compose Multiplatform and its resources. `agentfoss.android.hosttest`: Android host tests.
 - `agentfoss.feature.api`, `.domain`, `.data`, `.presentation`: one per Layer, each with what that Layer may use.
 - `agentfoss.screenshots`: Roborazzi with accessibility checks. `agentfoss.metro`: Metro DI.
-- `agentfoss.apollo`: GraphQL operations. `agentfoss.room`: Room, with KSP.
+- `agentfoss.apollo`: GraphQL operations. `agentfoss.apollo.schema`: the schema, in `core:network`.
+- `agentfoss.serialization`: kotlinx.serialization outside a Feature. `agentfoss.room`: Room, with KSP.
+- A module applies only these, never a third-party plugin by its ID: the plugins are on this build's classpath.
 - `agentfoss.android.application`, `agentfoss.desktop.application`, `agentfoss.baselineprofile`: the apps.
 - `agentfoss.quality`, root only: the checks across modules, `ciCheck` and the Layer rules.
 - `agentfoss.architecture.tests`: the Konsist source rules in `architecture-tests`.
