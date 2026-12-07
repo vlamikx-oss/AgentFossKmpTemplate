@@ -45,7 +45,7 @@ ktor = "3.6.2"
 lifecycle = "2.11.0"
 # Builds the seed colour scheme where dynamic colour isn't available. Only the core artifact: `material-kolor` and
 # `material-kolor-material3` need an alpha Material 3.
-materialkolor = "6.0.0"
+materialkolor = "6.1.0"
 navigation3-runtime = "1.2.2"
 # DataStore reads and writes its file through Okio. Only tests name it, for the fake file system.
 okio = "3.18.2"
