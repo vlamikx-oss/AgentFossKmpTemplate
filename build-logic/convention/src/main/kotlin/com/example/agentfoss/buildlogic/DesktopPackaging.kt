@@ -74,7 +74,7 @@ internal fun Project.configureDesktopPackaging(desktop: DesktopExtension, versio
                 shortcut = true
                 menuGroup = "Utility"
                 appCategory = "utils"
-                // The project's licence (ADR-0001). Relicensing the project changes it here too.
+                // The project's license (ADR-0001). Relicensing the project changes it here too.
                 rpmLicenseType = "MIT"
                 // jpackage writes `Maintainer: <vendor> <this>`, where Debian expects an address. The app's name stands
                 // in for it, so the package names no person and no address.

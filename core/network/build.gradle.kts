@@ -1,18 +1,15 @@
 // SPDX-FileCopyrightText: The AgentFoss contributors
 // SPDX-License-Identifier: MIT
 
-import com.apollographql.apollo.gradle.api.ApolloExtension
-
 plugins {
     id("agentfoss.kmp.library")
     id("agentfoss.metro")
+    // This module holds the GraphQL schema of the whole app. A Feature's `data` Layer adds its operations with
+    // `agentfoss.apollo`, which declares a service of the same name.
+    id("com.apollographql.apollo")
 }
 
-// This module holds the GraphQL schema of the whole app. A Feature's `data` Layer adds its operations with
-// `agentfoss.apollo`, which declares a service of the same name.
-apply(plugin = "com.apollographql.apollo")
-
-configure<ApolloExtension> {
+apollo {
     // A build generates the models. An IDE sync doesn't have to wait for them.
     generateSourcesDuringGradleSync.set(false)
     service("service") {

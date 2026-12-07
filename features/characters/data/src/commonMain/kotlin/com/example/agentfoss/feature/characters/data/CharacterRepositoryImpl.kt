@@ -37,7 +37,8 @@ internal class CharacterRepositoryImpl(
 
     /**
      * The character as the server has it now, which is then cached. When the server can't be asked, the one cached
-     * by an earlier load, so the detail works offline (ADR-0007). A character the server says is gone is gone.
+     * by an earlier load, so the detail works offline (ADR-0007). When the server says the character doesn't exist,
+     * the cached one isn't shown either.
      */
     override suspend fun character(id: String): Result<CharacterDetail> {
         val loaded = remote.character(id)

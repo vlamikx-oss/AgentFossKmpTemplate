@@ -12,7 +12,7 @@
 # --package   The base package of every module, such as org.example.notes. Sources move to match it.
 # --app-id    The Android app ID, if it differs from the package.
 # --license   gpl3 relicenses the app to GPL-3.0-or-later: LICENSE, the REUSE data, the SPDX headers and the Linux
-#             packages' licence. mit, the default, keeps the template's MIT license.
+#             packages' license. mit, the default, keeps the template's MIT license.
 # --remove-sample
 #             Removes the sample Feature, Rick and Morty's characters (ADR-0009), and everything only it needs. The
 #             Settings Feature stays, as the first screen. By default the sample stays, to learn from.
@@ -294,7 +294,8 @@ cat <<EOF
 $name is ready, in one commit. Next:
 - ./gradlew ciCheck, then run it: ./gradlew :app:desktop:run, or install the Android app.
 - Point core:network at your API: NetworkBindings and the GraphQL schema in core/network/build.gradle.kts.
-- Replace app/desktop/packaging/icon.svg, the launcher icon and the store listing in fastlane/metadata.
+- Replace the icons, app/desktop/packaging/icon.svg and the Android launcher icon in app/android/src/main/res,
+  and the store listing in fastlane/metadata.
 - Name your GitHub account in MAINTAINERS.md and .github/CODEOWNERS, and set up the repository: docs/CI.md.
 - Merge later template versions with git: docs/TEMPLATE-UPDATES.md.
 EOF

@@ -18,6 +18,7 @@ import com.example.agentfoss.feature.characters.domain.CharacterRepository
 import com.example.agentfoss.feature.characters.domain.Episode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * A repository that pages through [pages], one list per page.
@@ -49,14 +50,13 @@ internal class FakeCharacterRepository(
 
     override suspend fun character(id: String): Result<CharacterDetail> {
         characterRequests++
-        // A load takes a moment, as a real one does, so a test can see it loading.
-        delay(1)
+        delay(LoadTime)
         detailFailuresLeft.removeFirstOrNull()?.let { return Result.failure(it) }
         return details.find { it.id == id }?.let { Result.success(it) } ?: Result.failure(AppError.NotFound())
     }
 
     override suspend fun episodes(ids: List<String>): Result<List<Episode>> {
-        delay(1)
+        delay(LoadTime)
         episodeFailuresLeft.removeFirstOrNull()?.let { return Result.failure(it) }
         return Result.success(ids.map { id -> episodes.first { it.id == id } })
     }
@@ -78,8 +78,7 @@ internal class FakeCharacterRepository(
     private inner class PagesSource : PagingSource<Int, Character>() {
 
         override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Character> {
-            // A load takes a moment, as a real one does, so a test can see the list loading.
-            delay(1)
+            delay(LoadTime)
             val index = params.key ?: 0
             failuresLeft[index]?.removeFirstOrNull()?.let { return LoadResult.Error(it) }
             return LoadResult.Page(
@@ -102,3 +101,6 @@ internal class FakeCharacterRepository(
 
 /** What Paging asks for. A page of the fake may hold fewer characters, as the last page of the API does. */
 private const val PAGE_SIZE = 3
+
+/** How long a load of the fake takes: a moment, as a real one does, so a test can see it loading. */
+private val LoadTime = 1.milliseconds
