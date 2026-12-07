@@ -15,6 +15,7 @@ import org.gradle.kotlin.dsl.register
 import org.gradle.process.CommandLineArgumentProvider
 import org.jetbrains.compose.desktop.DesktopExtension
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.compose.desktop.application.tasks.AbstractCreateDistributableTask
 import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import java.io.File
 
@@ -88,7 +89,8 @@ internal fun Project.configureDesktopPackaging(desktop: DesktopExtension, versio
 }
 
 private fun Project.registerDesktopReleaseTasks(versionName: String) {
-    val appFolder = tasks.named<AbstractJPackageTask>("createReleaseDistributable").flatMap { it.destinationDir }
+    val appFolder =
+        tasks.named<AbstractCreateDistributableTask>("createReleaseDistributable").flatMap { it.destinationDir }
     val baseName = "$APPLICATION_ID-$versionName-linux-x64"
     val tarGz = tasks.register<Tar>("packageReleaseTarGz") {
         group = "compose desktop"

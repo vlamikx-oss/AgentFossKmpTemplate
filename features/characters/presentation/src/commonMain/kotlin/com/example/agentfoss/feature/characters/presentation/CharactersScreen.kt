@@ -169,7 +169,6 @@ private fun CharacterRow(character: Character, avatarSize: Dp, onClick: () -> Un
         ListItem(
             // Transparent, so the row's hover, focus and press tint shows through.
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text(character.name) },
             leadingContent = {
                 AsyncImage(
                     model = character.imageUrl,
@@ -183,7 +182,7 @@ private fun CharacterRow(character: Character, avatarSize: Dp, onClick: () -> Un
                     contentScale = ContentScale.Crop,
                 )
             },
-        )
+        ) { Text(character.name) }
     }
 }
 
