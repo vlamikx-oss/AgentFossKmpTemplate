@@ -42,7 +42,7 @@ class CharactersScreenTest {
             CharactersScreenOf(FakeCharacterRepository(listOf(Characters)), onCharacterClick = { opened += it })
         }
 
-        waitUntilExactlyOneExists(hasText("Morty Smith"))
+        waitUntilExactlyOneExists(hasText("Morty Smith"), timeoutMillis = LOAD_TIMEOUT_MILLIS)
         onNodeWithText("Morty Smith").performClick()
 
         assertEquals(listOf("2"), opened)
@@ -55,7 +55,7 @@ class CharactersScreenTest {
             CharactersScreenOf(FakeCharacterRepository(listOf(Characters)), onCharacterClick = { opened += it })
         }
 
-        waitUntilExactlyOneExists(hasText("Morty Smith"))
+        waitUntilExactlyOneExists(hasText("Morty Smith"), timeoutMillis = LOAD_TIMEOUT_MILLIS)
         onRoot().performKeyInput { pressKey(Key.Tab) }
         onNode(isFocused()).assert(hasAnyDescendant(hasText("Rick Sanchez")))
         onRoot().performKeyInput { pressKey(Key.DirectionDown) }
@@ -72,12 +72,12 @@ class CharactersScreenTest {
             CharactersScreenOf(FakeCharacterRepository(listOf(Characters)), onCharacterClick = { opened += it })
         }
 
-        waitUntilExactlyOneExists(hasText("Rick Sanchez"))
+        waitUntilExactlyOneExists(hasText("Rick Sanchez"), timeoutMillis = LOAD_TIMEOUT_MILLIS)
         onRoot().performKeyInput {
             pressKey(Key.Tab)
             withKeyDown(Key.ShiftLeft) { pressKey(Key.F10) }
         }
-        waitUntilExactlyOneExists(hasText("Copy name"))
+        waitUntilExactlyOneExists(hasText("Copy name"), timeoutMillis = LOAD_TIMEOUT_MILLIS)
         onNodeWithText("Open").performKeyInput {
             pressKey(Key.DirectionDown)
             pressKey(Key.Enter)
@@ -93,10 +93,10 @@ class CharactersScreenTest {
             CharactersScreenOf(FakeCharacterRepository(listOf(Characters), firstPageFailsOnce), onCharacterClick = {})
         }
 
-        waitUntilExactlyOneExists(hasText("The characters could not be loaded."))
+        waitUntilExactlyOneExists(hasText("The characters could not be loaded."), timeoutMillis = LOAD_TIMEOUT_MILLIS)
         onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
 
-        waitUntilExactlyOneExists(hasText("Rick Sanchez"))
+        waitUntilExactlyOneExists(hasText("Rick Sanchez"), timeoutMillis = LOAD_TIMEOUT_MILLIS)
     }
 
     @Test
@@ -106,10 +106,10 @@ class CharactersScreenTest {
             CharactersScreenOf(FakeCharacterRepository(listOf(Characters), firstPageFailsOnce), onCharacterClick = {})
         }
 
-        waitUntilExactlyOneExists(hasText("The characters could not be loaded."))
+        waitUntilExactlyOneExists(hasText("The characters could not be loaded."), timeoutMillis = LOAD_TIMEOUT_MILLIS)
         onNodeWithText("Try again").performClick()
 
-        waitUntilExactlyOneExists(hasText("Rick Sanchez"))
+        waitUntilExactlyOneExists(hasText("Rick Sanchez"), timeoutMillis = LOAD_TIMEOUT_MILLIS)
         onNodeWithText("Summer Smith").assertIsDisplayed()
     }
 }
@@ -128,3 +128,9 @@ private fun CharactersScreenOf(repository: FakeCharacterRepository, onCharacterC
 // No pictures, so the test never waits for the network.
 private val Characters = listOf("Rick Sanchez", "Morty Smith", "Summer Smith")
     .mapIndexed { index, name -> Character(id = "${index + 1}", name = name, imageUrl = null) }
+
+/**
+ * How long a test waits for what a load shows. Compose waits a second by default, and a slow CI runner has taken longer
+ * for the first page, so the test failed now and then. A wait still ends as soon as the text is there.
+ */
+private const val LOAD_TIMEOUT_MILLIS = 5_000L
