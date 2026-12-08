@@ -1,30 +1,18 @@
 // SPDX-FileCopyrightText: The AgentFoss contributors
 // SPDX-License-Identifier: MIT
 
-import com.apollographql.apollo.gradle.api.ApolloExtension
-
 plugins {
     id("agentfoss.kmp.library")
     id("agentfoss.metro")
+    // This module holds the GraphQL schema of the whole app. A Feature's `data` Layer adds its operations with
+    // `agentfoss.apollo`.
+    id("agentfoss.apollo.schema")
 }
 
-// This module holds the GraphQL schema of the whole app. A Feature's `data` Layer adds its operations with
-// `agentfoss.apollo`, which declares a service of the same name.
-apply(plugin = "com.apollographql.apollo")
-
-configure<ApolloExtension> {
-    // A build generates the models. An IDE sync doesn't have to wait for them.
-    generateSourcesDuringGradleSync.set(false)
-    service("service") {
-        packageName.set("com.example.agentfoss.core.network.graphql")
-        // Lets other modules generate their operations against this schema.
-        generateApolloMetadata.set(true)
-        // `./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection` refreshes the schema file.
-        introspection {
-            endpointUrl.set("https://rickandmortyapi.com/graphql")
-            schemaFile.set(file("src/commonMain/graphql/schema.graphqls"))
-        }
-    }
+graphqlSchema {
+    // The API that `src/commonMain/graphql/schema.graphqls` describes.
+    // `./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection` refreshes the file from it.
+    introspectionUrl = "https://rickandmortyapi.com/graphql"
 }
 
 kotlin {

@@ -9,7 +9,6 @@ import com.example.agentfoss.core.ui.AppShortcuts
 import com.example.agentfoss.core.ui.KeyboardShortcutAction
 import com.example.agentfoss.core.ui.KeyboardShortcutRoot
 import com.example.agentfoss.core.ui.KeyboardShortcutState
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -29,7 +28,7 @@ class MenuBarItemsTest {
         }
         waitForIdle()
 
-        val items = menuBarItems(runBlocking { namedKeyboardShortcuts() }, state).associateBy { it.name }
+        val items = menuBarItems(namedKeyboardShortcuts(), state).associateBy { it.name }
         items.getValue("Settings").action?.invoke()
         items.getValue("Back").action?.invoke()
 
