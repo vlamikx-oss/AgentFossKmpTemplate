@@ -34,7 +34,7 @@ datastore = "1.3.0"
 # client instead, but for Apollo 5 it only exists as 1.0.0-alpha.0. Revisit when it's stable (ADR-0031).
 apollo = "5.2.0"
 coil = "3.7.0"
-kermit = "2.2.0"
+kermit = "2.2.1"
 kotlinx-collections-immutable = "0.5.2"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
