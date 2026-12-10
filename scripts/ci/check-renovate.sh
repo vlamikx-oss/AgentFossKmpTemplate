@@ -12,7 +12,7 @@
 set -eu
 
 # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
-renovate_version=45.24.5
+renovate_version=45.25.3
 
 cd "$(dirname "$0")/../.."
 image="ghcr.io/renovatebot/renovate:$renovate_version"
