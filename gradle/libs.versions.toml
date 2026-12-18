@@ -19,7 +19,7 @@ compose-multiplatform = "1.13.0"
 compose-material3 = "1.13.0"
 # `currentWindowAdaptiveInfo()`: the window size class, on Android and desktop alike.
 compose-material3-adaptive = "1.3.0"
-androidx-activity = "1.13.0"
+androidx-activity = "1.13.1"
 # The baseline profile plugin and the Macrobenchmark library that `:baselineprofile` runs move together.
 androidx-benchmark = "1.5.0"
 # Installs the app's baseline profile on devices whose Play Store doesn't (ADR-0034).
