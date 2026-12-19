@@ -40,7 +40,7 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
 # KSP 2 no longer follows Kotlin's version numbers, but it still moves with Kotlin (Renovate group `kotlin`).
 ksp = "2.3.14"
-ktor = "3.6.2"
+ktor = "3.6.3"
 # The JetBrains multiplatform builds of AndroidX Lifecycle.
 lifecycle = "2.11.0"
 # Builds the seed colour scheme where dynamic colour isn't available. Only the core artifact: `material-kolor` and
