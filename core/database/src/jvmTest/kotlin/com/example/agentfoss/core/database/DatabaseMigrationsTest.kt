@@ -72,10 +72,10 @@ class DatabaseMigrationsTest {
         updated.close()
     }
 
-    /** Builds the database file at an older schema version, from the exported schemas. */
+    /** Builds the database file at an older schema version, from the exported schemas, where the app opens it. */
     private fun migrations() = MigrationTestHelper(
         schemaDirectoryPath = Path("schemas"),
-        databasePath = home.resolve("share/agentfoss/agentfoss.db").also { it.parent.createDirectories() },
+        databasePath = appDirs.data.resolve(DATABASE_FILE_NAME).also { it.parent.createDirectories() },
         driver = BundledSQLiteDriver(),
         databaseClass = AppDatabase::class,
         databaseFactory = AppDatabaseConstructor::initialize,
